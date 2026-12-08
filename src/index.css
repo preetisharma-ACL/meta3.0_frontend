@@ -1,0 +1,2035 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Pin the UA colour scheme to the ACTIVE theme, not the OS one. Without this,
+   iOS/Safari paints native form controls — <select> dropdowns in the filter
+   bars, input inner backgrounds — from the device preference, so a light page
+   on a dark-mode phone rendered dark controls. .dark is the class
+   ThemeContext toggles on <html>. */
+:root { color-scheme: light; }
+:root.dark { color-scheme: dark; }
+
+@layer base {
+  :root {
+    --color-bg-primary: 249 250 251;
+    --color-bg-secondary: 255 255 255;
+    --color-text-primary: 17 24 39;
+    --color-text-secondary: 107 114 128;
+    --color-border: 229 231 235;
+  }
+
+  .dark {
+    --color-bg-primary: 17 24 39;
+    --color-bg-secondary: 31 41 55;
+    --color-text-primary: 243 244 246;
+    --color-text-secondary: 156 163 175;
+    --color-border: 55 65 81;
+  }
+
+  * {
+    @apply border-gray-200 dark:border-gray-700;
+  }
+
+  body {
+    @apply bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100 transition-colors duration-200;
+    font-family: "Inter", system-ui, sans-serif;
+  }
+}
+
+@layer components {
+  .card {
+    @apply bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 transition-all duration-200;
+  }
+
+  .stat-card {
+    @apply card p-6 hover:shadow-md transition-shadow duration-200;
+  }
+
+  .btn-primary {
+    @apply bg-primary-600 hover:bg-primary-700 text-white font-medium px-4 py-2 rounded-lg transition-colors duration-200;
+  }
+
+  .btn-secondary {
+    @apply bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 text-gray-900 dark:text-gray-100 font-medium px-4 py-2 rounded-lg transition-colors duration-200;
+  }
+
+  .input-field {
+    @apply w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500 transition-all duration-200;
+  }
+}
+
+/* ── Custom scrollbar (crimson → gold) ──────────────────────────────────────
+   Every wide ledger on this dashboard is read by dragging a horizontal bar,
+   so that bar is furniture people look at all day — it gets the brand accents
+   rather than the browser's grey. The thumb runs #990010 into #e8571c, the
+   same crimson-to-gold the sidebar's active rail uses.
+
+   The track is a faint recessed channel, and the thumb is inset from it by a
+   2px transparent border (background-clip: padding-box) so it reads as a pill
+   floating in the groove instead of a bar filling it. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(16, 29, 49, 0.05);
+  border-radius: 9999px;
+}
+
+.dark ::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  /* Mid-ramp fallback for engines that drop the gradient — deliberately not
+     pure crimson, so a failure looks wrong instead of looking intentional. */
+  background-color: #c2662a;
+  /* A hairline of light along the top edge: the sheen that makes the pill
+     read as a rounded object rather than a flat stripe. */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  /* Vertical bars read top-to-bottom … */
+  background-image: linear-gradient(
+    180deg,
+    #990010 0%,
+    #c14b2a 30%,
+    #d07d29 60%,
+    #e8571c 82%,
+    #e7bc5e 100%
+  );
+}
+
+/* … horizontal ones must run left-to-right, or the gradient collapses into a
+   single flat colour along the length of the bar. */
+::-webkit-scrollbar-thumb:horizontal {
+  background-image: linear-gradient(
+    90deg,
+    #990010 0%,
+    #c14b2a 30%,
+    #d07d29 60%,
+    #e8571c 82%,
+    #e7bc5e 100%
+  );
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-image: linear-gradient(
+    180deg,
+    #931d2c 0%,
+    #b23c26 30%,
+    #c26c1f 60%,
+    #c98a1f 82%,
+    #dcaa47 100%
+  );
+}
+
+::-webkit-scrollbar-thumb:horizontal:hover {
+  background-image: linear-gradient(
+    90deg,
+    #931d2c 0%,
+    #b23c26 30%,
+    #c26c1f 60%,
+    #c98a1f 82%,
+    #dcaa47 100%
+  );
+}
+
+/* Kill the stepper arrows. They're painted by the UA, ignore the palette, and
+   put a hard square cap on each end of an otherwise rounded pill. */
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Firefox has no gradient thumbs — it gets a flat crimson, which still puts
+   the bar in the palette instead of the browser default.
+
+   This MUST stay behind the @supports gate. Chrome 121+ treats the standard
+   `scrollbar-color` / `scrollbar-width` properties as an opt-in to native
+   scrollbar rendering and then IGNORES every ::-webkit-scrollbar-* rule on
+   that element — so applying them to `*` silently threw away the whole
+   gradient above and painted a flat crimson bar instead. The gate limits them
+   to engines that don't understand ::-webkit-scrollbar at all, i.e. Firefox. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(153,0,16, 0.75) rgba(16, 29, 49, 0.06);
+  }
+
+  html.dark * {
+    scrollbar-color: rgba(216, 154, 43, 0.7) rgba(255, 255, 255, 0.08);
+  }
+}
+
+/* ── Sidebar scroller ───────────────────────────────────────────────────────
+   Same crimson→gold pill as the ledgers, always visible so the nav visibly has
+   more below the fold — an earlier hover-only version just read as a missing
+   scrollbar. Narrower (7px) and on a faint channel, because this one sits
+   inside the chrome rather than under a wide table. */
+.sidebar-scroll {
+  /* Don't hand the scroll on to the page when the nav hits its end. */
+  overscroll-behavior: contain;
+}
+
+/* Firefox only, for the same reason as the global block: setting these in
+   Chrome would disable the ::-webkit-scrollbar rules below. Doubled class so
+   the gated `html.dark *` rule can't outweigh it. */
+@supports not selector(::-webkit-scrollbar) {
+  .sidebar-scroll.sidebar-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(153,0,16, 0.7) rgba(16, 29, 49, 0.05);
+  }
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+  width: 3px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: rgba(16, 29, 49, 0.04);
+  border-radius: 9999px;
+}
+
+.dark .sidebar-scroll::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* Inherits the global gradient. The inset border is dropped entirely — at 5px
+   the global 2px border would leave a 1px sliver of colour — so the pill fills
+   the full width of the bar and the slimness comes from the track, not from
+   eating into the thumb. */
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  border: 0;
+  background-clip: border-box;
+  box-shadow: none;
+  opacity: 0.9;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  opacity: 1;
+}
+
+.date-btn {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+
+.date-btn:hover {
+  background: #f3f4f6;
+}
+
+/* ApexCharts tooltip */
+
+.apexcharts-tooltip {
+  @apply bg-white text-gray-800 border border-gray-200 shadow-lg rounded-md;
+}
+
+.dark .apexcharts-tooltip {
+  @apply bg-gray-800 text-gray-800 border-gray-700;
+}
+
+/* Tooltip title (date section) */
+.apexcharts-tooltip-title {
+  @apply bg-gray-50 text-gray-500 border-b border-gray-200;
+}
+
+.dark .apexcharts-tooltip-title {
+  @apply bg-gray-700 text-gray-800 border-gray-600;
+}
+
+.input-ui {
+  @apply w-full px-3 py-2.5 text-sm rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-md hover:shadow-lg duration-200 text-gray-800 dark:text-gray-200 focus:ring-1 focus:ring-green-500 focus:border-green-500 focus:outline-none;
+}
+
+/* ── "Click a category" sparkle hint (Spend Segregation) ─────────────────────
+   Decorative cue telling users to click a donut category to reveal its client
+   table. Pure CSS so there's no gif asset to host. */
+@keyframes ss-twinkle {
+  0%, 100% { transform: scale(0.55) rotate(0deg);  opacity: 0.3; }
+  50%      { transform: scale(1.15) rotate(90deg);  opacity: 1;   }
+}
+@keyframes ss-bob {
+  0%, 100% { transform: translateY(0);    }
+  50%      { transform: translateY(3px);  }
+}
+@keyframes ss-shimmer {
+  0%   { background-position: 200% center;  }
+  100% { background-position: -200% center; }
+}
+.ss-twinkle { animation: ss-twinkle 1.6s ease-in-out infinite; transform-origin: center; }
+.ss-twinkle-2 { animation-delay: 0.55s; }
+.ss-bob { animation: ss-bob 1.35s ease-in-out infinite; }
+.ss-hint-text {
+  background: linear-gradient(90deg, #990010 0%, #E0823C 25%, #990010 50%, #E0823C 75%, #990010 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: ss-shimmer 2.6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ss-twinkle, .ss-bob, .ss-hint-text { animation: none; }
+  .ss-hint-text { -webkit-text-fill-color: #990010; }
+}
+
+/* META 3.0 design (Dec 2026): Inter everywhere; loaded in index.html. */
+
+/* Display serif for section headings — same family as the login display type. */
+.cm-serif {
+  font-family: 'Inter', system-ui, sans-serif; font-weight: 800;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.login-root {
+  position: relative;   /* anchors .lp-back, which overlays the left panel */
+  min-height: 100vh;
+  display: flex;
+  font-family: 'Inter', system-ui, sans-serif;
+  background: #f0f2f5;
+}
+
+/* ── LEFT PANEL ── */
+.login-left {
+  position: relative;
+  flex: 1;
+  display: none;
+  overflow: hidden;
+  background-color: #dde8f5;
+}
+
+@media (min-width: 900px) {
+  .login-left {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+/* Image layer on ::after — kept at real size (background-size: auto),
+   inset: 0 so it never exceeds its natural pixel dimensions.
+   Animation only drifts a few pixels and scales by at most 1.015
+   so the image stays close to its true size at all times. */
+.login-left::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url('/login-imgss.png');
+  background-size: cover;          /* real pixel size — no upscaling */
+  background-position: center center;
+  background-repeat: no-repeat;
+
+  animation: bgFloat 8s ease-in-out infinite alternate;
+  will-change: transform;
+  z-index: 0;
+}
+
+@keyframes bgFloat {
+  0%   { transform: translate(0px,   0px)  scale(1);     rotate: 0deg;   }
+  33%  { transform: translate(6px,  -5px)  scale(1.020); rotate: 0.3deg; }
+  66%  { transform: translate(-5px,  7px)  scale(1.008); rotate: -0.2deg;}
+  100% { transform: translate(4px,  -6px)  scale(1.012); rotate: 0.2deg; }
+}
+
+/* Colour wash sits between image and card */
+.login-left::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    135deg,
+    rgba(200, 220, 240, 0.28) 0%,
+    rgba(220, 210, 240, 0.18) 50%,
+    rgba(240, 220, 205, 0.24) 100%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Hide original blob elements */
+.blob { display: none; }
+
+/* ── GLASS CARD — left panel ── */
+.left-glass-card {
+  position: relative;
+  z-index: 2;
+  /* saturate() was 180%, which re-boosted the chartreuse behind the card so it
+     read stronger through the glass than around it. 120% still lifts the
+     backdrop a little, just without pushing it past the background it sits on;
+     the slightly heavier white fill takes the rest of the edge off. */
+  background: rgb(255 255 255 / 71%);
+  backdrop-filter: blur(26px) saturate(120%);
+  -webkit-backdrop-filter: blur(26px) saturate(120%);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  border-radius: 28px;
+  padding: 48px 44px;
+  max-width: 400px;
+  width: 75%;
+  box-shadow:
+    0 8px 48px rgba(80, 110, 160, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.70);
+
+  animation: cardFloat 8s ease-in-out infinite;
+}
+
+@keyframes cardFloat {
+  0%, 100% { transform: translateY(0px);  }
+  50%       { transform: translateY(-8px); }
+}
+
+.left-tagline {
+  font-family: 'Inter', system-ui, sans-serif; font-weight: 800;
+  font-size: 2.1rem;
+  line-height: 1.2;
+  color: #0f1424;
+  margin: 0 0 16px;
+  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.4);
+}
+
+.left-tagline em {
+  font-style: italic;
+  color: #e8571c;
+}
+
+.left-desc {
+  font-size: 0.92rem;
+  color: #3a4a62;
+  line-height: 1.7;
+  margin: 0 0 32px;
+}
+
+.orb-ring {
+  position: absolute;
+  bottom: -28px;
+  right: -28px;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(10px);
+  animation: orbPulse 6s ease-in-out infinite;
+}
+
+@keyframes orbPulse {
+  0%, 100% { transform: scale(1);    opacity: 0.8; }
+  50%       { transform: scale(1.12); opacity: 1;   }
+}
+
+.brand-dots {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 28px;
+}
+
+.brand-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* Colours were inline on the elements until the mobile design needed to
+   restate them; an inline style would have forced !important. */
+.brand-dot:nth-child(1) { background: #e8571c; animation: dotPulse 3s ease-in-out 0s   infinite; }
+.brand-dot:nth-child(2) { background: #990010; animation: dotPulse 3s ease-in-out 0.6s infinite; }
+.brand-dot:nth-child(3) { background: #f0a8b8; animation: dotPulse 3s ease-in-out 1.2s infinite; }
+
+@keyframes dotPulse {
+  0%, 100% { transform: scale(1);    opacity: 0.75; }
+  50%       { transform: scale(1.35); opacity: 1;    }
+}
+
+/* ── RIGHT PANEL — exactly as original ── */
+.login-right {
+  width: 100%;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+  background: #fffff3;
+}
+
+@media (min-width: 900px) {
+  .login-right {
+    max-width: 585px;
+    flex-shrink: 0;
+    padding: 28px 20px;
+  }
+}
+
+.form-wrapper {
+  width: 100%;
+  max-width: 360px;
+}
+
+.form-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 40px;
+}
+
+.form-logo-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #e8571c, #990010);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.form-logo-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.form-logo-text {
+  font-family: 'Inter', system-ui, sans-serif; font-weight: 800;
+  font-size: 1.15rem;
+  color: #0f1424;
+  letter-spacing: -0.02em;
+}
+
+.form-heading {
+  font-family: 'Inter', system-ui, sans-serif; font-weight: 800;
+  font-size: 1.55rem;
+  color: #11182e;
+  margin: 0 0 6px;
+  line-height: 1.2;
+}
+
+.form-subheading {
+  font-size: 0.88rem;
+  color: #8a9ab5;
+  margin: 0 0 32px;
+}
+
+.input-group {
+  margin-bottom: 18px;
+}
+
+.input-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #4a5568;
+  margin-bottom: 7px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.input-field {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1.5px solid #faf5f9;
+  background: #faf5f9;
+  font-size: 0.92rem;
+  color: #0f1424;
+  font-family: 'Inter', system-ui, sans-serif;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  box-sizing: border-box;
+}
+
+.input-field:focus {
+  border-color: #c7b2c2;
+  box-shadow: 0 0 0 3px rgba(232, 87, 28, 0.12);
+}
+
+/* ── Autofill ──────────────────────────────────────────────────────────────
+   Chrome/Safari paint their own pale-blue wash over an autofilled input and
+   override both `background` and `color`, so the field stopped matching
+   .input-field the moment saved credentials were filled in. No property clears
+   that wash; the accepted workaround is a huge INSET box-shadow in the colour
+   we actually want, because box-shadow isn't part of what autofill overrides
+   (and -webkit-text-fill-color for the text, since `color` is overridden too).
+   Scoped to .login-root so the app's other .input-field instances — which have
+   a dark-mode variant — are left alone. */
+.login-root .input-field:-webkit-autofill,
+.login-root .input-field:-webkit-autofill:hover,
+.login-root .input-field:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #faf5f9 inset;
+  box-shadow: 0 0 0 1000px #faf5f9 inset;
+  -webkit-text-fill-color: #0f1424;
+  caret-color: #0f1424;
+}
+
+/* The rule above replaces box-shadow outright, which would swallow the focus
+   ring while a field is autofilled — so re-state the ring alongside the fill. */
+.login-root .input-field:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #faf5f9 inset, 0 0 0 3px rgba(232, 87, 28, 0.12);
+  box-shadow: 0 0 0 1000px #faf5f9 inset, 0 0 0 3px rgba(232, 87, 28, 0.12);
+  -webkit-text-fill-color: #0f1424;
+  caret-color: #0f1424;
+}
+
+/* ── Login button — navy slab ──
+   Back to the original dark-blue gradient (#0f1424 → #161c33) on white text.
+   It briefly ran as pale frosted glass to match .lp-back; on a panel this light
+   the button stopped reading as the primary action, so the dark fill is back.
+   The sheen sweep, focus halo and press states from that pass are kept — they
+   sit on top of the fill and work as well on navy as they did on frost.
+
+   The gradient is sized 220% and its POSITION animated for the slow drift, so
+   the sheen can't be a second background layer — it lives on ::after, which the
+   button clips. */
+.submit-btn {
+  position: relative;
+  width: 100%;
+  padding: 13px;
+  border-radius: 12px;
+  background-image: linear-gradient(
+    110deg,
+    #0f1424 0%,
+    #161c33 42%,
+    #35497a 78%,
+    #0f1424 100%
+  );
+  background-size: 220% 100%;
+  background-position: 0% 50%;
+  background-color: #0f1424;
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-family: 'Inter', system-ui, sans-serif;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  margin-top: 8px;
+  overflow: hidden;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+  animation: lpBackDrift 9s ease-in-out infinite alternate;
+  transition:
+    background-color 0.28s ease,
+    box-shadow 0.28s ease,
+    border-color 0.28s ease,
+    transform 0.24s cubic-bezier(0.34, 1.4, 0.64, 1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 5px 20px rgba(15, 20, 36, 0.28);
+  letter-spacing: 0.01em;
+}
+
+/* Specular sheen — a narrow diagonal glare parked off the left edge that
+   sweeps across on hover. Softer than the glass version: full white reads as a
+   blown-out streak on a dark fill. */
+.submit-btn::after {
+  content: "";
+  position: absolute;
+  top: -60%;
+  left: -70%;
+  width: 45%;
+  height: 220%;
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.22) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: skewX(-18deg);
+  transition: left 0.62s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Hover lifts the slab and deepens its shadow — the navy itself stays put. */
+.submit-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 9px 26px rgba(15, 20, 36, 0.34);
+}
+
+.submit-btn:hover:not(:disabled)::after {
+  left: 130%;
+}
+
+.submit-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.28),
+    0 2px 8px rgba(15, 20, 36, 0.22);
+}
+
+/* White halo inside the accent ring — against the navy fill the ring needs the
+   white gap to separate from the button edge. */
+.submit-btn:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px rgba(255, 255, 255, 0.9),
+    0 0 0 5px rgba(232, 87, 28, 0.55),
+    0 5px 20px rgba(15, 20, 36, 0.28);
+}
+
+.submit-btn:disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
+  animation-play-state: paused;
+}
+
+/* The shared .spinner is already white, which is what the navy fill wants —
+   restated here to override the navy-on-glass values this button used to set. */
+.submit-btn .spinner {
+  border-color: rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+}
+
+.logout-btn {
+  width: 100%;
+  padding: 13px;
+  border-radius: 12px;
+  background: #fff;
+  color: #e53e3e;
+  font-size: 0.95rem;
+  font-weight: 500;
+  font-family: 'Inter', system-ui, sans-serif;
+  border: 1.5px solid #fed7d7;
+  cursor: pointer;
+  margin-top: 12px;
+  transition: background 0.2s;
+}
+
+.logout-btn:hover {
+  background: #fff5f5;
+}
+
+.error-box {
+  background: #fff5f5;
+  border: 1px solid #fed7d7;
+  color: #c53030;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 0.85rem;
+  margin-bottom: 18px;
+  text-align: center;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 24px 0 20px;
+  color: #cbd5e0;
+  font-size: 0.8rem;
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #e2e8f0;
+}
+
+.form-footer {
+  margin-top: 28px;
+  text-align: center;
+  font-size: 0.78rem;
+  color: #a0aec0;
+  line-height: 1.6;
+}
+
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+/* ── Right panel needs relative positioning for the absolute badges ── */
+.login-right {
+  position: relative;   /* ADD — anchors the absolutely-positioned children */
+}
+
+/* ── Company logo — top left of right panel ── */
+.rp-logo {
+  position: absolute;
+  top: 28px;
+  left: 32px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 10;
+}
+
+.rp-logo-img {
+  height: 50px;          /* adjust to your logo's natural height */
+  width: auto;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.10));
+}
+.logo-imgs {
+  height: 20px;
+}
+
+/* ── Back to landing — top left, over the gradient panel ──
+   FROSTED GLASS, in the left panel's own light register. A solid saturated
+   tile was tried here and was wrong: the panel is pale lavender-to-citrus
+   pastel with a translucent white card at its centre, and an opaque purple
+   block sat on it as a sticker. This is the same material as .left-glass-card
+   — white at ~55%, heavy backdrop blur, a bright 1px rim — so the button and
+   the card read as two pieces of one surface.
+
+   What keeps it from being the washed-out chip it replaced is everything
+   AROUND the glass, not the glass itself: a brand-hue tint drifting inside it,
+   a coloured halo bled underneath in all three panel hues, a wider body, and a
+   far larger glyph. The tint is the panel's exact ramp — #e8571c → #990010 →
+   #f0a8b8, the three .brand-dot colours in order, #e8571c also being the
+   tagline <em>.
+
+   The gradient is sized 220% and its POSITION animated — that's the slow colour
+   drift. Because background-position is already spoken for, the sheen lives on
+   ::after rather than as a second background layer. */
+.lp-back {
+  position: absolute;
+  top: 30px;
+  left: 32px;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  /* Wide rounded rectangle. Height 48 clears the 44px touch-target minimum on
+     its own, and the width gives the return glyph — which is itself a wide
+     mark — room to sit without touching the rim. */
+  width: 76px;
+  height: 48px;
+  padding: 0;
+  /* Squircle-ish: enough curve to echo the icon's own rounded frame, far
+     enough from 24px that the ends never round into a stadium. */
+  border-radius: 17px;
+  /* Tint at ~0.2 alpha, over a high white floor. The panel's lightest note is
+     near-white and its darkest is a pale lavender, so anything heavier here
+     lands DARKER than everything around it — which is exactly how the solid
+     version failed. At 0.2 the three hues still read as the brand ramp while
+     the tile stays lighter than the artwork behind it. */
+  background-image: linear-gradient(
+    115deg,
+    rgba(232, 87, 28, 0.2) 0%,
+    rgba(114, 118, 184, 0.17) 26%,
+    rgba(138, 111, 196, 0.18) 50%,
+    rgba(240, 168, 184, 0.22) 78%,
+    rgba(232, 87, 28, 0.2) 100%
+  );
+  background-size: 220% 100%;
+  background-position: 0% 50%;
+  /* The white floor the frost is built on — .left-glass-card's own 71%, minus
+     a little, since this element also carries a tint on top. Between the two,
+     the tile lands at roughly the card's lightness, which is the point. */
+  background-color: rgba(255, 255, 255, 0.66);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  /* Bright rim + inner top highlight: the two cues that make backdrop-blur
+     read as a pane of glass rather than a blurry hole. */
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  /* Under it, the halo — three drop shadows in the panel's own hues, widening
+     as they go down, so the artwork picks up a little colour around the
+     button. A blurred ::before would have been the usual way to get that
+     bleed, but this element is a stacking context (isolation: isolate), where
+     even a z-index:-1 child paints over the element's own background — it
+     would have veiled the glass. Shadows paint outside the border box by
+     definition, so they can't. */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -3px 10px rgba(120, 130, 175, 0.08),
+    0 2px 6px rgba(80, 100, 150, 0.08),
+    0 5px 14px rgba(232, 87, 28, 0.16),
+    0 10px 26px rgba(138, 111, 196, 0.15),
+    0 16px 36px rgba(240, 168, 184, 0.14);
+  cursor: pointer;
+  /* NO overflow:hidden — the glare is clipped by .lp-back__sheen instead,
+     which is exactly the tile's shape, so any future overhanging decoration
+     stays possible. */
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+  animation: lpBackDrift 9s ease-in-out infinite alternate;
+  transition:
+    box-shadow 0.28s ease,
+    background-color 0.28s ease,
+    border-color 0.28s ease,
+    transform 0.24s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+/* Ambient colour drift along the gradient. Deliberately the same unhurried
+   tempo as the card float and the background image (8-9s) so the three
+   ambient animations on this panel read as one system, not three tics. */
+@keyframes lpBackDrift {
+  0%   { background-position: 0% 50%; }
+  100% { background-position: 100% 50%; }
+}
+
+
+/* Clip layer for the glare — the tile's exact shape, nothing else in it. */
+.lp-back__sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Specular sheen — a narrow diagonal glare parked off the left edge that
+   sweeps across the tile on hover. This is the glass cue a flat tint can't
+   give you. */
+.lp-back__sheen::after {
+  content: "";
+  position: absolute;
+  top: -60%;
+  left: -70%;
+  width: 55%;
+  height: 220%;
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.5) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: skewX(-18deg);
+  transition: left 0.62s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* The return arrow, in BRAND VIOLET. Three colours were tried before this and
+   each failed at one end or the other: white worked while the tile was solid
+   but vanishes on frost this pale; #e8571c is on-brand but only ~4:1 here, so
+   it read as a faded watermark; and #0f1424 — the tagline's ink — was legible
+   at 13:1 but so dark it just read as black, which is a colour the panel does
+   not otherwise contain.
+
+   #6d4fb5 is the middle brand dot (#990010) taken down in lightness until it
+   carries at a 1.3-unit stroke. Same hue family, so it still belongs to the
+   ramp the tile is tinted with, but ~5.5:1 against the glass — legible without
+   going achromatic. Hover crosses to #b04d7c, the pink dot (#f0a8b8) given the
+   same treatment, so the interaction cue is a hue move along the brand ramp
+   and both ends stay readable.
+
+   The white drop-shadow is a 1px emboss, the trick that keeps dark strokes
+   crisp on glass instead of muddying into the blur behind. */
+.lp-back svg {
+  position: relative;
+  z-index: 2;
+  /* 37.5x30 inside 76x48 — 19px of margin left and right, 9px top and bottom.
+     Exactly the 25:20 of the viewBox, so nothing letterboxes. Deliberately
+     large: the glyph is a frame with an arrow beside it, and the reference
+     only reads at a size where those two shapes have room between them. */
+  width: 37.5px;
+  height: 30px;
+  color: #6d4fb5;
+  filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.9));
+  transition:
+    transform 0.24s cubic-bezier(0.34, 1.4, 0.64, 1),
+    color 0.24s ease;
+}
+
+/* ── Hover: lift, sweep the glare, widen the halo, nudge the arrow ── */
+/* Hover BRIGHTENS rather than darkens. The obvious move on a light control is
+   to deepen it, but that would walk straight back into the "too dark for the
+   panel" problem — so the white floor goes up, the rim goes to near-solid
+   white, and the coloured halo spreads. The button gains presence by catching
+   more light, not by gaining weight. */
+.lp-back:hover {
+  transform: translateY(-2px);
+  background-color: rgba(255, 255, 255, 0.76);
+  border-color: rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -3px 10px rgba(120, 130, 175, 0.06),
+    0 3px 8px rgba(80, 100, 150, 0.08),
+    0 8px 20px rgba(232, 87, 28, 0.22),
+    0 14px 34px rgba(138, 111, 196, 0.2),
+    0 22px 46px rgba(240, 168, 184, 0.18);
+}
+
+.lp-back:hover .lp-back__sheen::after {
+  left: 118%;
+}
+
+/* The arrow moves LEFT — the direction the button actually takes you. */
+.lp-back:hover svg {
+  color: #b04d7c;
+  transform: translateX(-2.5px);
+}
+
+.lp-back:active {
+  transform: translateY(0) scale(0.965);
+  background-color: rgba(255, 255, 255, 0.6);
+  box-shadow:
+    inset 0 2px 6px rgba(120, 130, 175, 0.2),
+    0 2px 8px rgba(232, 87, 28, 0.16);
+}
+
+/* A white halo inside the accent ring — the ring alone would be lost against
+   the pale artwork this button floats over. */
+.lp-back:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px rgba(255, 255, 255, 0.95),
+    0 0 0 5.5px rgba(138, 111, 196, 0.75),
+    0 8px 22px rgba(232, 87, 28, 0.22);
+}
+
+/* Reduced motion: keep the colour and the glass, drop everything that moves —
+   including the ambient drift, which runs without the user asking for it. */
+@media (prefers-reduced-motion: reduce) {
+  .lp-back,
+  .submit-btn {
+    animation: none;
+    background-position: 12% 50%;
+  }
+  .submit-btn:hover:not(:disabled),
+  .submit-btn:active:not(:disabled) {
+    transform: none;
+  }
+  .submit-btn:hover:not(:disabled)::after {
+    left: -70%;
+  }
+  .lp-back,
+  .lp-back__sheen::after,
+  .lp-back svg {
+    transition: box-shadow 0.28s ease, border-color 0.28s ease, color 0.28s ease;
+  }
+  .lp-back:hover,
+  .lp-back:active,
+  .lp-back:hover svg {
+    transform: none;
+  }
+  .lp-back:hover .lp-back__sheen::after {
+    left: -70%;
+  }
+}
+
+/* ── Powered by — bottom right ── */
+.rp-powered {
+  position: absolute;
+  bottom: 24px;
+  right: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  z-index: 10;
+}
+
+.rp-powered-label {
+  font-size: 0.67rem;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #b0bcd4;
+  line-height: 1;
+}
+
+.rp-powered-brand {
+  font-family: 'Inter', system-ui, sans-serif; font-weight: 800;
+  font-size: 0.82rem;
+  color: #0f1424;
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+  background: linear-gradient(135deg, #e8571c, #990010);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ── Responsive guard — keep them from overlapping the form on small screens ── */
+/* ── Elements that belong only to the <900px login design ──
+   Hidden by default so the >=900px split-screen renders exactly as it did
+   before they were added to the markup. */
+.login-bg,
+.field-ico,
+.ff-shield {
+  display: none;
+}
+
+/* ── Elements that belong only to the >=900px design ── */
+.form-card-logo,
+.ll-bubble {
+  display: none;
+}
+
+/* The frame only exists as a box on >=900px; below that its children lay out
+   exactly as if it weren't there. */
+.login-frame { display: contents; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   DESKTOP LOGIN (>=900px) — Razorpay-style layout.
+   LAYOUT + BACKGROUND follow the Razorpay login: a large left panel and a
+   fixed white form column on the right, logo top-left, and the left
+   background alive with soft diagonal glass streaks that drift slowly while
+   pastel light shifts underneath (Razorpay draws this on a canvas; here it
+   is two CSS layers). The background is public/images/waves-bg.jpg (a
+   compressed copy of waves.png) under a white wash to keep it light.
+   CONTENT STYLING is unchanged from the previous design: the frosted content
+   card with dots, DM Serif tagline and pink italic "convert.", and on the
+   right the DM Serif heading, underline fields and the dark-red pill button.
+   ══════════════════════════════════════════════════════════════════════════ */
+@media (min-width: 900px) {
+  .login-root {
+    --li-ink: #111114;
+    --li-grey: #6b6b72;
+    --li-grey-2: #8b8b94;
+    --li-line: #e3e1ea;
+    --li-accent: #e6398a;
+    --li-violet: #7b68ee;
+    background: #fff;
+  }
+
+  body:has(.login-root) .tricolour-wash { display: none; }
+
+  /* ONE background for the whole page: the waves artwork, its wash and the
+     shine live on the frame and run under both columns. The left column is
+     transparent; the right column is frosted glass over the same image. */
+  .login-frame {
+    display: flex;
+    position: relative;
+    width: 100%;
+    min-height: 100vh;
+    overflow: hidden;
+    isolation: isolate;
+    background: #f6eef4;
+  }
+
+  /* ── Left: transparent, so the shared background shows through ── */
+  .login-left {
+    flex: 1;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 110px 56px 64px;
+    overflow: visible;
+    background: transparent;
+  }
+
+  .login-left::before,
+  .login-left::after { display: none; }
+
+  /* Moving waves: the waves artwork sits on ::after, a little larger than
+     the panel, and drifts on a slow loop — sideways along the waves and
+     gently up and down — so the bands look like they are flowing. Transform
+     only, so it stays smooth. */
+  .login-frame::before {
+    content: '';
+    position: absolute;
+    inset: -8%;
+    z-index: 0;
+    pointer-events: none;
+    background: url('/images/waves-bg.jpg') center / cover no-repeat;
+    animation: rzWaveDrift 18s ease-in-out infinite;
+  }
+
+  /* Over it: a white wash that keeps the artwork very light. */
+  .login-frame::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: rgba(255, 255, 255, 0.66);
+  }
+
+  /* ── Glossy bubbles: white highlight over a pastel tint, slow drift ── */
+  .ll-bubble {
+    display: block;
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 1;
+    background:
+      radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.2) 38%, transparent 60%),
+      radial-gradient(circle at 70% 76%, var(--tint, rgba(201, 184, 240, 0.65)), transparent 62%);
+    box-shadow:
+      inset 0 0 22px rgba(255, 255, 255, 0.55),
+      0 10px 26px rgba(120, 90, 150, 0.14);
+    animation: llFloat 12s ease-in-out infinite;
+  }
+  .ll-b1 { width: 120px; height: 120px; left: 8%;  top: 16%; --tint: rgba(201, 184, 240, 0.7); }
+  .ll-b2 { width: 54px;  height: 54px;  left: 34%; top: 9%;  --tint: rgba(243, 185, 206, 0.75); animation-delay: -3s; }
+  .ll-b3 { width: 84px;  height: 84px;  right: 12%; top: 22%; --tint: rgba(246, 201, 168, 0.75); animation-delay: -6s; }
+  .ll-b4 { width: 38px;  height: 38px;  left: 14%; bottom: 22%; --tint: rgba(243, 185, 206, 0.8); animation-delay: -1.5s; }
+  .ll-b5 { width: 66px;  height: 66px;  right: 18%; bottom: 12%; --tint: rgba(201, 184, 240, 0.7); animation-delay: -8s; }
+  .ll-b6 { width: 28px;  height: 28px;  left: 46%; bottom: 8%; --tint: rgba(246, 201, 168, 0.8); animation-delay: -4.5s; }
+
+  /* ── The content card — styling exactly as before ── */
+  .left-glass-card {
+    position: relative;
+    z-index: 2;
+    width: auto;
+    max-width: 460px;
+    margin: 0;
+    padding: 40px 42px;
+    background: rgba(255, 255, 255, 0.42);
+    backdrop-filter: blur(22px) saturate(140%);
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    border-radius: 22px;
+    box-shadow:
+      0 12px 40px rgba(17, 17, 20, 0.1),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  }
+  .brand-dot:nth-child(1) { background: var(--li-violet); }
+  .brand-dot:nth-child(2) { background: var(--li-accent); }
+  .brand-dot:nth-child(3) { background: #f0a274; }
+  .brand-dots { margin-bottom: 18px; }
+  .left-tagline { font-size: 2.3rem; color: var(--li-ink); margin-bottom: 14px; }
+  .left-tagline em { color: var(--li-accent); }
+  .left-desc { color: #4b4b55; margin: 0; font-size: 1rem; line-height: 1.65; }
+
+  /* The bubble on the content card's corner, as before */
+  .orb-ring {
+    display: block;
+    bottom: -22px;
+    right: 48px;
+    width: 76px;
+    height: 76px;
+    background:
+      radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.2) 38%, transparent 60%),
+      radial-gradient(circle at 70% 76%, rgba(243, 185, 206, 0.7), transparent 62%);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.5), 0 8px 22px rgba(120, 90, 150, 0.16);
+  }
+
+  /* ── Right: form column over its own warm background (::before) ── */
+  .login-right {
+    flex: 0 0 auto;
+    position: relative;
+    z-index: 2;
+    width: clamp(440px, 36vw, 560px);
+    max-width: none;
+    background: transparent;
+    padding: 28px 20px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Plain background with a smoky warm glow drifting down from the top. A
+     separate panel: it covers exactly the column, with a clean straight edge
+     and a light shadow cast onto the waves to lift it off them. */
+  .login-right::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(70% 38% at 70% 0%, rgba(255, 196, 160, 0.42) 0, transparent 70%),
+      radial-gradient(60% 30% at 15% 0%, rgba(255, 214, 196, 0.35) 0, transparent 70%),
+      radial-gradient(90% 50% at 100% 8%, rgba(248, 190, 196, 0.28) 0, transparent 70%),
+      linear-gradient(180deg, #fff4ec 0%, #fffaf7 45%, #fffdfb 100%);
+    box-shadow:
+      -10px 0 30px rgba(90, 60, 120, 0.1),
+      -1px 0 4px rgba(90, 60, 120, 0.06);
+  }
+
+  /* Form content: the original base rules apply unchanged (logo top-left,
+     serif heading, uppercase labels, soft filled inputs, centred footer,
+     "Powered by" bottom-right) — except the Login button, which keeps the
+     premium dark-red gradient instead of the original navy. */
+  .submit-btn {
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background-image: linear-gradient(135deg, #4a0612 0%, #7a0b1f 38%, #a0112b 72%, #c2193a 100%);
+    background-size: 100% 100%;
+    background-color: #7a0b1f;
+    animation: none;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      inset 0 -3px 8px rgba(0, 0, 0, 0.22),
+      0 10px 24px rgba(122, 11, 31, 0.32);
+  }
+  .submit-btn:hover:not(:disabled) {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.32),
+      inset 0 -3px 8px rgba(0, 0, 0, 0.22),
+      0 14px 32px rgba(122, 11, 31, 0.4);
+  }
+  .submit-btn:active:not(:disabled) {
+    box-shadow:
+      inset 0 2px 8px rgba(0, 0, 0, 0.32),
+      0 4px 12px rgba(122, 11, 31, 0.28);
+  }
+  .submit-btn:focus-visible {
+    box-shadow:
+      0 0 0 3px #fff,
+      0 0 0 5px rgba(160, 17, 43, 0.55),
+      0 10px 24px rgba(122, 11, 31, 0.32);
+  }
+}
+
+@keyframes rzWaveDrift {
+  0%   { transform: translate(-3%, 0) scale(1.02); }
+  25%  { transform: translate(-1%, 1.6%) scale(1.03); }
+  50%  { transform: translate(3%, 0) scale(1.02); }
+  75%  { transform: translate(1%, -1.6%) scale(1.03); }
+  100% { transform: translate(-3%, 0) scale(1.02); }
+}
+@keyframes llFloat {
+  0%, 100% { transform: translate(0, 0); }
+  50%      { transform: translate(6px, -16px); }
+}
+
+@media (min-width: 900px) and (prefers-reduced-motion: reduce) {
+  .login-frame::before,
+  .ll-bubble { animation: none; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   MOBILE LOGIN  (<900px)  — port of src/pages/login/demo-page.html
+   ──────────────────────────────────────────────────────────────────────────
+   The >=900px layout is a split screen: artwork panel left, cream form panel
+   right. That doesn't shrink down, so below 900px the same DOM is restyled
+   into the single-column design: one full-bleed drawn backdrop, the tagline
+   sitting bare on top of it, and the form in a frosted card at the bottom.
+
+   Mapping from the demo to the existing elements — the markup was NOT
+   restructured to match the demo's, so that the desktop layout keeps working:
+     demo .backdrop  → .login-bg (rings + bubbles)
+     demo .topbar    → .lp-back (left) + .rp-logo (right)
+     demo .hero      → .left-glass-card, stripped of its glass
+     demo .card      → .form-wrapper, given the glass instead
+   Nothing outside this block and the display:none rule above was touched.
+   ══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 899px) {
+  .login-root {
+    flex-direction: column;
+    background: #f3ecf7;
+    overflow: hidden; /* the bubbles overhang the edges by design */
+  }
+
+  /* ── Backdrop ──────────────────────────────────────────────────────────── */
+  .login-bg {
+    display: block;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    z-index: 0;
+  }
+
+  /* inset:-10% so the gradient's soft edges fall outside the viewport rather
+     than banding across it. */
+  .login-bg::before {
+    content: '';
+    position: absolute;
+    inset: -10%;
+    background:
+      radial-gradient(60% 45% at 22% 18%, #e6d7f2 0%, transparent 62%),
+      radial-gradient(55% 40% at 88% 26%, #f6d9e2 0%, transparent 60%),
+      radial-gradient(70% 55% at 50% 108%, #d4ec86 0%, transparent 60%),
+      radial-gradient(90% 70% at 78% 88%, #cfe86a 0%, transparent 55%),
+      linear-gradient(160deg, #f3ecf7 0%, #f7eef0 45%, #f3f4e6 100%);
+  }
+
+  .lb-ring {
+    position: absolute;
+    border: 1.5px solid rgba(190, 205, 120, 0.4);
+    border-radius: 50%;
+    transform: rotate(-24deg);
+  }
+  .lb-ring-1 { width: 340px; height: 170px; top: 120px; left: -40px; }
+  .lb-ring-2 {
+    width: 260px; height: 120px; top: 200px; right: -70px;
+    border-color: rgba(200, 180, 220, 0.35);
+    transform: rotate(20deg);
+  }
+
+  .lb-bubble {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(0.3px);
+    background:
+      radial-gradient(circle at 32% 28%, rgba(255,255,255,.85), rgba(255,255,255,.15) 42%, transparent 60%),
+      radial-gradient(circle at 70% 78%, rgba(197,232,74,.55), transparent 55%);
+    box-shadow:
+      inset 0 0 22px rgba(255, 255, 255, 0.5),
+      0 8px 24px rgba(120, 110, 160, 0.18);
+    opacity: 0.85;
+    animation: lbFloat 12s ease-in-out infinite;
+  }
+  .lb-b1 { width: 120px; height: 120px; top: 88px;  left: -26px;  animation-delay: 0s; }
+  .lb-b2 {
+    width: 64px; height: 64px; top: 150px; right: 34px; animation-delay: -3s;
+    background:
+      radial-gradient(circle at 34% 30%, rgba(255,255,255,.9), transparent 60%),
+      radial-gradient(circle at 70% 75%, rgba(224,190,236,.6), transparent 55%);
+  }
+  .lb-b3 { width: 44px; height: 44px; top: 250px; left: 54px; animation-delay: -6s; }
+  .lb-b4 {
+    width: 30px; height: 30px; top: 110px; right: 120px; animation-delay: -1.5s;
+    background:
+      radial-gradient(circle at 34% 30%, rgba(255,255,255,.95), transparent 60%),
+      radial-gradient(circle at 70% 75%, rgba(197,232,74,.7), transparent 55%);
+  }
+
+  /* ── Top bar: Back pill left, logo right ───────────────────────────────── */
+  /* POSITION ONLY. The pill keeps the app's own design at every width —
+     gradient tint, travelling sheen, white border, overhanging circular badge,
+     DM Sans label, colour drift — all inherited from the base rule. The demo's
+     flat frosted chip with a plain left chevron was deliberately not used.
+     It moves to the left because .rp-logo now holds the top-right corner (the
+     pre-900px layout had these two the other way round). */
+  .lp-back {
+    top: 26px;
+    left: 22px;
+    right: auto;
+  }
+
+  .rp-logo {
+    position: absolute;   /* .login-right goes static below, so this anchors
+                             to .login-root and rides the top bar */
+    top: 20px;
+    left: auto;
+    right: 22px;
+    z-index: 25;
+  }
+  .rp-logo-img { height: 34px; }
+
+  /* ── Hero: the glass card gives up its glass and becomes bare type ─────── */
+  .login-left {
+    display: block;
+    flex: none;
+    position: relative;
+    z-index: 2;
+    background: transparent;
+    overflow: visible;
+    padding: 92px 22px 0;
+  }
+  /* The artwork image and its colour wash are the desktop panel's, not this
+     layout's — .login-bg replaces both. */
+  .login-left::after,
+  .login-left::before { display: none; }
+
+  .left-glass-card {
+    width: 100%;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+    animation: none;
+  }
+  .brand-dots { gap: 7px; margin-bottom: 16px; }
+  .brand-dot  { width: 9px; height: 9px; }
+  .brand-dot:nth-child(1) { background: #8a90b0; }
+  .brand-dot:nth-child(2) { background: #5b7fb8; }
+  .brand-dot:nth-child(3) { background: #e2a7b8; }
+
+  /* Font family and weight come from the base rule (DM Serif Display) — the
+     demo's Cormorant Garamond was dropped so the login keeps the app's own
+     display face. DM Serif is a noticeably wider face, so the demo's flat 34px
+     no longer fits "Insights that matter." on one line below ~390px. The vw
+     term shrinks it on narrower phones; 32px is the demo's intent as the cap. */
+  .left-tagline {
+    font-size: min(32px, 8vw);
+    line-height: 1.08;
+    letter-spacing: -0.005em;
+    color: #16294b;
+    margin: 0;
+    text-shadow: none;
+  }
+  .left-tagline em { color: #5b7fb8; }
+
+  .left-desc {
+    margin: 12px 0 0;
+    max-width: 270px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #16294b;
+    opacity: 0.6;
+  }
+  .orb-ring { display: none; }
+
+  /* ── Form card ─────────────────────────────────────────────────────────── */
+  .login-right {
+    position: static;     /* hands .rp-logo's containing block to .login-root */
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 2;
+    background: transparent;
+    padding: 26px 22px 22px;
+  }
+
+  .form-wrapper {
+    max-width: 420px;
+    background: rgba(255, 255, 255, 0.3);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    border-radius: 26px;
+    padding: 24px 22px 22px;
+    box-shadow: 0 18px 44px -18px rgba(40, 30, 70, 0.35);
+  }
+
+  /* One line, always. "Aajneeti Reporting Dashboard" is 28 characters, so at
+     the demo's 26px it wrapped inside the card. The size is tied to the
+     viewport (the card's width tracks it) so the line stays intact down to
+     small phones instead of breaking at one fixed cut-off. Family and weight
+     are inherited — DM Serif Display, as everywhere else on this page. */
+  .form-heading {
+    font-size: min(22px, 5.4vw);
+    line-height: 1.2;
+    white-space: nowrap;
+    color: #16294b;
+    margin: 0;
+  }
+  .form-subheading {
+    font-size: 12.5px;
+    color: #6a6e7e;
+    margin: 3px 0 0;
+  }
+
+  .input-group { margin-top: 16px; margin-bottom: 0; }
+  .input-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #2a3e63;
+    opacity: 0.75;
+    margin-bottom: 7px;
+  }
+
+  /* The border and fill move from the input to the row, so the leading icon
+     and the eye button sit inside the same bordered box. */
+  .input-wrapper {
+    background: rgba(255, 255, 255, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    border-radius: 14px;
+    padding: 0 14px;
+    height: 50px;
+    transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
+  }
+  .input-wrapper:focus-within {
+    border-color: #5b7fb8;
+    background: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 0 0 3px rgba(91, 127, 184, 0.18);
+  }
+
+  .field-ico {
+    display: block;
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+    color: #16294b;
+    opacity: 0.45;
+  }
+
+  .input-field {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 0 10px;
+    font-size: 14.5px;
+    color: #16294b;
+  }
+  .input-field:focus { box-shadow: none; }
+  .input-field::placeholder { color: #9aa0b2; }
+  .input-wrapper--eye .input-field { padding-right: 6px; }
+
+  /* Autofill still needs an opaque inset to beat Chrome's blue wash; the
+     translucent field colour can't do that, so this is its flattened value. */
+  .login-root .input-field:-webkit-autofill,
+  .login-root .input-field:-webkit-autofill:hover,
+  .login-root .input-field:-webkit-autofill:active,
+  .login-root .input-field:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px #f4f2f7 inset;
+    box-shadow: 0 0 0 1000px #f4f2f7 inset;
+    -webkit-text-fill-color: #16294b;
+    caret-color: #16294b;
+  }
+
+  .eye-btn {
+    position: static;
+    flex: 0 0 auto;
+    padding: 4px;
+    color: #16294b;
+    opacity: 0.5;
+  }
+  .eye-btn:hover { opacity: 0.8; color: #16294b; }
+  .eye-btn svg { width: 19px; height: 19px; }
+
+  /* Mobile keeps the same navy slab — only the metrics change. */
+  .submit-btn {
+    height: 52px;
+    padding: 0;
+    margin-top: 16px;
+    border-radius: 15px;
+    font-size: 15px;
+    font-weight: 600;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      0 12px 26px -12px rgba(15, 20, 36, 0.7);
+  }
+  /* No hover on touch — keep the resting look and let :active carry the press. */
+  .submit-btn:hover:not(:disabled) {
+    transform: none;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      0 12px 26px -12px rgba(15, 20, 36, 0.7);
+  }
+  .submit-btn:active:not(:disabled) { transform: translateY(1px) scale(0.995); }
+
+  .error-box {
+    margin: 14px 0 0;
+    background: rgba(255, 245, 245, 0.85);
+    font-size: 12.5px;
+  }
+
+  .form-footer {
+    margin-top: 15px;
+    font-size: 10.5px;
+    color: #6a6e7e;
+    opacity: 0.85;
+    line-height: 1.5;
+  }
+  .form-footer br { display: none; }
+  .ff-secure {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 11px;
+  }
+  .ff-shield {
+    display: block;
+    width: 13px;
+    height: 13px;
+    opacity: 0.7;
+    flex: 0 0 auto;
+  }
+  .ff-copy { display: block; margin-top: 9px; }
+
+  /* Out of the bottom-right corner and into the card, as its last line. */
+  .rp-powered {
+    position: static;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    margin-top: 6px;
+    opacity: 0.9;
+  }
+  .rp-powered-label {
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #6a6e7e;
+  }
+  .logo-imgs { height: 14px; }
+}
+
+@keyframes lbFloat {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-14px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-bubble { animation: none; }
+}
+
+/* ── MOBILE LOGIN (<900px) ──
+   Restyles the mobile design above to the intro page's palette: off-white
+   page with pastel lilac / peach / pink blobs, the original content card in
+   frosted glass, then the form straight on the page — underline fields and
+   the violet → pink pill button. The isometric stack is desktop-only.
+   Layout and metrics above are unchanged. */
+@media (max-width: 899px) {
+  body:has(.login-root) .tricolour-wash { display: none; }
+
+  .login-root { background: #f7f7f8; }
+
+  .login-bg::before {
+    inset: 0;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.66) 0%, rgba(255, 255, 255, 0.74) 40%, #f7f7f8 66%),
+      url('/images/waves-bg.jpg') center top / auto 66% no-repeat,
+      #f7f7f8;
+  }
+  .lb-ring,
+  .lb-bubble { display: none; }
+
+  /* Hero: the original card, in frosted glass */
+  .left-glass-card {
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 22px 20px;
+    background: rgba(255, 255, 255, 0.45);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(17, 17, 20, 0.08);
+  }
+  .brand-dot:nth-child(1) { background: #7b68ee; }
+  .brand-dot:nth-child(2) { background: #e6398a; }
+  .brand-dot:nth-child(3) { background: #f0a274; }
+  .left-tagline { color: #111114; }
+  .left-tagline em { color: #e6398a; }
+  .left-desc { color: #4b4b55; opacity: 1; }
+
+  /* Form — no card, underline fields */
+  .login-right { align-items: flex-start; padding-top: 28px; }
+  .form-wrapper {
+    background: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+  .form-heading { color: #111114; }
+  .form-subheading { color: #6b6b72; }
+  .input-label {
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #6b6b72;
+    opacity: 1;
+    margin-bottom: 2px;
+  }
+
+  .input-wrapper {
+    background: transparent;
+    border: 0;
+    border-bottom: 1.5px solid #e3e1ea;
+    border-radius: 0;
+    padding: 0 2px;
+    height: 46px;
+  }
+  .input-wrapper:focus-within {
+    border-color: #e6398a;
+    background: transparent;
+    box-shadow: none;
+  }
+  .field-ico { display: none; }
+  .input-field { padding: 0; }
+  .eye-btn { color: #8b8b94; opacity: 1; }
+  .eye-btn:hover { color: #e6398a; opacity: 1; }
+
+  .login-root .input-field:-webkit-autofill,
+  .login-root .input-field:-webkit-autofill:hover,
+  .login-root .input-field:-webkit-autofill:active,
+  .login-root .input-field:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px #f7f7f8 inset;
+    box-shadow: 0 0 0 1000px #f7f7f8 inset;
+  }
+
+  .submit-btn {
+    margin-top: 24px;
+    border-radius: 999px;
+    border: 0;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    letter-spacing: 0.03em;
+    background-image: linear-gradient(135deg, #4a0612 0%, #7a0b1f 38%, #a0112b 72%, #c2193a 100%);
+    background-size: 100% 100%;
+    background-color: #7a0b1f;
+    animation: none;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      inset 0 -3px 8px rgba(0, 0, 0, 0.22),
+      0 12px 26px -12px rgba(122, 11, 31, 0.75);
+  }
+  .submit-btn:hover:not(:disabled) {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      inset 0 -3px 8px rgba(0, 0, 0, 0.22),
+      0 12px 26px -12px rgba(122, 11, 31, 0.75);
+  }
+
+  .form-footer { color: #8b8b94; }
+  .rp-powered-label { color: #8b8b94; }
+}
+.input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.input-wrapper .input-field {
+    width: 100%;
+}
+
+/* Only the password row has an eye button to clear. Scoped to --eye so that
+   wrapping the email field (which the mobile layout needs for its leading icon)
+   doesn't silently give it 2.8rem of dead right padding too. */
+.input-wrapper--eye .input-field {
+    padding-right: 2.8rem;
+}
+
+.eye-btn {
+    position: absolute;
+    right: 0.75rem;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #8594aa;       /* muted color — adjust to match your theme */
+    padding: 0;
+    display: flex;
+    align-items: center;
+    transition: color 0.2s;
+}
+
+.eye-btn:hover {
+    color: #9dabbc;       /* slightly brighter on hover */
+}
+/* ── Page ambience ──────────────────────────────────────────────────────────
+   A gold-to-lilac wash that started from the tiranga idea and ended up in the
+   app's own palette. The earlier theme (removed in 857ece2) painted literal
+   saffron across the top of the viewport and literal green across the bottom;
+   green at the bottom is exactly what made it read as the flag, so the far end
+   is a pale lilac instead — no third band, and nothing at either end that could
+   be mistaken for a tricolour:
+
+     marigold  #FAF0E3   warm top — the gold end of the crimson→gold headings
+     white     the middle — untouched, which is what keeps the working area
+                         legible
+     lilac     #F5EAFD   pale bottom, specified exactly, and reached by MULTIPLY
+                         rather than alpha (see the rule) so the hex lands as
+                         given rather than as a tint of it
+
+   The geometry is a TOP-TO-BOTTOM read: marigold across the top of the
+   viewport, clear through the middle, lilac across the bottom. The layer is
+   fixed to the viewport rather than the document, so the bands stay put while a
+   long page scrolls under them — the ambience belongs to the window, not to
+   whichever screen happens to be open.
+
+   It has to sit ABOVE the page content, not behind it — nearly every page
+   paints its own opaque bg-gray-50/bg-white wrapper, which would hide a layer
+   underneath. pointer-events:none keeps it click-through, and z-index 20 leaves
+   the sidebar (z-50), header (z-30), modals and dropdowns above it, so the
+   chrome stays untinted and the colour lives on the working canvas.
+
+   The run, top to bottom:
+     • top     #FAF0E3 marigold at the very top, where the page is chrome and
+               margin rather than cards
+     • middle  36%–62% of the viewport height is #FFFFFF — under multiply that
+               is a literal no-op, so the band where forms, tables and readable
+               copy live is left exactly as the page painted it
+     • bottom  #F5EAFD as specified, reached at the foot of the viewport
+     • corners two wide glows sharpen the top-left and bottom-right ends of the
+               bands so the wash has some depth instead of reading as two flat
+               stripes; they follow the vertical gradient, they don't fight it
+   Under multiply the contrast cost is close to nil — dark body copy multiplied
+   by a near-white wash is still dark body copy — so text over the lilac band
+   holds around 16:1, nowhere near the 4.5:1 floor. */
+.tricolour-wash {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    /* MULTIPLY, not alpha. An exact target shade like #F5EAFD is unreachable
+       with a translucent overlay: it is so close to white that the alpha needed
+       to actually show it would also veil the text underneath. Multiply solves
+       both halves at once —
+         white surface x #F5EAFD  =  #F5EAFD   the exact colour, on every card
+         dark text     x #F5EAFD  ~  dark text  (17,24,39) -> (16,22,39)
+       — so the page takes the shade while body copy keeps its contrast. It also
+       means WHITE is the no-op stop: the clear middle band is literally #FFFFFF
+       rather than a transparent one, and the gradient can be fully opaque. */
+    mix-blend-mode: multiply;
+    background:
+        /* depth at the two ends of the run — alpha layers, composited onto the
+           opaque gradient below before the whole thing multiplies */
+        radial-gradient(64% 26% at 12% 0%, rgba(217, 142, 43, 0.05), rgba(217, 142, 43, 0) 74%),
+        radial-gradient(64% 24% at 88% 100%, rgba(199, 158, 238, 0.13), rgba(199, 158, 238, 0) 74%),
+        /* The run itself: marigold → white → #F5EAFD, top to bottom. #FAF0E3 at
+           the top is the marigold tint the old 13% alpha resolved to, so the
+           warm end is unchanged; only the cool end moved. */
+        linear-gradient(
+            180deg,
+            #faf0e3 0%,
+            #fcf5ec 14%,
+            #fefcf8 30%,
+            #ffffff 36%,
+            #ffffff 62%,
+            #fcf9fe 72%,
+            #f9f2fe 86%,
+            #f5eafd 100%
+        );
+}
+
+/* Dark mode goes back to plain alpha: multiplying a near-white wash into a
+   near-black page is a no-op, so the effect would simply vanish. Same shape,
+   lifted hues, roughly half strength. */
+:root.dark .tricolour-wash {
+    mix-blend-mode: normal;
+    background:
+        radial-gradient(64% 26% at 12% 0%, rgba(233, 174, 92, 0.03), rgba(233, 174, 92, 0) 74%),
+        radial-gradient(64% 24% at 88% 100%, rgba(191, 150, 235, 0.04), rgba(191, 150, 235, 0) 74%),
+        linear-gradient(
+            180deg,
+            rgba(233, 174, 92, 0.07) 0%,
+            rgba(233, 174, 92, 0.04) 14%,
+            rgba(233, 174, 92, 0.012) 30%,
+            rgba(255, 255, 255, 0) 36%,
+            rgba(255, 255, 255, 0) 62%,
+            rgba(191, 150, 235, 0.03) 72%,
+            rgba(191, 150, 235, 0.07) 86%,
+            rgba(191, 150, 235, 0.11) 100%
+        );
+}
+
+/* Ambient only — nothing here animates, so there is no reduced-motion case. */
+
+/* ── Mobile tap targets ─────────────────────────────────────────────────────
+   Below tablet width every control in the working area is at least 40px
+   tall (a 40px tap is the floor on a phone). Scoped to <main> so the sidebar
+   and header keep their own sizing; switches and anything marked
+   .tap-exempt keep theirs. Icon-only controls also get a 40px width. */
+@media (max-width: 767px) {
+  main button:not([role="switch"]):not(.tap-exempt),
+  main select:not(.tap-exempt),
+  main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.tap-exempt) {
+    min-height: 40px;
+  }
+  main button[aria-label]:not([role="switch"]):not(.tap-exempt) {
+    min-width: 40px;
+  }
+}
+
+/* ── Campaign Analysis total tiles: a line that always travels the border ──
+   A rotating conic gradient, masked down to a 1.5px ring so only the border
+   shows. Colour comes from --tile-accent on the tile. */
+@property --tile-trace-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.tile-trace {
+  position: absolute;
+  inset: -1px; /* sit on the 1px card border, not inside it */
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--tile-trace-angle),
+    transparent 0deg,
+    transparent 250deg,
+    var(--tile-accent) 330deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: tile-trace-spin 3s linear infinite;
+}
+
+@keyframes tile-trace-spin {
+  to {
+    --tile-trace-angle: 360deg;
+  }
+}
+
+/* ── Silk waves on the Creative Library cards: slow, out-of-step drift ───── */
+.silk-drift,
+.silk-drift-rev,
+.silk-swell {
+  transform-box: view-box;
+}
+.silk-drift {
+  animation: silk-drift 11s ease-in-out infinite;
+}
+.silk-drift-rev {
+  animation: silk-drift-rev 9s ease-in-out infinite;
+}
+.silk-swell {
+  transform-origin: 50% 100%;
+  animation: silk-swell 7s ease-in-out infinite;
+}
+@keyframes silk-drift {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(-14px, 4px);
+  }
+}
+@keyframes silk-drift-rev {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(16px, -4px);
+  }
+}
+@keyframes silk-swell {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile-trace,
+  .silk-drift,
+  .silk-drift-rev,
+  .silk-swell {
+    animation: none;
+  }
+}
+
+/* ── Header user menu: the 2px brand rail across the top ───────────────────
+   Crimson → gold → crimson on a 200%-wide background, slid left to right so
+   the colour travels across the rail. The repeat makes the loop seamless. */
+.user-menu-rail {
+  background: linear-gradient(90deg, #990010, #C4552F, #e8571c, #C4552F, #990010);
+  background-size: 200% 100%;
+  animation: user-menu-rail-slide 3s linear infinite;
+}
+
+@keyframes user-menu-rail-slide {
+  from { background-position: 200% 0; }
+  to   { background-position: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .user-menu-rail {
+    animation: none;
+  }
+}

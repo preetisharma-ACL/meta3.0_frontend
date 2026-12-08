@@ -1,0 +1,82 @@
+import { Show, createResource, createSignal } from "solid-js";
+import { createIntakeSource, intakeSources, updateIntakeSource } from "../../services/crm";
+import { BASE_URL } from "../../api/api";
+import { Badge, Button, Card, Empty, ErrorNote, Field, Loading, Modal, PageHeader, Table, Tile, ago, fmtInt, inputCls } from "../../components/crm/ui";
+
+// Setup ▸ Lead Intake (admin). Pabbly now; Meta's own lead webhook after Meta app review.
+export default function LeadIntakePage() {
+  const [data, { refetch }] = createResource(() => intakeSources().then((r) => r.data));
+  const [show, setShow] = createSignal(false);
+  const [name, setName] = createSignal("");
+  const [clientId, setClientId] = createSignal("");
+  const [token, setToken] = createSignal(null);
+  const [err, setErr] = createSignal(null);
+  const url = () => `${BASE_URL}/crm/intake/pabbly/`;
+  return (
+    <div class="px-4 sm:px-6 lg:px-8 py-6">
+      <PageHeader title="Lead Intake" sub="Where leads come in from. Each source has its own secret token. Leads are matched to a campaign by Meta campaign id."
+        actions={<Button kind="primary" onClick={() => { setToken(null); setShow(true); }}>New source</Button>} />
+      <ErrorNote error={data.error} />
+      <Show when={data()}>
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-4">
+          <Tile label="Sources" value={data().sources.length} />
+          <Tile label="Leads with no client match" value={fmtInt(data().unrouted_leads)} valueClass={data().unrouted_leads ? "text-[#990010]" : ""} />
+          <Tile label="Meta lead webhook" value="Waiting" sub={data().meta_webhook} />
+        </div>
+        <Card class="p-4 mb-4 text-sm">
+          <p class="font-semibold mb-1">Pabbly setup</p>
+          <p>In Pabbly, add a step "API by Pabbly" → POST to <code class="bg-[#F1F4F9] px-1 rounded">{url()}</code> with header
+            <code class="bg-[#F1F4F9] px-1 rounded mx-1">X-Intake-Token: your token</code> and a JSON body with leadgen_id, full_name, phone_number,
+            email, campaign_id, ad_id, adset_id, form_id, created_time and the form answers.</p>
+        </Card>
+      </Show>
+      <Card>
+        <Show when={data()} fallback={<Loading />}>
+          <Show when={data().sources.length} fallback={<Empty>No sources yet.</Empty>}>
+            <Table rows={data().sources} cols={[
+              { key: "name", label: "Source" },
+              { key: "client_name", label: "Fixed client", render: (r) => r.client_name ?? "Matched by campaign" },
+              { key: "token_hint", label: "Token ends" },
+              { key: "received_count", label: "Received", render: (r) => fmtInt(r.received_count) },
+              { key: "leads_24h", label: "Last 24 h" },
+              { key: "rejected_count", label: "Rejected", render: (r) => <span title={r.last_error}>{r.rejected_count}</span> },
+              { key: "last_received_at", label: "Last lead", render: (r) => ago(r.last_received_at) },
+              { key: "is_active", label: "", render: (r) => (
+                <div class="flex gap-2 items-center">
+                  <Badge tone={r.is_active ? "green" : "slate"}>{r.is_active ? "On" : "Off"}</Badge>
+                  <Button onClick={async () => { await updateIntakeSource(r.id, { is_active: !r.is_active }); refetch(); }}>{r.is_active ? "Turn off" : "Turn on"}</Button>
+                  <Button onClick={async () => { const x = await updateIntakeSource(r.id, { rotate: true }); setToken(x.data.token); setShow(true); refetch(); }}>New token</Button>
+                </div>
+              ) },
+            ]} />
+          </Show>
+        </Show>
+      </Card>
+      <Modal open={show()} title={token() ? "Copy this token now" : "New intake source"} onClose={() => setShow(false)}>
+        <ErrorNote error={err()} />
+        <Show when={!token()} fallback={
+          <div>
+            <p class="text-sm mb-2">It is shown only once. Paste it into the Pabbly step's X-Intake-Token header.</p>
+            <code class="block break-all bg-[#F1F4F9] p-3 rounded-lg text-sm">{token()}</code>
+            <div class="flex justify-end mt-3"><Button kind="primary" onClick={() => setShow(false)}>Done</Button></div>
+          </div>
+        }>
+          <Field label="Name (e.g. Pabbly – all clients)"><input class={inputCls} value={name()} onInput={(e) => setName(e.currentTarget.value)} /></Field>
+          <Field label="Client id (optional: only if every lead from this source belongs to one client)"><input class={inputCls} value={clientId()} onInput={(e) => setClientId(e.currentTarget.value)} /></Field>
+          <div class="flex justify-end gap-2">
+            <Button onClick={() => setShow(false)}>Cancel</Button>
+            <Button kind="primary" disabled={!name().trim()} onClick={async () => {
+              setErr(null);
+              try {
+                const r = await createIntakeSource({ name: name(), client_id: clientId() || null });
+                setToken(r.data.token);
+                setName(""); setClientId("");
+                refetch();
+              } catch (e) { setErr(e); }
+            }}>Create</Button>
+          </div>
+        </Show>
+      </Modal>
+    </div>
+  );
+}

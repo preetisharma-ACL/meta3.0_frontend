@@ -1,0 +1,164 @@
+import { For, Show, createEffect, createResource, createSignal, on } from "solid-js";
+import { useSearchParams } from "@solidjs/router";
+import { bulkAssign, crmMeta, downloadLeads, listLeads, listTeam } from "../../services/crm";
+import {
+  Badge,
+  Button,
+  Card,
+  Empty,
+  ErrorNote,
+  Loading,
+  PageHeader,
+  Table,
+  Tabs,
+  ago,
+  currentRole,
+  inputCls,
+  useToast,
+} from "../../components/crm/ui";
+import LeadDrawer from "./LeadDrawer";
+
+// Leads ▸ All Leads. One page, three audiences:
+//   AAJneeti staff (admin, coordination, managers incl. Tier 3): every lead in their scope, read only,
+//     phone and email masked by the server. Tabs: All · Feedback pending · Not called · Follow-ups.
+//   Client admin: their leads with full contact, assign to their sales staff.
+//   Client sales staff: only the leads assigned to them ("My Leads").
+const STAFF_TABS = [
+  { key: "all", label: "All" },
+  { key: "feedback_pending", label: "Feedback pending" },
+  { key: "not_called", label: "Not called" },
+  { key: "follow_ups", label: "Follow-ups" },
+  { key: "good", label: "Good leads" },
+];
+const CLIENT_TABS = [
+  { key: "all", label: "All" },
+  { key: "unassigned", label: "Unassigned" },
+  { key: "not_called", label: "Not called" },
+  { key: "follow_ups", label: "Follow-ups" },
+  { key: "repeat", label: "Repeat enquiries" },
+];
+const STAFF_SALES_TABS = [
+  { key: "all", label: "My leads" },
+  { key: "not_called", label: "Not called" },
+  { key: "follow_ups", label: "Follow-ups" },
+];
+
+export default function LeadsPage() {
+  const role = currentRole();
+  const isClient = role === "client";
+  const isRep = role === "client_staff";
+  const tabs = isClient ? CLIENT_TABS : isRep ? STAFF_SALES_TABS : STAFF_TABS;
+  const [sp] = useSearchParams();
+  const [tab, setTab] = createSignal(tabs.some((t) => t.key === sp.tab) ? sp.tab : "all");
+  const [q, setQ] = createSignal("");
+  const [status, setStatus] = createSignal("");
+  const [page, setPage] = createSignal(1);
+  const [open, setOpen] = createSignal(null);
+  const [picked, setPicked] = createSignal(new Set());
+  const [assignTo, setAssignTo] = createSignal("");
+  const toast = useToast();
+
+  const [meta] = createResource(() => crmMeta().then((r) => r.data));
+  const [team] = createResource(() => (isClient ? listTeam().then((r) => r.data) : Promise.resolve([])));
+  const params = () => ({ tab: tab(), q: q(), status: status(), page: page() });
+  const [data, { refetch }] = createResource(params, (p) => listLeads(p));
+  createEffect(on([tab, q, status], () => setPage(1), { defer: true }));
+
+  const toggle = (id) => {
+    const s = new Set(picked());
+    s.has(id) ? s.delete(id) : s.add(id);
+    setPicked(s);
+  };
+
+  const cols = () => [
+    ...(isClient
+      ? [{ key: "pick", label: "", render: (r) => (
+          <input type="checkbox" checked={picked().has(r.id)} onClick={(e) => { e.stopPropagation(); toggle(r.id); }} />
+        ) }]
+      : []),
+    { key: "name", label: "Lead", render: (r) => (
+        <div>
+          <p class="font-semibold">{r.name}</p>
+          <p class="text-xs text-[#8f96ad] tabular-nums">{r.phone}</p>
+        </div>
+      ) },
+    ...(isClient || isRep ? [] : [{ key: "client_name", label: "Client" }]),
+    { key: "campaign_name", label: "Campaign", class: "max-w-[260px] truncate" },
+    { key: "status", label: "Status", render: (r) => (
+        <Badge tone={r.is_good ? "green" : r.category === "junk" ? "crimson" : "navy"}>{r.status_label}</Badge>
+      ) },
+    { key: "quality_score", label: "Quality", render: (r) => (r.quality_score == null ? "—" : r.quality_score) },
+    { key: "first_called_at", label: "First call", render: (r) =>
+        r.minutes_to_first_call != null ? `${r.minutes_to_first_call} min` : <span class="text-[#990010] font-semibold">Not called</span> },
+    { key: "last_feedback_at", label: "Last update", render: (r) => ago(r.last_feedback_at) },
+    ...(isRep ? [] : [{ key: "assigned_to", label: "With", render: (r) => r.assigned_to?.name ?? "—" }]),
+    { key: "received_at", label: "Received", render: (r) => ago(r.received_at) },
+  ];
+
+  const title = isRep ? "My Leads" : "Leads";
+  const sub = isClient || isRep
+    ? "Tap a lead to call, log the outcome and set a follow-up."
+    : "Every lead in your scope with the client's feedback. Phone and email are hidden for AAJneeti logins.";
+
+  return (
+    <div class="px-4 sm:px-6 lg:px-8 py-6">
+      <PageHeader
+        title={title}
+        sub={sub}
+        actions={
+          <Show when={["admin", "client"].includes(currentRole())}>
+            <Button kind="ghost" onClick={async () => {
+              try { await downloadLeads({ tab: tab(), q: q(), status: status() }); }
+              catch (e) { toast.show(e.message, "crimson"); }
+            }}>Download (logged)</Button>
+          </Show>
+        }
+      />
+      <Tabs tabs={tabs} value={tab()} onChange={(k) => { setTab(k); setPicked(new Set()); }} />
+      <div class="flex flex-wrap gap-2 mb-3">
+        <input class={inputCls + " !w-64"} placeholder={isClient || isRep ? "Search name or phone" : "Search name"}
+          value={q()} onInput={(e) => setQ(e.currentTarget.value)} />
+        <select class={inputCls + " !w-52"} value={status()} onChange={(e) => setStatus(e.currentTarget.value)}>
+          <option value="">Any status</option>
+          <For each={meta()?.statuses ?? []}>{(s) => <option value={s.value}>{s.label}</option>}</For>
+        </select>
+        <Show when={isClient && picked().size > 0}>
+          <select class={inputCls + " !w-52"} value={assignTo()} onChange={(e) => setAssignTo(e.currentTarget.value)}>
+            <option value="">Assign to…</option>
+            <For each={(team() ?? []).filter((t) => t.is_active)}>{(t) => <option value={t.user.id}>{t.user.name}</option>}</For>
+          </select>
+          <Button kind="primary" disabled={!assignTo()}
+            onClick={async () => {
+              try {
+                const r = await bulkAssign([...picked()], Number(assignTo()));
+                toast.show(r.message || "Assigned");
+                setPicked(new Set());
+                refetch();
+              } catch (e) {
+                toast.show(e.message, "crimson");
+              }
+            }}>
+            Assign {picked().size}
+          </Button>
+        </Show>
+      </div>
+      <ErrorNote error={data.error} />
+      <Card>
+        <Show when={!data.loading || data()} fallback={<Loading />}>
+          <Show when={data()?.data?.length} fallback={<Empty>No leads here.</Empty>}>
+            <Table cols={cols()} rows={data().data} onRow={(r) => setOpen(r.id)} />
+            <div class="flex items-center justify-between px-3 py-2 text-sm text-[#5d6478]">
+              <span>{data().meta?.pagination?.total ?? 0} leads</span>
+              <div class="flex gap-2">
+                <Button disabled={!data().meta?.pagination?.has_prev} onClick={() => setPage(page() - 1)}>Previous</Button>
+                <Button disabled={!data().meta?.pagination?.has_next} onClick={() => setPage(page() + 1)}>Next</Button>
+              </div>
+            </div>
+          </Show>
+        </Show>
+      </Card>
+      <LeadDrawer leadId={open()} meta={meta()} onClose={() => setOpen(null)} onChanged={refetch} />
+      <toast.View />
+    </div>
+  );
+}
