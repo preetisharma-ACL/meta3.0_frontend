@@ -5,7 +5,8 @@ import {
     SCOPE_REVOKED_EVENT,
 } from "../stores/cmScope";
 
-export const BASE_URL = "https://metadashboard.aajneeticonnectltd.com/api";
+// API address. Set VITE_API_BASE_URL in Cloudflare Pages to override without a code change.
+export const BASE_URL = import.meta.env.VITE_API_BASE_URL || "https://api.meta.aajneeti.social/api";
 
 const DEPLOY_STAMP = "v1.0.1";
 
