@@ -1,0 +1,50 @@
+import { api } from "../api/api";
+
+// ─── Launch campaign (backend apps/launch, /api/automation/launch/) ──────────
+// New Meta lead campaigns made from META 3.0. They are created PAUSED in Meta and
+// go live only when a Tier 1 CM or an admin approves in Inbox ▸ Approvals.
+
+const B = "/automation/launch";
+const post = (url, body) => api(url, { method: "POST", body: JSON.stringify(body ?? {}) });
+const qs = (params = {}) => {
+  const p = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => v != null && v !== "" && p.set(k, v));
+  const s = p.toString();
+  return s ? `?${s}` : "";
+};
+
+export const launchOptions = (clientId) => api(`${B}/options/${qs({ client_id: clientId })}`);
+export const listLaunches = (status) => api(`${B}/${qs({ status })}`);
+export const getLaunch = (id) => api(`${B}/${id}/`);
+export const startLaunch = (clientId) => post(`${B}/`, { client_id: clientId });
+export const saveLaunch = (id, body) => api(`${B}/${id}/`, { method: "PATCH", body: JSON.stringify(body) });
+export const copyFrom = (id, campaignId) => post(`${B}/${id}/copy-from/`, { campaign_id: campaignId });
+export const createInMeta = (id) => post(`${B}/${id}/create/`);
+export const retryLaunch = (id) => post(`${B}/${id}/retry/`);
+export const discardLaunch = (id) => post(`${B}/${id}/discard/`);
+
+export const uploadCreative = (id, slot, file, extra = {}) => {
+  const fd = new FormData();
+  fd.append("file", file);
+  Object.entries(extra).forEach(([k, v]) => v != null && fd.append(k, v));
+  return api(`${B}/${id}/creatives/${slot}/`, { method: "POST", body: fd });
+};
+export const setCreative = (id, slot, body) => post(`${B}/${id}/creatives/${slot}/`, body);
+export const removeCreative = (id, slot) => api(`${B}/${id}/creatives/${slot}/`, { method: "DELETE" });
+
+// Lookups in Meta (reads only; they work on the preview server too)
+export const metaPages = (acct) => api(`${B}/meta/pages/${qs({ ad_account_id: acct })}`);
+export const metaInstagram = (acct, page) => api(`${B}/meta/instagram/${qs({ ad_account_id: acct, page_id: page })}`);
+export const metaForms = (acct, page) => api(`${B}/meta/forms/${qs({ ad_account_id: acct, page_id: page })}`);
+export const metaCities = (acct, q) => api(`${B}/meta/cities/${qs({ ad_account_id: acct, q })}`);
+export const metaInterests = (acct, q) => api(`${B}/meta/interests/${qs({ ad_account_id: acct, q })}`);
+export const metaLibrary = (acct, kind) => api(`${B}/meta/library/${qs({ ad_account_id: acct, kind })}`);
+
+export const STATUS_TONE = {
+  draft: "slate", building: "navy", waiting_approval: "gold", live: "green",
+  failed: "crimson", rejected: "crimson", discarded: "slate",
+};
+export const CTA_LABEL = {
+  LEARN_MORE: "Learn more", SIGN_UP: "Sign up", APPLY_NOW: "Apply now",
+  GET_QUOTE: "Get quote", SUBSCRIBE: "Subscribe", DOWNLOAD: "Download",
+};

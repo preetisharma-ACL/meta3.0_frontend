@@ -1,0 +1,106 @@
+import { For, Show, createResource, createSignal } from "solid-js";
+import { useSearchParams } from "@solidjs/router";
+import { launchOptions, listLaunches, startLaunch, STATUS_TONE } from "../../services/launch";
+import { Badge, Button, Card, Empty, ErrorNote, Field, Loading, Modal, PageHeader, Table, ago, currentRole, fmtRs, inputCls, useToast } from "../../components/crm/ui";
+import LaunchEditor from "./LaunchEditor";
+
+// Campaigns ▸ Launch campaign. A CM builds a new Meta lead campaign here (client,
+// project, budget, audience, Page and lead form, and the three ads), the platform
+// names it in AAJneeti's style and creates it PAUSED in Meta, and a Tier 1 CM or an
+// admin approves it in Inbox ▸ Approvals before it spends.
+export default function LaunchPage() {
+  const [sp, setSp] = useSearchParams();
+  return (
+    <Show when={sp.launch} keyed fallback={<LaunchList onOpen={(id) => setSp({ launch: id })} />}>
+      {(id) => <LaunchEditor id={Number(id)} onBack={() => setSp({ launch: undefined })} />}
+    </Show>
+  );
+}
+
+function LaunchList(props) {
+  const [filter, setFilter] = createSignal("");
+  const [data, { refetch }] = createResource(filter, (f) => listLaunches(f || undefined));
+  const [opts] = createResource(() => launchOptions());
+  const [open, setOpen] = createSignal(false);
+  const [client, setClient] = createSignal("");
+  const [busy, setBusy] = createSignal(false);
+  const toast = useToast();
+  const canStart = () => ["admin", "campaign_manager"].includes(currentRole());
+
+  const start = async () => {
+    setBusy(true);
+    try {
+      const r = await startLaunch(Number(client()));
+      props.onOpen(r.data.id);
+    } catch (e) {
+      toast.show(e.message, "crimson");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const FILTERS = [
+    ["", "Open"], ["draft", "Drafts"], ["waiting_approval", "Waiting for approval"], ["live", "Live"],
+    ["failed,rejected", "Needs a fix"],
+  ];
+
+  return (
+    <div class="px-4 sm:px-6 lg:px-8 py-6">
+      <PageHeader
+        title="Launch campaign"
+        sub="Build a new Meta lead campaign here instead of Ads Manager. It is named for you, created paused in Meta, and starts spending only after a Tier 1 manager or an admin approves it in Inbox ▸ Approvals."
+        actions={<Show when={canStart()}><Button kind="primary" onClick={() => setOpen(true)}>New campaign</Button></Show>}
+      />
+      <Show when={opts() && !opts().data?.writes_enabled}>
+        <div class="mb-4 rounded-lg border border-[#F2DFB6] bg-[#FBF3E2] px-4 py-3 text-sm text-[#7a5410]">
+          Changes to Meta are switched off on this server (preview). You can build and check campaigns, but nothing is created in Meta until the switch is turned on.
+        </div>
+      </Show>
+      <div class="flex flex-wrap gap-2 mb-4">
+        <For each={FILTERS}>
+          {([k, label]) => (
+            <button
+              class={`px-3 py-1.5 rounded-full text-sm font-semibold border ${filter() === k ? "bg-[#141826] text-white border-[#141826]" : "bg-white dark:bg-gray-800 border-[#e3e5ee] dark:border-gray-600 text-[#5d6478]"}`}
+              onClick={() => setFilter(k)}
+            >
+              {label}
+            </button>
+          )}
+        </For>
+      </div>
+      <ErrorNote error={data.error} />
+      <Card>
+        <Show when={!data.loading || data()} fallback={<Loading />}>
+          <Show when={data()?.data?.length} fallback={<Empty>No campaigns here yet. Press “New campaign” to start one.</Empty>}>
+            <Table
+              onRow={(r) => props.onOpen(r.id)}
+              rows={data().data}
+              cols={[
+                { key: "campaign_name", label: "Campaign", render: (r) => <span class="font-semibold">{r.campaign_name}</span> },
+                { key: "client_name", label: "Client" },
+                { key: "daily_budget", label: "Per day", class: "tabular-nums", render: (r) => fmtRs(r.daily_budget) },
+                { key: "status", label: "Status", render: (r) => <Badge tone={STATUS_TONE[r.status]}>{r.status_label}</Badge> },
+                { key: "created_by", label: "By" },
+                { key: "updated_at", label: "Updated", render: (r) => ago(r.updated_at) },
+              ]}
+            />
+          </Show>
+        </Show>
+      </Card>
+      <Modal open={open()} title="New campaign" onClose={() => setOpen(false)}>
+        <Field label="Client">
+          <select class={inputCls} value={client()} onChange={(e) => setClient(e.currentTarget.value)}>
+            <option value="">Choose a client</option>
+            <For each={opts()?.data?.clients || []}>{(c) => <option value={c.id}>{c.name}</option>}</For>
+          </select>
+        </Field>
+        <p class="text-xs text-[#5d6478] mb-4">You can launch for the clients you manage. Next you choose the project, budget, audience and ads.</p>
+        <div class="flex justify-end gap-2">
+          <Button onClick={() => setOpen(false)}>Cancel</Button>
+          <Button kind="primary" disabled={!client() || busy()} onClick={start}>Start</Button>
+        </div>
+      </Modal>
+      <toast.View />
+    </div>
+  );
+}

@@ -347,6 +347,7 @@ export default function Sidebar() {
       ]),
       section("Campaigns", D.campaigns, [
         sub("Campaigns", "/hub/campaigns", AC),
+        sub("Launch campaign", "/campaigns/launch", [...AC, "coordination"]),
         sub("Allowed budget", "/allowed-budget", AC),
         sub("Meta ad accounts", "/hub/ad-accounts", ["admin", "campaign_manager", "accounts"]),
         sub("Spend segregation", "/spend-segregation", ["admin", "accounts"]),

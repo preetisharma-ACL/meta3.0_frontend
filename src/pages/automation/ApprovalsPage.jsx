@@ -26,7 +26,7 @@ export default function ApprovalsPage() {
   };
   return (
     <div class="px-4 sm:px-6 lg:px-8 py-6">
-      <PageHeader title="AI actions waiting" sub="Approve to send the change to Meta now. Reject with a short reason: the system learns from it. Requests expire after 12 hours." />
+      <PageHeader title="AI actions waiting" sub="Approve to send the change to Meta now. Reject with a short reason: the system learns from it. Requests expire after 12 hours, except new campaigns, which wait until someone decides." />
       <ErrorNote error={data.error} />
       <Show when={!data.loading || data()} fallback={<Loading />}>
         <Show when={data()?.data?.length} fallback={<Card><Empty>Nothing waiting. 🎉</Empty></Card>}>
@@ -37,14 +37,18 @@ export default function ApprovalsPage() {
                   <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="min-w-0">
                       <div class="flex items-center gap-2 mb-1">
-                        <KindBadge kind={a.kind} label={a.kind === "budget" ? `Budget ${fmtRs(a.previous_budget)} → ${fmtRs(a.proposed_budget)}` : a.kind_label} />
+                        <Show when={a.launch_id} fallback={<KindBadge kind={a.kind} label={a.kind === "budget" ? `Budget ${fmtRs(a.previous_budget)} → ${fmtRs(a.proposed_budget)}` : a.kind_label} />}>
+                          <Badge tone="green">New campaign · {fmtRs(a.metrics?.daily_budget)}/day</Badge>
+                        </Show>
                         <span class="text-xs text-[#8f96ad]">{ago(a.created_at)}</span>
                       </div>
                       <p class="font-semibold text-[#141826] dark:text-gray-100 truncate">{a.campaign_name}</p>
                       <p class="text-sm text-[#5d6478]">{a.client_name} · {a.project_name}</p>
                       <p class="text-sm mt-1">{a.reason}</p>
                       <Show when={a.guard_note}><p class="text-xs text-[#B07A14] mt-0.5">{a.guard_note}</p></Show>
-                      <MetricsLine metrics={a.metrics} />
+                      <Show when={a.launch_id} fallback={<MetricsLine metrics={a.metrics} />}>
+                        <a class="text-sm font-semibold text-[#990010]" href={`/campaigns/launch?launch=${a.launch_id}`}>Review the campaign: audience, ads and text →</a>
+                      </Show>
                       <Show when={a.ai_review}>
                         <div class="mt-2 rounded-lg bg-[#f3f4f8] dark:bg-gray-800 p-2.5 text-sm">
                           <Badge tone={a.ai_review.agree ? "green" : "gold"}>{a.ai_review.agree ? "Claude agrees" : "Claude is unsure"}</Badge>
