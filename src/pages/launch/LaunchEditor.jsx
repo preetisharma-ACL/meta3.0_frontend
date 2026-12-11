@@ -146,6 +146,8 @@ export default function LaunchEditor(props) {
   };
 
   const project = () => (o().projects || []).find((p) => p.name === f.project_nomen);
+  // The server says whether all three ads are needed (LAUNCH_REQUIRE_THREE_FORMATS) or one is enough.
+  const allThree = () => o().three_formats_required !== false;
 
   return (
     <div class="px-4 sm:px-6 lg:px-8 py-6 max-w-[1200px]">
@@ -334,7 +336,8 @@ export default function LaunchEditor(props) {
         </Step>
 
         {/* ── 5. Ads ──────────────────────────────────────────────── */}
-        <Step n="5" title="The three ads" note="Founder video, project video and a static go live together.">
+        <Step n="5" title={allThree() ? "The three ads" : "The ads"}
+          note={allThree() ? "Founder video, project video and a static go live together." : "Add at least one. The ones left empty are skipped."}>
           <div class="grid md:grid-cols-3 gap-3">
             <For each={SLOTS}>
               {(s) => <AdSlot s={s} l={l()} opts={o()} acct={acct()} editable={editable()} onChange={apply} toast={toast} />}
@@ -343,7 +346,7 @@ export default function LaunchEditor(props) {
         </Step>
 
         {/* ── 6. Text ─────────────────────────────────────────────── */}
-        <Step n="6" title="Ad text and button" note="Used by all three ads unless an ad has its own.">
+        <Step n="6" title="Ad text and button" note={allThree() ? "Used by all three ads unless an ad has its own." : "Used by every ad unless an ad has its own."}>
           <Field label="Primary text">
             <textarea class={inputCls + " min-h-[110px]"} disabled={!editable()} value={f.primary_text} onInput={(e) => set("primary_text", e.currentTarget.value)}
               placeholder="e.g. 3 BHK homes in Ghaziabad from ₹85 L. Possession 2027. Book your site visit." />
