@@ -36,6 +36,8 @@ export default function LaunchEditor(props) {
   const [f, setF] = createStore({});
   const [busy, setBusy] = createSignal("");
   const [dirty, setDirty] = createSignal(false);
+  // The to-do list sits in the bar that stays on screen, so it opens only when asked for.
+  const [showList, setShowList] = createSignal(false);
 
   const load = async () => {
     try {
@@ -102,6 +104,7 @@ export default function LaunchEditor(props) {
     } catch (e) {
       const probs = e.fields?.problems;
       toast.show(probs ? "Some things need fixing first (see the list at the top)." : e.message, "crimson");
+      if (probs) setShowList(true);
       load();
     } finally {
       setBusy("");
@@ -195,8 +198,16 @@ export default function LaunchEditor(props) {
           </Show>
           <Show when={editable() && l().problems?.length}>
             <div class="mt-3 rounded-lg bg-[#fbe9ea] dark:bg-red-900/20 px-3 py-2">
-              <p class="text-xs font-bold text-[#990010] mb-1">Before it can be created ({l().problems.length})</p>
-              <ul class="text-sm text-[#990010] list-disc pl-5 space-y-0.5"><For each={l().problems}>{(p) => <li>{p}</li>}</For></ul>
+              <button type="button" class="w-full flex items-center justify-between gap-3 text-left" aria-expanded={showList()} onClick={() => setShowList(!showList())}>
+                <span class="text-xs text-[#990010] min-w-0 truncate">
+                  <b>Before it can be created ({l().problems.length})</b>
+                  <Show when={!showList()}> · Next: {l().problems[0]}</Show>
+                </span>
+                <span class="text-xs font-semibold text-[#990010] underline shrink-0">{showList() ? "Hide list" : "Show list"}</span>
+              </button>
+              <Show when={showList()}>
+                <ul class="mt-1 max-h-[30vh] overflow-y-auto text-sm text-[#990010] list-disc pl-5 space-y-0.5"><For each={l().problems}>{(p) => <li>{p}</li>}</For></ul>
+              </Show>
             </div>
           </Show>
           <Show when={l().warnings?.length}>
