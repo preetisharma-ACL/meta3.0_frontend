@@ -115,6 +115,8 @@ export default function LaunchEditor(props) {
     () => (acct() && f.page_id ? [acct(), f.page_id] : null),
     ([a, p]) => metaForms(a, p).catch((e) => ({ error: e.message })),
   );
+  // No list to pick from (Meta refused, or gave an empty list): the CM types the Page ID instead.
+  const typePageId = () => !!pages()?.error || (!pages.loading && !!pages() && !(pages().data || []).length);
   createEffect(on(() => f.page_id, async (page, prev) => {
     if (!page || prev === undefined || page === prev || !acct() || locked("page_id")) return;
     try {
@@ -260,10 +262,15 @@ export default function LaunchEditor(props) {
           <Show when={acct()} fallback={<p class="text-sm text-[#8f96ad]">Choose the ad account first.</p>}>
             <div class="grid sm:grid-cols-2 gap-x-4">
               <Field label="Page">
-                <Show when={!pages()?.error} fallback={
+                <Show when={!typePageId()} fallback={
                   <>
-                    <input class={inputCls} disabled={locked("page_id")} value={f.page_id} placeholder="Page ID" onInput={(e) => set("page_id", e.currentTarget.value.trim())} />
-                    <p class="text-xs text-[#B07A14] mt-1">Couldn't list Pages from Meta ({pages().error}). Type the Page ID.</p>
+                    <input class={inputCls} disabled={locked("page_id")} value={f.page_id} placeholder="Page ID (numbers only)" inputmode="numeric"
+                      onChange={(e) => { set("page_id", e.currentTarget.value.replace(/\D/g, "")); set("page_name", ""); }} />
+                    <p class="text-xs text-[#B07A14] mt-1">
+                      {pages()?.error
+                        ? `Couldn't list Pages from Meta (${pages().error}). Type the Page ID.`
+                        : "Meta gave no Pages for this ad account. Type the Page ID. You find it in the Page's About section, or in Ads Manager."}
+                    </p>
                   </>
                 }>
                   <select class={inputCls} disabled={locked("page_id")} value={f.page_id}
