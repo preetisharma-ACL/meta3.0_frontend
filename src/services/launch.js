@@ -32,6 +32,34 @@ export const uploadCreative = (id, slot, file, extra = {}) => {
 export const setCreative = (id, slot, body) => post(`${B}/${id}/creatives/${slot}/`, body);
 export const removeCreative = (id, slot) => api(`${B}/${id}/creatives/${slot}/`, { method: "DELETE" });
 
+// ─── Editing a campaign that is already in Meta (backend apps/launch/changes.py) ───
+// Four kinds of change: add_ad, edit_audience, edit_text, add_adset. A new ad set is
+// created paused and goes live after a Tier 1 CM or an admin approves it.
+export const launchStructure = (id) => api(`${B}/${id}/structure/`);
+export const listChanges = (id) => api(`${B}/${id}/changes/`);
+export const startChange = (id, body) => post(`${B}/${id}/changes/`, body);
+export const getChange = (cid) => api(`${B}/changes/${cid}/`);
+export const saveChange = (cid, body) => api(`${B}/changes/${cid}/`, { method: "PATCH", body: JSON.stringify(body) });
+export const uploadChangeCreative = (cid, n, file) => {
+  const fd = new FormData();
+  fd.append("file", file);
+  return api(`${B}/changes/${cid}/creatives/${n}/`, { method: "POST", body: fd });
+};
+export const setChangeCreative = (cid, n, body) => post(`${B}/changes/${cid}/creatives/${n}/`, body);
+export const removeChangeCreative = (cid, n) => api(`${B}/changes/${cid}/creatives/${n}/`, { method: "DELETE" });
+export const applyChange = (cid) => post(`${B}/changes/${cid}/apply/`);
+export const retryChange = (cid) => post(`${B}/changes/${cid}/retry/`);
+export const discardChange = (cid) => post(`${B}/changes/${cid}/discard/`);
+export const undoChange = (cid) => post(`${B}/changes/${cid}/undo/`);
+
+export const CHANGE_TONE = {
+  draft: "slate", building: "navy", waiting_approval: "gold", applied: "green",
+  failed: "crimson", rejected: "crimson", discarded: "slate",
+};
+export const CHANGE_BADGE = {
+  add_adset: "New ad set", add_ad: "New ad", edit_audience: "Audience change", edit_text: "Text change",
+};
+
 // Lookups in Meta (reads only; they work on the preview server too)
 export const metaPages = (acct) => api(`${B}/meta/pages/${qs({ ad_account_id: acct })}`);
 export const metaInstagram = (acct, page) => api(`${B}/meta/instagram/${qs({ ad_account_id: acct, page_id: page })}`);

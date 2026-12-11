@@ -3,6 +3,7 @@ import { decideAction, listApprovals } from "../../services/automation";
 import { refreshAutomationPending } from "../../stores/automationPending";
 import { Badge, Button, Card, Empty, ErrorNote, Loading, PageHeader, ago, fmtRs, inputCls, useToast } from "../../components/crm/ui";
 import { KindBadge, MetricsLine } from "./shared";
+import { CHANGE_BADGE } from "../../services/launch";
 
 // Inbox ▸ Approvals ▸ AI actions. What the system wants to do and is waiting on a
 // person for. Admin: all. Tier 1: whole team. Tier 2: own and juniors' clients.
@@ -38,7 +39,9 @@ export default function ApprovalsPage() {
                     <div class="min-w-0">
                       <div class="flex items-center gap-2 mb-1">
                         <Show when={a.launch_id} fallback={<KindBadge kind={a.kind} label={a.kind === "budget" ? `Budget ${fmtRs(a.previous_budget)} → ${fmtRs(a.proposed_budget)}` : a.kind_label} />}>
-                          <Badge tone="green">New campaign · {fmtRs(a.metrics?.daily_budget)}/day</Badge>
+                          <Show when={a.change_id} fallback={<Badge tone="green">New campaign · {fmtRs(a.metrics?.daily_budget)}/day</Badge>}>
+                            <Badge tone="navy">{CHANGE_BADGE[a.change_kind] || "Campaign change"}</Badge>
+                          </Show>
                         </Show>
                         <span class="text-xs text-[#8f96ad]">{ago(a.created_at)}</span>
                       </div>
@@ -47,7 +50,7 @@ export default function ApprovalsPage() {
                       <p class="text-sm mt-1">{a.reason}</p>
                       <Show when={a.guard_note}><p class="text-xs text-[#B07A14] mt-0.5">{a.guard_note}</p></Show>
                       <Show when={a.launch_id} fallback={<MetricsLine metrics={a.metrics} />}>
-                        <a class="text-sm font-semibold text-[#990010]" href={`/campaigns/launch?launch=${a.launch_id}`}>Review the campaign: audience, ads and text →</a>
+                        <a class="text-sm font-semibold text-[#990010]" href={`/campaigns/launch?launch=${a.launch_id}`}>{a.change_id ? "Open the campaign and its changes →" : "Review the campaign: audience, ads and text →"}</a>
                       </Show>
                       <Show when={a.ai_review}>
                         <div class="mt-2 rounded-lg bg-[#f3f4f8] dark:bg-gray-800 p-2.5 text-sm">
