@@ -59,7 +59,9 @@ export default function ApprovalsPage() {
                       </Show>
                       <Show when={a.ai_review}>
                         <div class="mt-2 rounded-lg bg-[#f3f4f8] dark:bg-gray-800 p-2.5 text-sm">
-                          <Badge tone={a.ai_review.agree ? "green" : "gold"}>{a.ai_review.agree ? "Claude agrees" : "Claude is unsure"}</Badge>
+                          <Show when={!a.ai_review.unavailable} fallback={<Badge>No AI opinion</Badge>}>
+                            <Badge tone={a.ai_review.agree ? "green" : "gold"}>{a.ai_review.agree ? "Claude agrees" : "Claude is unsure"}</Badge>
+                          </Show>
                           <span class="ml-2">{a.ai_review.summary}</span>
                         </div>
                       </Show>
