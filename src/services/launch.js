@@ -16,7 +16,7 @@ const qs = (params = {}) => {
 export const launchOptions = (clientId) => api(`${B}/options/${qs({ client_id: clientId })}`);
 export const listLaunches = (status) => api(`${B}/${qs({ status })}`);
 export const getLaunch = (id) => api(`${B}/${id}/`);
-export const startLaunch = (clientId) => post(`${B}/`, { client_id: clientId });
+export const startLaunch = (clientId, quick = false) => post(`${B}/`, { client_id: clientId, ...(quick ? { quick: true } : {}) });
 export const saveLaunch = (id, body) => api(`${B}/${id}/`, { method: "PATCH", body: JSON.stringify(body) });
 export const copyFrom = (id, campaignId) => post(`${B}/${id}/copy-from/`, { campaign_id: campaignId });
 export const createInMeta = (id) => post(`${B}/${id}/create/`);
@@ -31,6 +31,16 @@ export const uploadCreative = (id, slot, file, extra = {}) => {
 };
 export const setCreative = (id, slot, body) => post(`${B}/${id}/creatives/${slot}/`, body);
 export const removeCreative = (id, slot) => api(`${B}/${id}/creatives/${slot}/`, { method: "DELETE" });
+
+// ─── Quick launch (backend apps/launch/suggest.py) ───────────────────────────
+// The audience and the CPL are suggested from the best past campaigns (and from Claude
+// reading the ad text when that is switched on). The suggestion only reads; nothing is
+// used until the CM presses "Use this". The person who approves confirms the ideal CPL.
+export const suggest = (id, body) => post(`${B}/${id}/suggest/`, body);
+export const confirmCpl = (id, idealCpl) => post(`${B}/${id}/confirm-cpl/`, { ideal_cpl: idealCpl });
+export const CPL_SOURCE_LABEL = {
+  history: "from past campaigns", ai: "AI estimate", both: "past campaigns and AI", manual: "typed by the CM",
+};
 
 // ─── Editing a campaign that is already in Meta (backend apps/launch/changes.py) ───
 // Four kinds of change: add_ad, edit_audience, edit_text, add_adset. A new ad set is

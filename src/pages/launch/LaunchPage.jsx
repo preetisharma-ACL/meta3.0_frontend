@@ -21,7 +21,7 @@ function LaunchList(props) {
   const [filter, setFilter] = createSignal("");
   const [data, { refetch }] = createResource(filter, (f) => listLaunches(f || undefined));
   const [opts] = createResource(() => launchOptions());
-  const [open, setOpen] = createSignal(false);
+  const [open, setOpen] = createSignal("");          // "" closed · "full" · "quick"
   const [client, setClient] = createSignal("");
   const [busy, setBusy] = createSignal(false);
   const toast = useToast();
@@ -30,7 +30,7 @@ function LaunchList(props) {
   const start = async () => {
     setBusy(true);
     try {
-      const r = await startLaunch(Number(client()));
+      const r = await startLaunch(Number(client()), open() === "quick");
       props.onOpen(r.data.id);
     } catch (e) {
       toast.show(e.message, "crimson");
@@ -49,7 +49,14 @@ function LaunchList(props) {
       <PageHeader
         title="Launch campaign"
         sub="Build a new Meta lead campaign here instead of Ads Manager. It is named for you, created paused in Meta, and starts spending only after a Tier 1 manager or an admin approves it in Inbox ▸ Approvals."
-        actions={<Show when={canStart()}><Button kind="primary" onClick={() => setOpen(true)}>New campaign</Button></Show>}
+        actions={
+          <Show when={canStart()}>
+            <div class="flex flex-wrap gap-2">
+              <Button onClick={() => setOpen("quick")} title="Give the Page, the form and the ad text. The audience and the CPL are suggested from the best past campaigns.">Quick launch</Button>
+              <Button kind="primary" onClick={() => setOpen("full")}>New campaign</Button>
+            </div>
+          </Show>
+        }
       />
       <Show when={opts() && !opts().data?.writes_enabled}>
         <div class="mb-4 rounded-lg border border-[#F2DFB6] bg-[#FBF3E2] px-4 py-3 text-sm text-[#7a5410]">
@@ -76,7 +83,7 @@ function LaunchList(props) {
               onRow={(r) => props.onOpen(r.id)}
               rows={data().data}
               cols={[
-                { key: "campaign_name", label: "Campaign", render: (r) => <span class="font-semibold">{r.campaign_name}</span> },
+                { key: "campaign_name", label: "Campaign", render: (r) => <span class="font-semibold">{r.campaign_name}<Show when={r.quick}> <Badge tone="navy">Quick</Badge></Show></span> },
                 { key: "client_name", label: "Client" },
                 { key: "daily_budget", label: "Per day", class: "tabular-nums", render: (r) => fmtRs(r.daily_budget) },
                 { key: "status", label: "Status", render: (r) => <Badge tone={STATUS_TONE[r.status]}>{r.status_label}</Badge> },
@@ -87,16 +94,20 @@ function LaunchList(props) {
           </Show>
         </Show>
       </Card>
-      <Modal open={open()} title="New campaign" onClose={() => setOpen(false)}>
+      <Modal open={!!open()} title={open() === "quick" ? "Quick launch" : "New campaign"} onClose={() => setOpen("")}>
         <Field label="Client">
           <select class={inputCls} value={client()} onChange={(e) => setClient(e.currentTarget.value)}>
             <option value="">Choose a client</option>
             <For each={opts()?.data?.clients || []}>{(c) => <option value={c.id}>{c.name}</option>}</For>
           </select>
         </Field>
-        <p class="text-xs text-[#5d6478] mb-4">You can launch for the clients you manage. Next you choose the project, budget, audience and ads.</p>
+        <p class="text-xs text-[#5d6478] mb-4">
+          <Show when={open() === "quick"} fallback={"You can launch for the clients you manage. Next you choose the project, budget, audience and ads."}>
+            You give the project, the Page, the lead form and the ad text. The audience and the CPL are suggested from the best past campaigns, and you can change both. You set the budget and upload the ads.
+          </Show>
+        </p>
         <div class="flex justify-end gap-2">
-          <Button onClick={() => setOpen(false)}>Cancel</Button>
+          <Button onClick={() => setOpen("")}>Cancel</Button>
           <Button kind="primary" disabled={!client() || busy()} onClick={start}>Start</Button>
         </div>
       </Modal>

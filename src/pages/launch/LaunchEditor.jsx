@@ -3,16 +3,17 @@ import { createStore, reconcile } from "solid-js/store";
 import {
   CTA_LABEL, STATUS_TONE, copyFrom, createInMeta, discardLaunch, getLaunch, launchOptions,
   metaForms, metaInstagram, metaPages, removeCreative, retryLaunch, saveLaunch,
-  setCreative, uploadCreative,
+  setCreative, suggest, uploadCreative,
 } from "../../services/launch";
 import { Badge, Button, Card, ErrorNote, Field, Loading, fmtRs, fmtWhen, inputCls, useToast } from "../../components/crm/ui";
 import CampaignInMeta from "./LaunchChanges";
 import { Audience, LibraryPicker } from "./parts";
+import SuggestionPanel from "./Suggestion";
 
 const FIELDS = [
   "project_nomen", "ad_account_id", "name_owner", "daily_budget", "start_date", "ad_category", "ideal_cpl",
   "page_id", "page_name", "instagram_user_id", "lead_form_id", "lead_form_name", "targeting", "primary_text",
-  "headline", "description", "cta_type",
+  "headline", "description", "cta_type", "ticket_size_lakh",
 ];
 const SLOTS = [
   { slot: "founder", label: "Founder video", kind: "video", hint: "The builder or founder speaking to camera." },
@@ -40,6 +41,8 @@ export default function LaunchEditor(props) {
   const [dirty, setDirty] = createSignal(false);
   // The to-do list sits in the bar that stays on screen, so it opens only when asked for.
   const [showList, setShowList] = createSignal(false);
+  // A launch started with "Quick launch" opens as the short form. The full form shows the same draft.
+  const [fullView, setFullView] = createSignal(false);
 
   const load = async () => {
     try {
@@ -79,7 +82,7 @@ export default function LaunchEditor(props) {
   const save = async (quiet) => {
     const body = {};
     FIELDS.forEach((k) => {
-      if (!locked(k)) body[k] = f[k] === "" && ["daily_budget", "ideal_cpl", "ad_account_id", "start_date"].includes(k) ? null : f[k];
+      if (!locked(k)) body[k] = f[k] === "" && ["daily_budget", "ideal_cpl", "ad_account_id", "start_date", "ticket_size_lakh"].includes(k) ? null : f[k];
     });
     setBusy("save");
     try {
@@ -148,8 +151,209 @@ export default function LaunchEditor(props) {
   };
 
   const project = () => (o().projects || []).find((p) => p.name === f.project_nomen);
+  const quickMode = () => !!l()?.quick && editable() && !fullView();
+
+  // ---------------------------------------------------------------- Quick launch: the suggestion
+  // It only reads (past campaigns, Meta searches, the AI when on). The launch changes when the CM
+  // presses "Use this audience" or "Use ₹X as ideal CPL", and both stay editable afterwards.
+  const doSuggest = async (body) => {
+    if (dirty() && !(await save(true))) return;
+    setBusy("suggest");
+    try {
+      const r = await suggest(props.id, body);
+      apply(r.data);
+      toast.show(r.message || "Suggestion ready");
+    } catch (e) {
+      toast.show(e.message, "crimson");
+    } finally {
+      setBusy("");
+    }
+  };
+  const useAudience = async (next) => {
+    set("targeting", next);
+    if (await save(true)) toast.show("Audience filled in. You can still change it.");
+  };
+  const useCpl = async (v) => {
+    set("ideal_cpl", String(v));
+    if (await save(true)) toast.show(`Ideal CPL set to ₹${Number(v).toLocaleString("en-IN")}. The approver confirms it.`);
+  };
+  const audienceLine = () => {
+    const t = f.targeting || {};
+    const n = (t.cities || []).length + (t.pins || []).length;
+    if (!n) return "No cities yet";
+    const who = t.genders?.[0] === 1 ? "men" : t.genders?.[0] === 2 ? "women" : "all genders";
+    return `${(t.cities || []).map((c) => c.name).join(", ") || `${n} map pins`} · ages ${t.age_min} to ${t.age_max} · ${who} · ${(t.interests || []).length} interests`;
+  };
   // The server says whether all three ads are needed (LAUNCH_REQUIRE_THREE_FORMATS) or one is enough.
   const allThree = () => o().three_formats_required !== false;
+
+
+  // ---------------------------------------------------------------- the form's parts
+  // The full form and the quick form show the same fields in a different order, so each part is
+  // written once here and placed by both.
+  const cplSet = () => !l().quick && (project()?.ideal_cpl || l().has_ideal_cpl);
+  const projectField = () => (
+    <>
+      <Field label="Project (2nd part of the name, as in the Nomenclature sheet)">
+        <input class={inputCls} list="launch-projects" disabled={locked("project_nomen")} value={f.project_nomen}
+          onInput={(e) => set("project_nomen", e.currentTarget.value)} placeholder="e.g. DurgaResidency" />
+        <datalist id="launch-projects"><For each={o().projects || []}>{(p) => <option value={p.name} />}</For></datalist>
+      </Field>
+    </>
+  );
+  const accountField = () => (
+    <>
+      <Field label="Meta ad account">
+        <select class={inputCls} disabled={locked("ad_account_id")} value={f.ad_account_id ?? ""}
+          onChange={(e) => set("ad_account_id", e.currentTarget.value ? Number(e.currentTarget.value) : "")}>
+          <option value="">Choose</option>
+          <For each={o().ad_accounts || []}>
+            {(a) => <option value={a.id} selected={String(a.id) === String(f.ad_account_id ?? "")}>{a.name}{a.used_for_client ? " ★ used for this client" : ""}{a.balance != null ? ` · ₹${Number(a.balance).toLocaleString("en-IN")} left` : ""}</option>}
+          </For>
+        </select>
+      </Field>
+    </>
+  );
+  const copyField = () => (
+    <>
+      <Show when={editable() && !locked("page_id") && (o().recent_campaigns || []).length}>
+        <Field label="Start from one of this client's campaigns (copies Page, lead form, audience and text)">
+          <select class={inputCls} disabled={busy() === "copy"} onChange={(e) => copy(e.currentTarget.value)}>
+            <option value="">{busy() === "copy" ? "Copying…" : "Choose a campaign to copy from"}</option>
+            <For each={o().recent_campaigns}>{(c) => <option value={c.id}>{c.name} ({c.status})</option>}</For>
+          </select>
+        </Field>
+      </Show>
+    </>
+  );
+  const budgetField = () => (
+    <>
+      <Field label="Daily budget (₹)">
+        <input class={inputCls} type="number" min="100" step="50" disabled={locked("daily_budget")} value={f.daily_budget ?? ""}
+          onInput={(e) => set("daily_budget", e.currentTarget.value)} />
+      </Field>
+    </>
+  );
+  const startField = () => (
+    <>
+      <Field label="Start date">
+        <input class={inputCls} type="date" disabled={locked("start_date")} value={f.start_date ?? ""}
+          onInput={(e) => set("start_date", e.currentTarget.value)} />
+      </Field>
+    </>
+  );
+  const ownerField = () => (
+    <>
+      <Field label="Your name in the campaign name">
+        <input class={inputCls} disabled={locked("name_owner")} value={f.name_owner}
+          onInput={(e) => set("name_owner", e.currentTarget.value)} />
+      </Field>
+    </>
+  );
+  const cplField = () => (
+    <>
+      <Field label={cplSet() ? "Ideal CPL (set)" : "Ideal CPL (₹) — needed"}>
+        <Show when={!cplSet()} fallback={<p class="py-2 text-sm font-semibold">{project()?.ideal_cpl ? fmtRs(project().ideal_cpl) : "Set"}</p>}>
+          <input class={inputCls} type="number" min="1" disabled={!editable()} value={f.ideal_cpl ?? ""}
+            onInput={(e) => set("ideal_cpl", e.currentTarget.value)} placeholder="Saved when approved" />
+        </Show>
+      </Field>
+    </>
+  );
+  const pageAndForm = () => (
+    <>
+      <Show when={acct()} fallback={<p class="text-sm text-[#8f96ad]">Choose the ad account first.</p>}>
+        <div class="grid sm:grid-cols-2 gap-x-4">
+          <Field label="Page">
+            <Show when={!typePageId()} fallback={
+              <>
+                <input class={inputCls} disabled={locked("page_id")} value={f.page_id} placeholder="Page ID (numbers only)" inputmode="numeric"
+                  onChange={(e) => { set("page_id", e.currentTarget.value.replace(/\D/g, "")); set("page_name", ""); }} />
+                <p class="text-xs text-[#B07A14] mt-1">
+                  {pages()?.error
+                    ? `Couldn't list Pages from Meta (${pages().error}). Type the Page ID.`
+                    : "Meta gave no Pages for this ad account. Type the Page ID. You find it in the Page's About section, or in Ads Manager."}
+                </p>
+              </>
+            }>
+              <select class={inputCls} disabled={locked("page_id")} value={f.page_id}
+                onChange={(e) => { set("page_id", e.currentTarget.value); set("page_name", e.currentTarget.selectedOptions[0]?.text || ""); set("lead_form_id", ""); }}>
+                <option value="">{pages.loading ? "Loading Pages…" : "Choose"}</option>
+                <Show when={f.page_id && !(pages()?.data || []).some((p) => p.id === f.page_id)}><option value={f.page_id}>{f.page_name || f.page_id}</option></Show>
+                <For each={pages()?.data || []}>{(p) => <option value={p.id} selected={p.id === f.page_id}>{p.name}</option>}</For>
+              </select>
+            </Show>
+            <p class="text-xs text-[#8f96ad] mt-1">{f.instagram_user_id ? "Also runs on the Page's Instagram account." : "No Instagram account found for this Page: Facebook placements only."}</p>
+          </Field>
+          <Field label="Lead form">
+            <Show when={f.page_id} fallback={<p class="text-sm text-[#8f96ad] py-2">Choose the Page first.</p>}>
+              <Show when={!forms()?.error} fallback={
+                <>
+                  <input class={inputCls} disabled={!editable()} value={f.lead_form_id} placeholder="Lead form ID" onInput={(e) => set("lead_form_id", e.currentTarget.value.trim())} />
+                  <p class="text-xs text-[#B07A14] mt-1">Couldn't list forms ({forms().error}). Paste the form ID from Ads Manager.</p>
+                </>
+              }>
+                <div class="flex gap-2">
+                  <select class={inputCls} disabled={!editable()} value={f.lead_form_id}
+                    onChange={(e) => { set("lead_form_id", e.currentTarget.value); set("lead_form_name", e.currentTarget.selectedOptions[0]?.text || ""); }}>
+                    <option value="">{forms.loading ? "Loading forms…" : "Choose"}</option>
+                    <Show when={f.lead_form_id && !(forms()?.data || []).some((x) => x.id === f.lead_form_id)}><option value={f.lead_form_id}>{f.lead_form_name || f.lead_form_id}</option></Show>
+                    <For each={forms()?.data || []}>{(x) => <option value={x.id} selected={x.id === f.lead_form_id}>{x.name} ({x.created})</option>}</For>
+                  </select>
+                  <Button onClick={refetchForms} title="Reload forms">↻</Button>
+                </div>
+                <p class="text-xs text-[#8f96ad] mt-1">Make new forms in Ads Manager or Meta Business Suite for now, then press ↻.</p>
+              </Show>
+            </Show>
+          </Field>
+        </div>
+      </Show>
+    </>
+  );
+  const categoryField = () => (
+    <>
+      <details class="mt-3">
+        <summary class="text-sm font-semibold text-[#5d6478] cursor-pointer">Special ad category (advanced)</summary>
+        <div class="mt-2 max-w-md">
+          <select class={inputCls} disabled={locked("ad_category")} value={f.ad_category} onChange={(e) => set("ad_category", e.currentTarget.value)}>
+            <option value="NONE">None: normal targeting (how AAJneeti runs today)</option>
+            <option value="HOUSING">Housing: ages 18-65, no gender choice</option>
+          </select>
+          <p class="text-xs text-[#8f96ad] mt-1">In India Meta makes the Housing category optional. Choose it only if a client or Meta asks for it.</p>
+        </div>
+      </details>
+    </>
+  );
+  const adsGrid = () => (
+    <>
+      <div class="grid md:grid-cols-3 gap-3">
+        <For each={SLOTS}>
+          {(s) => <AdSlot s={s} l={l()} opts={o()} acct={acct()} editable={editable()} onChange={apply} toast={toast} />}
+        </For>
+      </div>
+    </>
+  );
+  const adText = () => (
+    <>
+      <Field label="Primary text">
+        <textarea class={inputCls + " min-h-[110px]"} disabled={!editable()} value={f.primary_text} onInput={(e) => set("primary_text", e.currentTarget.value)}
+          placeholder="e.g. 3 BHK homes in Ghaziabad from ₹85 L. Possession 2027. Book your site visit." />
+      </Field>
+      <div class="grid sm:grid-cols-3 gap-x-4">
+        <Field label="Headline">
+          <input class={inputCls} disabled={!editable()} value={f.headline} onInput={(e) => set("headline", e.currentTarget.value)} />
+        </Field>
+        <Field label="Description (optional)">
+          <input class={inputCls} disabled={!editable()} value={f.description} onInput={(e) => set("description", e.currentTarget.value)} />
+        </Field>
+        <Field label="Button">
+          <select class={inputCls} disabled={!editable()} value={f.cta_type} onChange={(e) => set("cta_type", e.currentTarget.value)}>
+            <For each={o().cta_types || Object.keys(CTA_LABEL)}>{(c) => <option value={c} selected={c === f.cta_type}>{CTA_LABEL[c] || c}</option>}</For>
+          </select>
+        </Field>
+      </div>
+    </>
+  );
 
   return (
     <div class="px-4 sm:px-6 lg:px-8 py-6 max-w-[1200px]">
@@ -162,10 +366,16 @@ export default function LaunchEditor(props) {
             <div class="min-w-0">
               <div class="flex items-center gap-2 mb-1">
                 <Badge tone={STATUS_TONE[l().status]}>{l().status_label}</Badge>
+                <Show when={l().quick}><Badge tone="navy">Quick launch</Badge></Show>
                 <span class="text-xs text-[#8f96ad]">{l().client_name} · started by {l().created_by}</span>
               </div>
               <p class="font-mono text-[15px] font-semibold text-[#141826] dark:text-gray-50 break-all">{l().campaign_name}</p>
               <p class="text-xs text-[#8f96ad] mt-0.5">Campaign name, made from the parts below in AAJneeti's style.</p>
+              <Show when={l().quick && editable()}>
+                <button type="button" class="text-xs font-semibold text-[#990010] underline mt-1" onClick={() => setFullView(!fullView())}>
+                  {fullView() ? "Back to the quick form" : "Open the full form (same draft)"}
+                </button>
+              </Show>
             </div>
             <div class="flex flex-wrap gap-2">
               <Show when={editable()}>
@@ -192,7 +402,7 @@ export default function LaunchEditor(props) {
             <p class="mt-3 text-sm text-[#141826]">Creating it in Meta now (paused). Videos can take a few minutes to process. This page updates by itself.</p>
           </Show>
           <Show when={l().status === "waiting_approval"}>
-            <p class="mt-3 text-sm">It is in Meta, paused, and waiting in <a class="text-[#990010] font-semibold" href="/inbox/approvals">Inbox ▸ Approvals</a>. A Tier 1 manager or an admin approves it to start spending.</p>
+            <p class="mt-3 text-sm">It is in Meta, paused, and waiting in <a class="text-[#990010] font-semibold" href="/inbox/approvals">Inbox ▸ Approvals</a>. A Tier 1 manager or an admin approves it to start spending.<Show when={l().cpl_confirm_needed}> They confirm the ideal CPL ({fmtRs(l().ideal_cpl)}) first.</Show></p>
           </Show>
           <Show when={l().status === "live"}>
             <p class="mt-3 text-sm text-[#15966A]">Live since {fmtWhen(l().live_at)}. It now shows in Campaigns, Budget Guard, alerts and Automation like every other campaign.</p>
@@ -224,154 +434,95 @@ export default function LaunchEditor(props) {
           <CampaignInMeta launch={l()} opts={o()} toast={toast} />
         </Show>
 
-        {/* ── 1. Client, project, ad account ───────────────────────── */}
-        <Step n="1" title="Project and ad account">
-          <div class="grid sm:grid-cols-2 gap-x-4">
-            <Field label="Project (2nd part of the name, as in the Nomenclature sheet)">
-              <input class={inputCls} list="launch-projects" disabled={locked("project_nomen")} value={f.project_nomen}
-                onInput={(e) => set("project_nomen", e.currentTarget.value)} placeholder="e.g. DurgaResidency" />
-              <datalist id="launch-projects"><For each={o().projects || []}>{(p) => <option value={p.name} />}</For></datalist>
-            </Field>
-            <Field label="Meta ad account">
-              <select class={inputCls} disabled={locked("ad_account_id")} value={f.ad_account_id ?? ""}
-                onChange={(e) => set("ad_account_id", e.currentTarget.value ? Number(e.currentTarget.value) : "")}>
-                <option value="">Choose</option>
-                <For each={o().ad_accounts || []}>
-                  {(a) => <option value={a.id} selected={String(a.id) === String(f.ad_account_id ?? "")}>{a.name}{a.used_for_client ? " ★ used for this client" : ""}{a.balance != null ? ` · ₹${Number(a.balance).toLocaleString("en-IN")} left` : ""}</option>}
-                </For>
-              </select>
-            </Field>
-          </div>
-          <Show when={editable() && !locked("page_id") && (o().recent_campaigns || []).length}>
-            <Field label="Start from one of this client's campaigns (copies Page, lead form, audience and text)">
-              <select class={inputCls} disabled={busy() === "copy"} onChange={(e) => copy(e.currentTarget.value)}>
-                <option value="">{busy() === "copy" ? "Copying…" : "Choose a campaign to copy from"}</option>
-                <For each={o().recent_campaigns}>{(c) => <option value={c.id}>{c.name} ({c.status})</option>}</For>
-              </select>
-            </Field>
-          </Show>
-        </Step>
+        <Show when={quickMode()} fallback={
+          <>
+            {/* ── 1. Client, project, ad account ───────────────────────── */}
+            <Step n="1" title="Project and ad account">
+              <div class="grid sm:grid-cols-2 gap-x-4">
+                {projectField()}
+                {accountField()}
+              </div>
+              {copyField()}
+            </Step>
 
-        {/* ── 2. Budget and dates ─────────────────────────────────── */}
-        <Step n="2" title="Budget and start">
-          <div class="grid sm:grid-cols-4 gap-x-4">
-            <Field label="Daily budget (₹)">
-              <input class={inputCls} type="number" min="100" step="50" disabled={locked("daily_budget")} value={f.daily_budget ?? ""}
-                onInput={(e) => set("daily_budget", e.currentTarget.value)} />
-            </Field>
-            <Field label="Start date">
-              <input class={inputCls} type="date" disabled={locked("start_date")} value={f.start_date ?? ""}
-                onInput={(e) => set("start_date", e.currentTarget.value)} />
-            </Field>
-            <Field label="Your name in the campaign name">
-              <input class={inputCls} disabled={locked("name_owner")} value={f.name_owner}
-                onInput={(e) => set("name_owner", e.currentTarget.value)} />
-            </Field>
-            <Field label={project()?.ideal_cpl || l().has_ideal_cpl ? "Ideal CPL (set)" : "Ideal CPL (₹) — needed"}>
-              <Show when={!(project()?.ideal_cpl || l().has_ideal_cpl)} fallback={<p class="py-2 text-sm font-semibold">{project()?.ideal_cpl ? fmtRs(project().ideal_cpl) : "Set"}</p>}>
-                <input class={inputCls} type="number" min="1" disabled={!editable()} value={f.ideal_cpl ?? ""}
-                  onInput={(e) => set("ideal_cpl", e.currentTarget.value)} placeholder="Saved when approved" />
-              </Show>
-            </Field>
-          </div>
-          <BudgetLine b={l().budget} budget={f.daily_budget} />
-        </Step>
+            {/* ── 2. Budget and dates ─────────────────────────────────── */}
+            <Step n="2" title="Budget and start">
+              <div class="grid sm:grid-cols-4 gap-x-4">
+                {budgetField()}
+                {startField()}
+                {ownerField()}
+                {cplField()}
+              </div>
+              <BudgetLine b={l().budget} budget={f.daily_budget} />
+            </Step>
 
-        {/* ── 3. Page and lead form ───────────────────────────────── */}
-        <Step n="3" title="Facebook Page and lead form" note="Leads land in this form, then reach the CRM the usual way.">
-          <Show when={acct()} fallback={<p class="text-sm text-[#8f96ad]">Choose the ad account first.</p>}>
-            <div class="grid sm:grid-cols-2 gap-x-4">
-              <Field label="Page">
-                <Show when={!typePageId()} fallback={
-                  <>
-                    <input class={inputCls} disabled={locked("page_id")} value={f.page_id} placeholder="Page ID (numbers only)" inputmode="numeric"
-                      onChange={(e) => { set("page_id", e.currentTarget.value.replace(/\D/g, "")); set("page_name", ""); }} />
-                    <p class="text-xs text-[#B07A14] mt-1">
-                      {pages()?.error
-                        ? `Couldn't list Pages from Meta (${pages().error}). Type the Page ID.`
-                        : "Meta gave no Pages for this ad account. Type the Page ID. You find it in the Page's About section, or in Ads Manager."}
-                    </p>
-                  </>
-                }>
-                  <select class={inputCls} disabled={locked("page_id")} value={f.page_id}
-                    onChange={(e) => { set("page_id", e.currentTarget.value); set("page_name", e.currentTarget.selectedOptions[0]?.text || ""); set("lead_form_id", ""); }}>
-                    <option value="">{pages.loading ? "Loading Pages…" : "Choose"}</option>
-                    <Show when={f.page_id && !(pages()?.data || []).some((p) => p.id === f.page_id)}><option value={f.page_id}>{f.page_name || f.page_id}</option></Show>
-                    <For each={pages()?.data || []}>{(p) => <option value={p.id} selected={p.id === f.page_id}>{p.name}</option>}</For>
-                  </select>
-                </Show>
-                <p class="text-xs text-[#8f96ad] mt-1">{f.instagram_user_id ? "Also runs on the Page's Instagram account." : "No Instagram account found for this Page: Facebook placements only."}</p>
-              </Field>
-              <Field label="Lead form">
-                <Show when={f.page_id} fallback={<p class="text-sm text-[#8f96ad] py-2">Choose the Page first.</p>}>
-                  <Show when={!forms()?.error} fallback={
-                    <>
-                      <input class={inputCls} disabled={!editable()} value={f.lead_form_id} placeholder="Lead form ID" onInput={(e) => set("lead_form_id", e.currentTarget.value.trim())} />
-                      <p class="text-xs text-[#B07A14] mt-1">Couldn't list forms ({forms().error}). Paste the form ID from Ads Manager.</p>
-                    </>
-                  }>
-                    <div class="flex gap-2">
-                      <select class={inputCls} disabled={!editable()} value={f.lead_form_id}
-                        onChange={(e) => { set("lead_form_id", e.currentTarget.value); set("lead_form_name", e.currentTarget.selectedOptions[0]?.text || ""); }}>
-                        <option value="">{forms.loading ? "Loading forms…" : "Choose"}</option>
-                        <Show when={f.lead_form_id && !(forms()?.data || []).some((x) => x.id === f.lead_form_id)}><option value={f.lead_form_id}>{f.lead_form_name || f.lead_form_id}</option></Show>
-                        <For each={forms()?.data || []}>{(x) => <option value={x.id} selected={x.id === f.lead_form_id}>{x.name} ({x.created})</option>}</For>
-                      </select>
-                      <Button onClick={refetchForms} title="Reload forms">↻</Button>
-                    </div>
-                    <p class="text-xs text-[#8f96ad] mt-1">Make new forms in Ads Manager or Meta Business Suite for now, then press ↻.</p>
-                  </Show>
-                </Show>
-              </Field>
+            {/* ── 3. Page and lead form ───────────────────────────────── */}
+            <Step n="3" title="Facebook Page and lead form" note="Leads land in this form, then reach the CRM the usual way.">
+              {pageAndForm()}
+            </Step>
+
+            {/* ── 4. Audience ─────────────────────────────────────────── */}
+            <Step n="4" title="Who sees it">
+              <Audience f={f} setT={setT} acct={acct()} locked={locked("targeting")} />
+              {categoryField()}
+            </Step>
+
+            {/* ── 5. Ads ──────────────────────────────────────────────── */}
+            <Step n="5" title={allThree() ? "The three ads" : "The ads"}
+              note={allThree() ? "Founder video, project video and a static go live together." : "Add at least one. The ones left empty are skipped."}>
+              {adsGrid()}
+            </Step>
+
+            {/* ── 6. Text ─────────────────────────────────────────────── */}
+            <Step n="6" title="Ad text and button" note={allThree() ? "Used by all three ads unless an ad has its own." : "Used by every ad unless an ad has its own."}>
+              {adText()}
+            </Step>
+          </>
+        }>
+          {/* ── Quick launch: one short column. The same draft as the full form. ── */}
+          <Step n="1" title="Client and project">
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-x-4">
+              <Field label="Client"><p class="py-2 text-sm font-semibold">{l().client_name}</p></Field>
+              {projectField()}
+              {accountField()}
+              {startField()}
             </div>
-          </Show>
-        </Step>
+          </Step>
 
-        {/* ── 4. Audience ─────────────────────────────────────────── */}
-        <Step n="4" title="Who sees it">
-          <Audience f={f} setT={setT} acct={acct()} locked={locked("targeting")} />
-          <details class="mt-3">
-            <summary class="text-sm font-semibold text-[#5d6478] cursor-pointer">Special ad category (advanced)</summary>
-            <div class="mt-2 max-w-md">
-              <select class={inputCls} disabled={locked("ad_category")} value={f.ad_category} onChange={(e) => set("ad_category", e.currentTarget.value)}>
-                <option value="NONE">None: normal targeting (how AAJneeti runs today)</option>
-                <option value="HOUSING">Housing: ages 18-65, no gender choice</option>
-              </select>
-              <p class="text-xs text-[#8f96ad] mt-1">In India Meta makes the Housing category optional. Choose it only if a client or Meta asks for it.</p>
+          <Step n="2" title="Facebook Page and lead form" note="Leads land in this form, then reach the CRM the usual way.">
+            {pageAndForm()}
+          </Step>
+
+          <Step n="3" title="Ad text and button" note="The suggestion reads this, so write it first.">
+            {adText()}
+          </Step>
+
+          <Step n="4" title="Audience and CPL" note="Suggested from the best past campaigns. You can change everything.">
+            <SuggestionPanel l={l()} f={f} set={set} opts={o()} project={project()} acct={acct()} busy={busy()}
+              editable={editable()} audienceLocked={locked("targeting")}
+              onSuggest={doSuggest} onUseAudience={useAudience} onUseCpl={useCpl} />
+            <details class="mt-3">
+              <summary class="text-sm font-semibold text-[#5d6478] cursor-pointer">Audience now: {audienceLine()} (open to change by hand)</summary>
+              <div class="mt-3">
+                <Audience f={f} setT={setT} acct={acct()} locked={locked("targeting")} />
+                {categoryField()}
+              </div>
+            </details>
+          </Step>
+
+          <Step n="5" title="Daily budget" note="You set this. The suggestion never fills it.">
+            <div class="grid sm:grid-cols-4 gap-x-4">
+              {budgetField()}
+              {ownerField()}
             </div>
-          </details>
-        </Step>
+            <BudgetLine b={l().budget} budget={f.daily_budget} />
+          </Step>
 
-        {/* ── 5. Ads ──────────────────────────────────────────────── */}
-        <Step n="5" title={allThree() ? "The three ads" : "The ads"}
-          note={allThree() ? "Founder video, project video and a static go live together." : "Add at least one. The ones left empty are skipped."}>
-          <div class="grid md:grid-cols-3 gap-3">
-            <For each={SLOTS}>
-              {(s) => <AdSlot s={s} l={l()} opts={o()} acct={acct()} editable={editable()} onChange={apply} toast={toast} />}
-            </For>
-          </div>
-        </Step>
-
-        {/* ── 6. Text ─────────────────────────────────────────────── */}
-        <Step n="6" title="Ad text and button" note={allThree() ? "Used by all three ads unless an ad has its own." : "Used by every ad unless an ad has its own."}>
-          <Field label="Primary text">
-            <textarea class={inputCls + " min-h-[110px]"} disabled={!editable()} value={f.primary_text} onInput={(e) => set("primary_text", e.currentTarget.value)}
-              placeholder="e.g. 3 BHK homes in Ghaziabad from ₹85 L. Possession 2027. Book your site visit." />
-          </Field>
-          <div class="grid sm:grid-cols-3 gap-x-4">
-            <Field label="Headline">
-              <input class={inputCls} disabled={!editable()} value={f.headline} onInput={(e) => set("headline", e.currentTarget.value)} />
-            </Field>
-            <Field label="Description (optional)">
-              <input class={inputCls} disabled={!editable()} value={f.description} onInput={(e) => set("description", e.currentTarget.value)} />
-            </Field>
-            <Field label="Button">
-              <select class={inputCls} disabled={!editable()} value={f.cta_type} onChange={(e) => set("cta_type", e.currentTarget.value)}>
-                <For each={o().cta_types || Object.keys(CTA_LABEL)}>{(c) => <option value={c} selected={c === f.cta_type}>{CTA_LABEL[c] || c}</option>}</For>
-              </select>
-            </Field>
-          </div>
-        </Step>
+          <Step n="6" title={allThree() ? "The three ads" : "The ads"}
+            note={allThree() ? "Founder video, project video and a static go live together." : "Add at least one. The ones left empty are skipped."}>
+            {adsGrid()}
+          </Step>
+        </Show>
 
         <Show when={l().log?.length}>
           <Card class="p-5 mb-4">
