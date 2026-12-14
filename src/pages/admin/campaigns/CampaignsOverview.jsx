@@ -1,4 +1,4 @@
-import { For, Show, createMemo, createResource, createSignal } from "solid-js";
+import { For, Show, createEffect, createMemo, createResource, createSignal, onCleanup } from "solid-js";
 import { useNavigate, useSearchParams } from "@solidjs/router";
 import {
   Badge, Card, Empty, ErrorNote, Loading, PageHeader, Tabs, ago, fmtInt, fmtPct, fmtRs,
@@ -385,16 +385,33 @@ export default function CampaignsOverview() {
     () => (view() === "manager" ? params() : null),
     guard((p) => overviewManagers(p)));
 
-  // Balances load after the rows, for the clients on screen only. Each one walks back through
-  // that client's payment months, so asking for them with the rows would make the whole page
-  // wait on the slowest billing history.
-  const [balances] = createResource(
-    () => {
-      const rows = clients()?.data;
-      if (!rows?.length) return null;
-      return { ids: rows.map((r) => r.client_nomen_id), ...params() };
-    },
-    guard(({ ids, ...p }) => overviewBalances(ids, p)));
+  // Balances load after the rows, for the clients on screen only, twelve at a time. Each one
+  // walks back through that client's payment months — about 190 ms — so asking for all fifty in
+  // one call means a nine-second request, and asking for them with the rows would make the whole
+  // page wait on the slowest billing history. In chunks, the column fills from the top.
+  const [balances, setBalances] = createSignal({});
+  createEffect(() => {
+    const rows = clients()?.data;
+    const p = params();
+    if (!rows?.length) return;
+    let live = true;
+    onCleanup(() => { live = false; });          // a range change abandons the walk
+    setBalances({});
+    (async () => {
+      const ids = rows.map((r) => r.client_nomen_id);
+      for (let i = 0; i < ids.length; i += 12) {
+        if (!live) return;
+        try {
+          const got = await overviewBalances(ids.slice(i, i + 12), p);
+          if (!live) return;
+          setBalances((prev) => ({ ...prev, ...(got?.data ?? {}) }));
+        } catch (e) {
+          if (isSwitchedOff(e)) { setOffline(true); return; }
+          return;                                // one bad chunk leaves those rows showing "—"
+        }
+      }
+    })();
+  });
 
   const set = (patch) => setSp({ ...sp, page: undefined, ...patch });
   const rows = () => (view() === "client" ? clients()?.data : projects()?.data) ?? [];
@@ -491,7 +508,7 @@ export default function CampaignsOverview() {
                     <Empty>No campaigns ran in this period. Try 90 days or All time.</Empty>
                   }>
                     <RowList rows={rows()} kind={view()} navigate={navigate}
-                             balances={() => balances()?.data} />
+                             balances={balances} />
                     <Show when={meta()?.has_next}>
                       <div class="pt-3 text-center">
                         <button
