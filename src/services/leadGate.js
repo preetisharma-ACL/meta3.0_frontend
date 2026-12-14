@@ -98,3 +98,20 @@ export const AI_TONE = Object.fromEntries(AI_INTENTS.map(([k, , tone]) => [k, to
 
 // Admin only: what the rating costs and how often each intent ended up qualified.
 export const aiRatingAdmin = () => api("/crm/ai-rating/");
+
+// ---------------------------------------------------------------- broker exclusion audience
+// Admin only. The status per ad account, and "Sync now", which runs the same code the monthly
+// job runs and honours the same four locks (so on the preview it is a dry run).
+export const brokerExclusion = () => api("/crm/brokers/exclusion/");
+export const syncBrokerExclusion = (ad_account, dry_run = false) =>
+  post("/crm/brokers/exclusion/", { ad_account, dry_run });
+
+// The internal reason codes the broker flag uses, in words a person reads. One definition.
+export const BROKER_REASONS = {
+  known_broker: "On the list already",
+  own_client_broker: "This client marked them before",
+  many_projects: "Several projects in 30 days",
+  many_clients: "Several clients in 30 days",
+  many_enquiries: "Several enquiries this week",
+  ai_broker: "The answers sound like a broker",
+};

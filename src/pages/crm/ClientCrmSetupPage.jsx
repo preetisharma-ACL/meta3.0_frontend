@@ -21,6 +21,7 @@ const FEATURES = [
   ["client_crm_delivery", "Send leads to their CRM", "Turn off while their old Zap is still running, or they get each lead twice.", true],
   ["feedback_reminders", "Remind them when feedback is overdue", "A nudge every third day. Changes nothing else.", true],
   ["ai_rating", "AI lead rating", "Claude reads the form answers and tells the salesperson what to expect. Advice only, and an add-on: off unless it is turned on here.", false],
+  ["broker_exclusion", "Keep known brokers out of their ads", "Upload the broker list to Meta and exclude it from new ad sets, so their budget stops reaching brokers. Needs their written agreement, so it is off until somebody turns it on.", false],
 ];
 
 export default function ClientCrmSetupPage() {

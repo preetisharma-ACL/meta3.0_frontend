@@ -1,6 +1,6 @@
-import { Show, createResource } from "solid-js";
-import { brokerAdmin, switchedOff } from "../../services/leadGate";
-import { Badge, Card, Empty, ErrorNote, Loading, PageHeader, Table, Tile, ago, fmtInt } from "../../components/crm/ui";
+import { For, Show, createResource, createSignal } from "solid-js";
+import { BROKER_REASONS, brokerAdmin, brokerExclusion, switchedOff, syncBrokerExclusion } from "../../services/leadGate";
+import { Badge, Button, Card, Empty, ErrorNote, Loading, PageHeader, Table, Tabs, Tile, ago, fmtInt, useToast } from "../../components/crm/ui";
 
 // Admin only: how the broker flag is actually doing.
 //
@@ -10,15 +10,15 @@ import { Badge, Card, Empty, ErrorNote, Loading, PageHeader, Table, Tile, ago, f
 //
 // Phone numbers are not here, and cannot be: the list is stored as hashes.
 
-const REASONS = {
-  known_broker: "On the list already",
-  own_client_broker: "This client marked them before",
-  many_projects: "Several projects in 30 days",
-  many_clients: "Several clients in 30 days",
-  many_enquiries: "Several enquiries this week",
-};
+const REASONS = BROKER_REASONS;
+
+const TABS = [
+  { key: "flagged", label: "Flagged leads" },
+  { key: "exclusion", label: "Keep them out of ads" },
+];
 
 export default function BrokerListPage() {
+  const [tab, setTab] = createSignal("flagged");
   const [data] = createResource(() => brokerAdmin().then((r) => r.data));
 
   return (
@@ -27,6 +27,9 @@ export default function BrokerListPage() {
         title="Possible brokers"
         sub="Numbers that look like brokers across every client. The system only flags; a person decides. Numbers are stored as hashes, never as numbers."
       />
+      <Tabs tabs={TABS} value={tab()} onChange={setTab} />
+      <Show when={tab() === "exclusion"}><ExclusionTab /></Show>
+      <Show when={tab() === "flagged"}>
       <Show when={data.error && switchedOff(data.error)}>
         <Card class="p-4"><p class="text-sm">The broker flag is switched off.</p></Card>
       </Show>
@@ -81,6 +84,121 @@ export default function BrokerListPage() {
           </>
         )}
       </Show>
+      </Show>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- keep them out of ads
+// The broker list, uploaded to Meta as a customer-file audience and EXCLUDED from new ad sets, so
+// AAJneeti stops paying to show a client's ad to a broker.
+//
+// Four switches have to agree before anything reaches Meta, and the screen shows all four,
+// because "nothing happened" is otherwise indistinguishable from "it is broken". On the preview
+// Meta writes are off, so "Sync now" is a dry run and says so in its reply.
+const STATE_TONE = {
+  ready: "green",
+  too_small: "gold",
+  error: "crimson",
+  disabled: "slate",
+  new: "navy",
+};
+
+function ExclusionTab() {
+  const [data, { refetch }] = createResource(() => brokerExclusion().then((r) => r.data));
+  const [busy, setBusy] = createSignal("");
+  const toast = useToast();
+
+  const sync = async (account, dryRun) => {
+    setBusy(account);
+    try {
+      const r = await syncBrokerExclusion(account, dryRun);
+      toast.show(r.message || "Done.");
+      refetch();
+    } catch (e) {
+      toast.show(e.message, "crimson");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  return (
+    <>
+      <ErrorNote error={data.error} />
+      <Show when={data()} fallback={data.loading ? <Loading /> : null}>
+        {(d) => (
+          <>
+            <Card class="p-4 mb-4 text-sm">
+              <div class="flex flex-wrap gap-x-6 gap-y-1">
+                <span>Feature: <Badge tone={d().switches.enabled ? "green" : "slate"}>{d().switches.enabled ? "On" : "Off"}</Badge></span>
+                <span>Add to new ad sets: <Badge tone={d().switches.attach_at_launch ? "green" : "slate"}>{d().switches.attach_at_launch ? "On" : "Off"}</Badge></span>
+                <span>Meta writes: <Badge tone={d().switches.writes_enabled ? "green" : "gold"}>{d().switches.writes_enabled ? "On" : "Off (dry run)"}</Badge></span>
+                <span>Share marks between clients: <Badge tone={d().switches.share_across_clients ? "gold" : "slate"}>{d().switches.share_across_clients ? "On" : "Off"}</Badge></span>
+              </div>
+              <p class="text-xs text-[#8f96ad] mt-2">
+                Ad accounts in the pilot: {d().switches.pilot_accounts.join(", ") || "none yet"}.
+                {d().switches.skipped_accounts.length
+                  ? ` Always skipped (AAJneeti's own broker campaigns): ${d().switches.skipped_accounts.join(", ")}.`
+                  : ""}
+              </p>
+              <Show when={d().switches.without_meta_hash}>
+                <p class="text-xs text-[#B07A14] mt-1">
+                  {fmtInt(d().switches.without_meta_hash)} of {fmtInt(d().switches.list_total)} numbers
+                  were imported before this feature and cannot be uploaded yet. Prashant has to run
+                  <b> import_broker_list --rehash-from</b> over the original file once.
+                </p>
+              </Show>
+            </Card>
+
+            <Card>
+              <Show when={d().accounts.length} fallback={<Empty>No ad account is in the pilot list yet.</Empty>}>
+                <Table rows={d().accounts} cols={[
+                  { key: "ad_account", label: "Ad account", render: (r) => (
+                      <div>
+                        <p class="font-semibold tabular-nums">{r.ad_account}</p>
+                        <p class="text-xs text-[#8f96ad]">{r.ad_account_name}</p>
+                      </div>
+                    ) },
+                  { key: "client_name", label: "Client", render: (r) => r.client_name ?? "\u2014" },
+                  { key: "state", label: "State", render: (r) => (
+                      <div class="flex items-center gap-1">
+                        <Badge tone={STATE_TONE[r.state] ?? "navy"}>{r.state_label}</Badge>
+                        <Show when={!r.in_pilot}><Badge tone="slate">Not in the pilot</Badge></Show>
+                        <Show when={r.client_on === false}><Badge tone="gold">Client says no</Badge></Show>
+                      </div>
+                    ) },
+                  { key: "would_send", label: "Would send", render: (r) => fmtInt(r.would_send) },
+                  { key: "numbers_sent", label: "Sent", render: (r) => fmtInt(r.numbers_sent) },
+                  { key: "approximate_count", label: "Matched by Meta",
+                    render: (r) => (r.approximate_count == null ? "\u2014" : fmtInt(r.approximate_count)) },
+                  { key: "last_synced_at", label: "Last sync", render: (r) => ago(r.last_synced_at) },
+                  { key: "do", label: "", render: (r) => (
+                      <div class="flex gap-2">
+                        <Button disabled={!!busy()} onClick={() => sync(r.ad_account, true)}>Check</Button>
+                        <Button kind="primary" disabled={!!busy() || !r.in_pilot}
+                          onClick={() => sync(r.ad_account, false)}>Sync now</Button>
+                      </div>
+                    ) },
+                ]} />
+              </Show>
+            </Card>
+            <Show when={d().accounts.some((r) => r.last_error)}>
+              <Card class="p-4 mt-4">
+                <p class="text-sm font-semibold mb-1">Last error</p>
+                <For each={d().accounts.filter((r) => r.last_error)}>
+                  {(r) => <p class="text-xs text-[#990010]">{r.ad_account}: {r.last_error}</p>}
+                </For>
+              </Card>
+            </Show>
+            <p class="mt-3 text-xs text-[#8f96ad]">
+              "Check" counts what would be sent and writes nothing. A campaign that is already live is
+              never changed from here; ad sets keep an exclusion until somebody removes it in Ads Manager.
+              Clients never see this screen or the size of the list.
+            </p>
+            <toast.View />
+          </>
+        )}
+      </Show>
+    </>
   );
 }
