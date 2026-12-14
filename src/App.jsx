@@ -48,6 +48,8 @@ import ControlAudit from "./pages/control/ControlAudit";
 import ControlHealth from "./pages/control/ControlHealth";
 import CplPromiseBackfill from "./pages/admin/client/CplPromiseBackfill";
 import Campaigns from "./pages/admin/campaigns/Campaigns";
+import CampaignsOverview from "./pages/admin/campaigns/CampaignsOverview";
+import CampaignDrilldown from "./pages/admin/campaigns/CampaignDrilldown";
 import AdAccounts from "./pages/admin/client/AdAccounts";
 import AdAccountClients from "./pages/admin/client/AdAccountClients";
 import AdAccountCampaigns from "./pages/admin/client/AdAccountCampaigns";
@@ -1046,11 +1048,30 @@ function App() {
                 </AdminRoute>
               )}
             />
+            {/* The dashboard, with today's flat list as its All campaigns tab. While
+                CAMPAIGNS_OVERVIEW_ENABLED is off the endpoints 404 and the page falls back to
+                that list, so this route behaves exactly as it did before the switch is flipped. */}
             <Route
               path="/campaigns"
               component={() => (
-                <AdminRoute roles={["admin", "campaign_manager"]}>
-                  <Campaigns />
+                <AdminRoute roles={["admin", "coordination", "campaign_manager"]}>
+                  <CampaignsOverview />
+                </AdminRoute>
+              )}
+            />
+            <Route
+              path="/campaigns/client/:clientNomenId"
+              component={() => (
+                <AdminRoute roles={["admin", "coordination", "campaign_manager"]}>
+                  <CampaignDrilldown mode="client" />
+                </AdminRoute>
+              )}
+            />
+            <Route
+              path="/campaigns/project/:projectId"
+              component={() => (
+                <AdminRoute roles={["admin", "coordination", "campaign_manager"]}>
+                  <CampaignDrilldown mode="project" />
                 </AdminRoute>
               )}
             />
