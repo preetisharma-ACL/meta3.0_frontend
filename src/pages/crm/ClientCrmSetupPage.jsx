@@ -13,10 +13,14 @@ import { Badge, Button, Card, ErrorNote, Field, Loading, Modal, PageHeader, inpu
 // every stage figure about them is guesswork. The server refuses to switch such a client on
 // without a route; this screen says so before anybody gets that far.
 
+// The last value is what a MISSING key means. Everything a client gets as part of the service
+// defaults on; an add-on that may be charged for separately defaults off, so nobody is opted in
+// to something billable by a key nobody ever set.
 const FEATURES = [
-  ["broker_flag", "Possible-broker flag", "Flag numbers that look like brokers. The client's team decides."],
-  ["client_crm_delivery", "Send leads to their CRM", "Turn off while their old Zap is still running, or they get each lead twice."],
-  ["feedback_reminders", "Remind them when feedback is overdue", "A nudge every third day. Changes nothing else."],
+  ["broker_flag", "Possible-broker flag", "Flag numbers that look like brokers. The client's team decides.", true],
+  ["client_crm_delivery", "Send leads to their CRM", "Turn off while their old Zap is still running, or they get each lead twice.", true],
+  ["feedback_reminders", "Remind them when feedback is overdue", "A nudge every third day. Changes nothing else.", true],
+  ["ai_rating", "AI lead rating", "Claude reads the form answers and tells the salesperson what to expect. Advice only, and an add-on: off unless it is turned on here.", false],
 ];
 
 export default function ClientCrmSetupPage() {
@@ -210,8 +214,8 @@ export default function ClientCrmSetupPage() {
             <Card class="p-4">
               <h2 class="font-semibold mb-3">Features for this client</h2>
               <For each={FEATURES}>
-                {([k, label, note]) => {
-                  const on = () => (d().leadsgate_features || {})[k] !== false;
+                {([k, label, note, byDefault]) => {
+                  const on = () => (d().leadsgate_features || {})[k] ?? byDefault;
                   return (
                     <div class="flex items-start justify-between gap-4 py-2 border-b last:border-0 border-[#E6E9F0] dark:border-gray-700">
                       <div>

@@ -1,6 +1,7 @@
-import { Show, createResource, createSignal } from "solid-js";
+import { For, Show, createResource, createSignal } from "solid-js";
 import { leadPerformance } from "../../services/crm";
-import { Card, DateRange, Empty, ErrorNote, Loading, PageHeader, Table, Tabs, Tile, daysAgo, fmtInt, fmtPct, fmtRs, isoDay } from "../../components/crm/ui";
+import { AI_TONE, aiRatingAdmin } from "../../services/leadGate";
+import { Badge, Card, DateRange, Empty, ErrorNote, Loading, PageHeader, Table, Tabs, Tile, currentRole, daysAgo, fmtInt, fmtPct, fmtRs, isoDay } from "../../components/crm/ui";
 
 // A client working in their own CRM only has these figures if they send the statuses back. When
 // they stop, the server returns null rather than 0 - because "0 site visits" and "we have not
@@ -14,6 +15,55 @@ const stageCell = (r, value) =>
 
 // Performance ▸ Lead Quality. Good % and cost per good lead by client, project, campaign and creative.
 // "Good" = Interested, Site visit scheduled/done, Meeting done, Booked (backend apps/crm/services.GOOD_STATUSES).
+// Admin only: what the AI rating costs and whether it was right. It hides itself when the
+// feature is switched off (the server answers 403 to anyone but admin, 200 with enabled=false
+// when it is off), because an empty card on a page about lead quality only raises questions.
+function AiRatingCard() {
+  const [d] = createResource(() => aiRatingAdmin().then((r) => r.data).catch(() => null));
+  return (
+    <Show when={d()}>
+      {(a) => (
+        <Card class="p-4 mb-4">
+          <div class="flex flex-wrap items-center gap-2 mb-3">
+            <h2 class="font-semibold">AI lead rating</h2>
+            <Badge tone={a().enabled ? "green" : "slate"}>{a().enabled ? "On" : "Off"}</Badge>
+            <Show when={a().cap_reached}>
+              <Badge tone="gold">Stopped for today (cap reached)</Badge>
+            </Show>
+            <span class="text-xs text-[#8f96ad]">{a().model}</span>
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <Tile label="Cost today" value={fmtRs(a().today.inr)} sub={`${fmtInt(a().today.calls)} calls`} />
+            <Tile label="Cost this month" value={fmtRs(a().month.inr)} sub={`${fmtInt(a().month.calls)} calls`} />
+            <Tile label="Leads rated today" value={fmtInt(a().rated_today)} sub={`${fmtInt(a().rated_total)} in all`} />
+            <Tile label="Calls that failed today" value={fmtInt(a().failed_today)}
+              valueClass={a().failed_today ? "text-[#990010]" : ""} />
+          </div>
+          <Show when={a().accuracy.some((r) => r.rated)}>
+            <div class="flex flex-wrap gap-4 mt-3">
+              <For each={a().accuracy}>
+                {(r) => (
+                  <Show when={r.rated}>
+                    <p class="text-sm">
+                      <Badge tone={AI_TONE[r.intent] ?? "navy"}>{r.label}</Badge>{" "}
+                      <span class="tabular-nums">{fmtInt(r.qualified)} of {fmtInt(r.rated)}</span>
+                      <span class="text-[#8f96ad]"> ended up qualified</span>
+                    </p>
+                  </Show>
+                )}
+              </For>
+            </div>
+            <p class="text-xs text-[#8f96ad] mt-2">
+              Counted only for leads whose outcome has been collected, 30 days after the rating.
+              If "Cold" qualifies as often as "Hot", the rating is not earning its money.
+            </p>
+          </Show>
+        </Card>
+      )}
+    </Show>
+  );
+}
+
 export default function LeadQualityPage() {
   const [group, setGroup] = createSignal("client");
   const [range, setRange] = createSignal({ start: daysAgo(29), end: isoDay(new Date()) });
@@ -24,6 +74,7 @@ export default function LeadQualityPage() {
       <PageHeader title="Lead Quality" sub="What the clients' sales teams say about the leads, next to what they cost."
         actions={<DateRange start={range().start} end={range().end} onChange={(s, e) => setRange({ start: s, end: e })} />} />
       <ErrorNote error={data.error} />
+      <Show when={currentRole() === "admin"}><AiRatingCard /></Show>
       <Show when={data()}>
         <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
           <Tile label="Leads" value={fmtInt(data().totals.leads)} />

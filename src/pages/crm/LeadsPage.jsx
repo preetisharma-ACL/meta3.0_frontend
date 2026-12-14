@@ -16,6 +16,7 @@ import {
   inputCls,
   useToast,
 } from "../../components/crm/ui";
+import { AI_INTENTS, AI_TONE } from "../../services/leadGate";
 import LeadDrawer from "./LeadDrawer";
 
 // Leads ▸ All Leads. One page, three audiences:
@@ -52,6 +53,7 @@ export default function LeadsPage() {
   const [tab, setTab] = createSignal(tabs.some((t) => t.key === sp.tab) ? sp.tab : "all");
   const [q, setQ] = createSignal("");
   const [status, setStatus] = createSignal("");
+  const [intent, setIntent] = createSignal("");
   const [page, setPage] = createSignal(1);
   const [open, setOpen] = createSignal(null);
   const [picked, setPicked] = createSignal(new Set());
@@ -60,9 +62,9 @@ export default function LeadsPage() {
 
   const [meta] = createResource(() => crmMeta().then((r) => r.data));
   const [team] = createResource(() => (isClient ? listTeam().then((r) => r.data) : Promise.resolve([])));
-  const params = () => ({ tab: tab(), q: q(), status: status(), page: page() });
+  const params = () => ({ tab: tab(), q: q(), status: status(), ai_intent: intent(), page: page() });
   const [data, { refetch }] = createResource(params, (p) => listLeads(p));
-  createEffect(on([tab, q, status], () => setPage(1), { defer: true }));
+  createEffect(on([tab, q, status, intent], () => setPage(1), { defer: true }));
 
   const toggle = (id) => {
     const s = new Set(picked());
@@ -90,7 +92,15 @@ export default function LeadsPage() {
           <Show when={r.broker}><Badge tone="gold" title={(r.broker.reasons || []).join(" ")}>Possible broker</Badge></Show>
         </div>
       ) },
-    { key: "quality_score", label: "Quality", render: (r) => (r.quality_score == null ? "—" : r.quality_score) },
+    { key: "quality_score", label: "Quality", render: (r) => (
+        <div class="flex items-center gap-1">
+          <span>{r.quality_score == null ? "—" : r.quality_score}</span>
+          <Show when={r.ai}>
+            <Badge tone={AI_TONE[r.ai.intent] ?? "navy"}
+              title={`AI suggestion, score ${r.ai.score ?? "—"}. Check before acting.`}>{r.ai.label}</Badge>
+          </Show>
+        </div>
+      ) },
     { key: "first_called_at", label: "First call", render: (r) =>
         r.minutes_to_first_call != null ? `${r.minutes_to_first_call} min` : <span class="text-[#990010] font-semibold">Not called</span> },
     { key: "last_feedback_at", label: "Last update", render: (r) => ago(r.last_feedback_at) },
@@ -111,7 +121,7 @@ export default function LeadsPage() {
         actions={
           <Show when={["admin", "client"].includes(currentRole())}>
             <Button kind="ghost" onClick={async () => {
-              try { await downloadLeads({ tab: tab(), q: q(), status: status() }); }
+              try { await downloadLeads({ tab: tab(), q: q(), status: status(), ai_intent: intent() }); }
               catch (e) { toast.show(e.message, "crimson"); }
             }}>Download (logged)</Button>
           </Show>
@@ -125,6 +135,12 @@ export default function LeadsPage() {
           <option value="">Any status</option>
           <For each={meta()?.statuses ?? []}>{(s) => <option value={s.value}>{s.label}</option>}</For>
         </select>
+        <Show when={intent() || (data()?.data ?? []).some((r) => r.ai)}>
+          <select class={inputCls + " !w-52"} value={intent()} onChange={(e) => setIntent(e.currentTarget.value)}>
+            <option value="">Any AI rating</option>
+            <For each={AI_INTENTS}>{([k, label]) => <option value={k}>{label}</option>}</For>
+          </select>
+        </Show>
         <Show when={isClient && picked().size > 0}>
           <select class={inputCls + " !w-52"} value={assignTo()} onChange={(e) => setAssignTo(e.currentTarget.value)}>
             <option value="">Assign to…</option>

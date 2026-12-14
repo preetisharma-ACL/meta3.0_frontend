@@ -84,3 +84,17 @@ export const downloadFeedbackTemplate = () => {
   a.remove();
   URL.revokeObjectURL(url);
 };
+
+// ---------------------------------------------------------------- AI lead rating
+// Claude's reading of the form answers (apps.crm.ai_rating). Advice beside the quality score,
+// never a status. One definition of the four intents, shared by the list and the drawer.
+export const AI_INTENTS = [
+  ["hot", "Hot", "green"],
+  ["warm", "Warm", "navy"],
+  ["cold", "Cold", "slate"],
+  ["suspect", "Check", "gold"],
+];
+export const AI_TONE = Object.fromEntries(AI_INTENTS.map(([k, , tone]) => [k, tone]));
+
+// Admin only: what the rating costs and how often each intent ended up qualified.
+export const aiRatingAdmin = () => api("/crm/ai-rating/");

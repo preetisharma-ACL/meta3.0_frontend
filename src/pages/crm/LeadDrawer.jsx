@@ -8,8 +8,8 @@ import {
   setLeadStatus,
   unmaskLead,
 } from "../../services/crm";
-import { brokerVerdict } from "../../services/leadGate";
-import { Badge, Button, Card, Drawer, ErrorNote, Field, Loading, fmtWhen, inputCls } from "../../components/crm/ui";
+import { AI_TONE, brokerVerdict } from "../../services/leadGate";
+import { Badge, Button, Card, Drawer, ErrorNote, Field, Loading, ago, fmtWhen, inputCls } from "../../components/crm/ui";
 
 // One lead: contact (masked for AAJneeti logins), source, form answers, quality,
 // calls, follow-ups and the client's feedback trail. The client's own admin and
@@ -145,6 +145,38 @@ export default function LeadDrawer(props) {
                     </dl>
                   </Show>
                 </div>
+
+                {/* Claude's reading of the answers. Advice: it has changed nothing on this lead. */}
+                <Show when={l().ai_rating}>
+                  {(a) => (
+                    <div class="rounded-xl border border-[#e3e5ee] dark:border-gray-700 p-4">
+                      <div class="flex items-center gap-2 mb-2">
+                        <p class="text-sm font-semibold">AI rating</p>
+                        <Badge tone={AI_TONE[a().intent] ?? "navy"}>{a().intent_label}</Badge>
+                        <Show when={a().score != null}>
+                          <span class="text-sm tabular-nums text-[#5d6478]">{a().score}/100</span>
+                        </Show>
+                      </div>
+                      <ul class="text-sm list-disc pl-5 space-y-0.5">
+                        <For each={a().reasons}>{(line) => <li>{line}</li>}</For>
+                      </ul>
+                      <Show when={a().first_question}>
+                        <p class="text-sm mt-2">
+                          <span class="text-[#8f96ad]">Try opening with: </span>
+                          <span class="font-semibold">{a().first_question}</span>
+                        </p>
+                      </Show>
+                      <Show when={a().possible_broker}>
+                        <p class="text-sm mt-2 text-[#B07A14]">
+                          Sounds like a broker{a().broker_reason ? `: ${a().broker_reason}` : ""}.
+                        </p>
+                      </Show>
+                      <p class="text-xs text-[#8f96ad] mt-2">
+                        {a().note} &middot; {a().model} &middot; {ago(a().rated_at)}
+                      </p>
+                    </div>
+                  )}
+                </Show>
 
                 {/* Possible broker: client-safe text only, and a person decides. */}
                 <Show when={l().broker}>
