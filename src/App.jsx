@@ -113,6 +113,7 @@ import LeadQualityPage from "./pages/crm/LeadQualityPage";
 import SpeedToCallPage from "./pages/crm/SpeedToCallPage";
 import LeadIntakePage from "./pages/crm/LeadIntakePage";
 import LeadDownloadsPage from "./pages/crm/LeadDownloadsPage";
+import LaunchPage from "./pages/launch/LaunchPage";
 import {
   InboxApprovals, InboxAlerts, LeadFixesHub, CreativesHub, AdAccountsHub, CampaignsHub, ProposalsHub,
   ClientsHub, FundingHub, TeamManagersHub, SalesTeamHub, RatesHub, NamesHub, AutomationHub,
@@ -342,6 +343,14 @@ function App() {
               component={() => (
                 <AdminRoute roles={["admin", "campaign_manager"]}>
                   <AutomationHub />
+                </AdminRoute>
+              )}
+            />
+            <Route
+              path="/campaigns/launch"
+              component={() => (
+                <AdminRoute roles={["admin", "campaign_manager", "coordination"]}>
+                  <LaunchPage />
                 </AdminRoute>
               )}
             />

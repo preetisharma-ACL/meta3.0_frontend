@@ -1,6 +1,7 @@
 import { createSignal, onMount } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import { loginUser } from "../../services/login-service";
+import { BASE_URL } from "../../api/api";
 import { clearAllCache } from "../../cacheStore/appStore";
 import { nextAfterLogin } from "../../utils/loginNext";
 
@@ -96,7 +97,7 @@ export default function Login() {
       let role = "client";
       try {
         const meRes = await fetch(
-          "https://metadashboard.aajneeticonnectltd.com/api/auth/me",
+          BASE_URL + "/auth/me",
           { headers: { Authorization: "Bearer " + accessToken } },
         );
         const meData = await meRes.json();
@@ -112,7 +113,7 @@ export default function Login() {
       if (role === "client") {
         try {
           const clientRes = await fetch(
-            "https://metadashboard.aajneeticonnectltd.com/api/clients/me/",
+            BASE_URL + "/clients/me/",
             { headers: { Authorization: "Bearer " + accessToken } },
           );
           const clientData = await clientRes.json();

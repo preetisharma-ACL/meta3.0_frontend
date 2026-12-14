@@ -3,6 +3,7 @@ import { decideAction, listApprovals } from "../../services/automation";
 import { refreshAutomationPending } from "../../stores/automationPending";
 import { Badge, Button, Card, Empty, ErrorNote, Loading, PageHeader, ago, fmtRs, inputCls, useToast } from "../../components/crm/ui";
 import { KindBadge, MetricsLine } from "./shared";
+import { CHANGE_BADGE, CPL_SOURCE_LABEL, confirmCpl } from "../../services/launch";
 
 // Inbox ▸ Approvals ▸ AI actions. What the system wants to do and is waiting on a
 // person for. Admin: all. Tier 1: whole team. Tier 2: own and juniors' clients.
@@ -10,10 +11,15 @@ export default function ApprovalsPage() {
   const [data, { refetch }] = createResource(() => listApprovals());
   const [notes, setNotes] = createSignal({});
   const [busy, setBusy] = createSignal(null);
+  // Quick launches: the ideal CPL the approver confirms, by action id (until typed, the CM's number).
+  const [cpls, setCpls] = createSignal({});
+  const cplOf = (a) => cpls()[a.id] ?? (a.launch_cpl?.ideal_cpl != null ? String(Number(a.launch_cpl.ideal_cpl)) : "");
   const toast = useToast();
   const act = async (a, approve) => {
     setBusy(a.id);
     try {
+      // A quick launch goes live only with its ideal CPL confirmed. If that fails, nothing is approved.
+      if (approve && a.launch_cpl) await confirmCpl(a.launch_id, cplOf(a));
       const r = await decideAction(a.id, approve, notes()[a.id] || "");
       toast.show(r.message || "Done", r.data?.status === "failed" ? "crimson" : "green");
       refetch();
@@ -26,7 +32,7 @@ export default function ApprovalsPage() {
   };
   return (
     <div class="px-4 sm:px-6 lg:px-8 py-6">
-      <PageHeader title="AI actions waiting" sub="Approve to send the change to Meta now. Reject with a short reason: the system learns from it. Requests expire after 12 hours." />
+      <PageHeader title="AI actions waiting" sub="Approve to send the change to Meta now. Reject with a short reason: the system learns from it. Requests expire after 12 hours, except new campaigns, which wait until someone decides." />
       <ErrorNote error={data.error} />
       <Show when={!data.loading || data()} fallback={<Loading />}>
         <Show when={data()?.data?.length} fallback={<Card><Empty>Nothing waiting. 🎉</Empty></Card>}>
@@ -37,24 +43,55 @@ export default function ApprovalsPage() {
                   <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="min-w-0">
                       <div class="flex items-center gap-2 mb-1">
-                        <KindBadge kind={a.kind} label={a.kind === "budget" ? `Budget ${fmtRs(a.previous_budget)} → ${fmtRs(a.proposed_budget)}` : a.kind_label} />
+                        <Show when={a.launch_id} fallback={<KindBadge kind={a.kind} label={a.kind === "budget" ? `Budget ${fmtRs(a.previous_budget)} → ${fmtRs(a.proposed_budget)}` : a.kind_label} />}>
+                          <Show when={a.change_id} fallback={<Badge tone="green">New campaign · {fmtRs(a.metrics?.daily_budget)}/day</Badge>}>
+                            <Badge tone="navy">{CHANGE_BADGE[a.change_kind] || "Campaign change"}</Badge>
+                          </Show>
+                        </Show>
                         <span class="text-xs text-[#8f96ad]">{ago(a.created_at)}</span>
                       </div>
                       <p class="font-semibold text-[#141826] dark:text-gray-100 truncate">{a.campaign_name}</p>
                       <p class="text-sm text-[#5d6478]">{a.client_name} · {a.project_name}</p>
                       <p class="text-sm mt-1">{a.reason}</p>
                       <Show when={a.guard_note}><p class="text-xs text-[#B07A14] mt-0.5">{a.guard_note}</p></Show>
-                      <MetricsLine metrics={a.metrics} />
+                      <Show when={a.launch_id} fallback={<MetricsLine metrics={a.metrics} />}>
+                        <a class="text-sm font-semibold text-[#990010]" href={`/campaigns/launch?launch=${a.launch_id}`}>{a.change_id ? "Open the campaign and its changes →" : "Review the campaign: audience, ads and text →"}</a>
+                      </Show>
                       <Show when={a.ai_review}>
                         <div class="mt-2 rounded-lg bg-[#f3f4f8] dark:bg-gray-800 p-2.5 text-sm">
-                          <Badge tone={a.ai_review.agree ? "green" : "gold"}>{a.ai_review.agree ? "Claude agrees" : "Claude is unsure"}</Badge>
+                          <Show when={!a.ai_review.unavailable} fallback={<Badge>No AI opinion</Badge>}>
+                            <Badge tone={a.ai_review.agree ? "green" : "gold"}>{a.ai_review.agree ? "Claude agrees" : "Claude is unsure"}</Badge>
+                          </Show>
                           <span class="ml-2">{a.ai_review.summary}</span>
                         </div>
                       </Show>
                     </div>
                     <Show when={a.can_decide} fallback={<Badge>View only</Badge>}>
                       <div class="flex flex-col gap-2 w-full sm:w-64">
-                        <Button kind="primary" disabled={busy() === a.id} onClick={() => act(a, true)}>Approve</Button>
+                        <Show when={a.launch_cpl}>
+                          <div class="rounded-lg border border-[#e3e5ee] dark:border-gray-600 p-2.5">
+                            <label class="block text-xs font-semibold text-[#5d6478] mb-1">Ideal CPL (₹): confirm or change</label>
+                            <input class={inputCls} type="number" min="1" value={cplOf(a)}
+                              onInput={(e) => setCpls({ ...cpls(), [a.id]: e.currentTarget.value })} />
+                            <Show when={a.launch_cpl.suggested}>
+                              <p class="text-xs text-[#5d6478] mt-1">
+                                Suggested {fmtRs(a.launch_cpl.suggested.low)} to {fmtRs(a.launch_cpl.suggested.high)}, likely {fmtRs(a.launch_cpl.suggested.likely)} ({CPL_SOURCE_LABEL[a.launch_cpl.suggested.source] || a.launch_cpl.suggested.source}).
+                              </p>
+                            </Show>
+                            <Show when={a.launch_cpl.cpl_source === "manual"}><p class="text-xs text-[#5d6478] mt-1">The campaign manager typed this number.</p></Show>
+                            <Show when={a.launch_cpl.project_ideal_cpl} fallback={
+                              <p class="text-xs text-[#B07A14] mt-1">This project has no ideal CPL yet. Your number becomes it, and Automation pauses a campaign at 2x of it.</p>
+                            }>
+                              <p class={`text-xs mt-1 ${a.launch_cpl.differs ? "text-[#990010] font-semibold" : "text-[#5d6478]"}`}>
+                                This project's ideal CPL today is {fmtRs(a.launch_cpl.project_ideal_cpl)}{a.launch_cpl.differs ? ", more than 25% away from this one" : ""}. Automation keeps using {fmtRs(a.launch_cpl.project_ideal_cpl)}; change it on the CPL targets screen.
+                              </p>
+                            </Show>
+                            <Show when={a.launch_cpl.confirmed_by}><p class="text-xs text-[#15966A] mt-1">Confirmed by {a.launch_cpl.confirmed_by}.</p></Show>
+                          </div>
+                        </Show>
+                        <Button kind="primary" disabled={busy() === a.id || (a.launch_cpl && !(Number(cplOf(a)) > 0))} onClick={() => act(a, true)}>
+                          {a.launch_cpl ? "Confirm CPL and approve" : "Approve"}
+                        </Button>
                         <input class={inputCls} placeholder="Reason, if rejecting" value={notes()[a.id] || ""}
                           onInput={(e) => setNotes({ ...notes(), [a.id]: e.currentTarget.value })} />
                         <Button kind="danger" disabled={busy() === a.id || (notes()[a.id] || "").trim().length < 3} onClick={() => act(a, false)}>Reject</Button>
