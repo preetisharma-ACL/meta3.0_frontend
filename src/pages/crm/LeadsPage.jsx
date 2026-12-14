@@ -85,7 +85,10 @@ export default function LeadsPage() {
     ...(isClient || isRep ? [] : [{ key: "client_name", label: "Client" }]),
     { key: "campaign_name", label: "Campaign", class: "max-w-[260px] truncate" },
     { key: "status", label: "Status", render: (r) => (
-        <Badge tone={r.is_good ? "green" : r.category === "junk" ? "crimson" : "navy"}>{r.status_label}</Badge>
+        <div class="flex items-center gap-1">
+          <Badge tone={r.is_good ? "green" : r.category === "junk" ? "crimson" : "navy"}>{r.display_status ?? r.status_label}</Badge>
+          <Show when={r.broker}><Badge tone="gold" title={(r.broker.reasons || []).join(" ")}>Possible broker</Badge></Show>
+        </div>
       ) },
     { key: "quality_score", label: "Quality", render: (r) => (r.quality_score == null ? "—" : r.quality_score) },
     { key: "first_called_at", label: "First call", render: (r) =>

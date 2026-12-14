@@ -115,6 +115,9 @@ import LeadQualityPage from "./pages/crm/LeadQualityPage";
 import SpeedToCallPage from "./pages/crm/SpeedToCallPage";
 import LeadIntakePage from "./pages/crm/LeadIntakePage";
 import LeadDownloadsPage from "./pages/crm/LeadDownloadsPage";
+import ClientCrmSetupPage from "./pages/crm/ClientCrmSetupPage";
+import LeadFeedbackPage from "./pages/crm/LeadFeedbackPage";
+import BrokerListPage from "./pages/crm/BrokerListPage";
 import LaunchPage from "./pages/launch/LaunchPage";
 import IdealCplSetup from "./pages/automation/IdealCplSetup";
 import {
@@ -330,6 +333,30 @@ function App() {
               component={() => (
                 <AdminRoute roles={["admin"]}>
                   <LeadIntakePage />
+                </AdminRoute>
+              )}
+            />
+            <Route
+              path="/leads/client-crm"
+              component={() => (
+                <AdminRoute roles={["admin", "coordination", "campaign_manager", "client"]}>
+                  <ClientCrmSetupPage />
+                </AdminRoute>
+              )}
+            />
+            <Route
+              path="/leads/feedback-upload"
+              component={() => (
+                <AdminRoute roles={["admin", "coordination", "campaign_manager", "client"]}>
+                  <LeadFeedbackPage />
+                </AdminRoute>
+              )}
+            />
+            <Route
+              path="/leads/brokers"
+              component={() => (
+                <AdminRoute roles={["admin"]}>
+                  <BrokerListPage />
                 </AdminRoute>
               )}
             />

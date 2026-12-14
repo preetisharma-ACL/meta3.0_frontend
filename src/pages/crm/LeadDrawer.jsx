@@ -8,7 +8,8 @@ import {
   setLeadStatus,
   unmaskLead,
 } from "../../services/crm";
-import { Badge, Button, Drawer, ErrorNote, Field, Loading, fmtWhen, inputCls } from "../../components/crm/ui";
+import { brokerVerdict } from "../../services/leadGate";
+import { Badge, Button, Card, Drawer, ErrorNote, Field, Loading, fmtWhen, inputCls } from "../../components/crm/ui";
 
 // One lead: contact (masked for AAJneeti logins), source, form answers, quality,
 // calls, follow-ups and the client's feedback trail. The client's own admin and
@@ -67,7 +68,9 @@ export default function LeadDrawer(props) {
                 {/* Contact */}
                 <div class="rounded-xl bg-[#F8FAFC] dark:bg-gray-800 p-4">
                   <div class="flex flex-wrap items-center gap-2 mb-2">
-                    <Badge tone={tone(l())}>{l().status_label}</Badge>
+                    {/* "Qualified - Follow Up": the visit happened and the lead has moved on.
+                        Hiding either half is how a screen starts lying. */}
+                    <Badge tone={tone(l())}>{l().display_status ?? l().status_label}</Badge>
                     <Show when={l().is_repeat}>
                       <Badge tone="gold">Repeat enquiry</Badge>
                     </Show>
@@ -142,6 +145,34 @@ export default function LeadDrawer(props) {
                     </dl>
                   </Show>
                 </div>
+
+                {/* Possible broker: client-safe text only, and a person decides. */}
+                <Show when={l().broker}>
+                  {(b) => (
+                    <div class="rounded-xl border border-[#E8C97A] bg-[#FFFBF0] dark:bg-gray-800 p-4">
+                      <div class="flex items-center gap-2 mb-1">
+                        <Badge tone="gold">{b().title}</Badge>
+                        <Show when={b().verdict}>
+                          <Badge tone={b().verdict === "broker" ? "crimson" : "slate"}>
+                            {b().verdict === "broker" ? "Confirmed by your team" : "Marked not a broker"}
+                          </Badge>
+                        </Show>
+                      </div>
+                      <For each={b().reasons}>{(line) => <p class="text-sm">{line}</p>}</For>
+                      <p class="text-xs text-[#8f96ad] mt-1">
+                        This is only a suggestion. Nothing has been changed on the lead.
+                      </p>
+                      <Show when={l().can_work && !b().verdict}>
+                        <div class="flex gap-2 mt-3">
+                          <Button kind="primary" disabled={busy()}
+                            onClick={() => run(() => brokerVerdict(l().id, "broker"))}>Mark as broker</Button>
+                          <Button disabled={busy()}
+                            onClick={() => run(() => brokerVerdict(l().id, "not_broker"))}>Not a broker</Button>
+                        </div>
+                      </Show>
+                    </div>
+                  )}
+                </Show>
 
                 {/* Work it (client side only) */}
                 <Show when={l().can_work}>

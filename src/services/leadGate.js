@@ -1,0 +1,86 @@
+import { api, BASE_URL } from "../api/api";
+
+// ─── LeadsGate (backend apps/crm) ────────────────────────────────────────────
+// Three features that ship switched off, so every call here can come back 404
+// and that is not an error: it means AAJneeti has not turned that part on yet.
+// Use switchedOff(err) rather than showing a red box.
+//
+//   1. Leads straight from Meta, with no Zapier in between (admin only).
+//   2. The "possible broker" flag, which a person confirms or rejects.
+//   3. Clients who work in their own CRM: where their leads go, and how the
+//      statuses come back.
+
+const qs = (params = {}) => {
+  const p = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== "") p.set(k, v);
+  });
+  const s = p.toString();
+  return s ? `?${s}` : "";
+};
+const post = (url, body) => api(url, { method: "POST", body: JSON.stringify(body ?? {}) });
+const patch = (url, body) => api(url, { method: "PATCH", body: JSON.stringify(body ?? {}) });
+const put = (url, body) => api(url, { method: "PUT", body: JSON.stringify(body ?? {}) });
+
+// A feature that is off answers 404 on purpose: the screen hides the section
+// instead of telling somebody something is broken.
+export const switchedOff = (err) => err?.status === 404;
+
+// ─── the Meta gate ───────────────────────────────────────────────────────────
+export const gateStatus = () => api("/crm/intake/meta/status/");
+export const setGatePage = (id, body) => patch(`/crm/intake/meta/pages/${id}/`, body);
+export const retryGateEvent = (id) => post(`/crm/intake/meta/events/${id}/retry/`);
+
+// ─── the broker flag ─────────────────────────────────────────────────────────
+export const brokerVerdict = (leadId, verdict) => post(`/crm/leads/${leadId}/broker/`, { verdict });
+export const brokerAdmin = () => api("/crm/brokers/");
+
+// ─── clients on their own CRM ────────────────────────────────────────────────
+export const saveCrmEndpoint = (body) => put("/crm/feedback/endpoint/", body);
+export const removeCrmEndpoint = (client_id) =>
+  api(`/crm/feedback/endpoint/${qs({ client_id })}`, { method: "DELETE" });
+export const newFeedbackKey = (client_id) => post("/crm/feedback/key/", { client_id });
+export const feedbackBatches = (client_id) => api(`/crm/feedback/upload/${qs({ client_id })}`);
+export const undoFeedbackBatch = (id) => post(`/crm/feedback/batches/${id}/undo/`);
+
+// The file is sent as multipart, so this one does not go through api()'s JSON body.
+export const uploadFeedback = async (file, { client_id, apply } = {}) => {
+  const auth = JSON.parse(localStorage.getItem("auth") || "null");
+  const form = new FormData();
+  form.append("file", file);
+  if (client_id) form.append("client_id", client_id);
+  form.append("apply", apply ? "1" : "0");
+  const res = await fetch(`${BASE_URL}/crm/feedback/upload/`, {
+    method: "POST",
+    headers: auth?.token ? { Authorization: `Bearer ${auth.token}` } : {},
+    body: form,
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    const e = new Error(body?.message || "Upload failed.");
+    e.status = res.status;
+    e.data = body?.data;
+    throw e;
+  }
+  return body;
+};
+
+// The columns the upload understands, as a file somebody can open and fill in.
+export const FEEDBACK_TEMPLATE_COLUMNS = [
+  "meta_lead_id", "phone", "status", "status_date", "site_visit_date", "booking_date", "notes",
+];
+
+export const downloadFeedbackTemplate = () => {
+  const example = [
+    "", "9812345678", "site_visit_done", "2026-12-10", "2026-12-10", "", "came on Thursday",
+  ];
+  const csv = `${FEEDBACK_TEMPLATE_COLUMNS.join(",")}\n${example.join(",")}\n`;
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "lead-feedback-template.csv";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+};
