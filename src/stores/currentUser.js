@@ -20,6 +20,7 @@ const defaultUser = {
   role: null, // admin | campaign_manager | client | sales | coordination | accounts | creative
   cmProfile: null, // { tier, is_active } | null
   isSuperuser: false, // Django is_superuser — gates the Control Centre
+  canUseCplSetup: false, // server's answer for Automation ▸ Set ideal CPLs (see below)
   raw: null, // the /auth/me body as sent, for screens that show profile fields
 };
 
@@ -151,6 +152,26 @@ export const isActiveSeniorCM = () => {
     isSeniorTierValue(auth?.cmTier) &&
     auth?.cmActive === true
   );
+};
+
+// ─── Ideal CPL setup gate ─────────────────────────────────────────────────────
+// The one gate on this screen that role ALONE cannot answer. Besides admin and
+// coordination, the people allowed on Automation ▸ Set ideal CPLs are named by
+// login email in the server's CPL_SETUP_USERS — Rishabh, Mayank and Anurag at
+// first. The frontend cannot know that list, so /auth/me answers it directly
+// and this is a straight read of the server's own decision rather than a role
+// set we would have to keep in step with the .env.
+//
+// Fails CLOSED, like isSuperuser(): an old session whose /auth/me predates the
+// flag shows no menu item rather than a dead one. Admin and coordination are
+// still answered immediately from the mirrored role, so the item does not
+// flicker for the people who always have it.
+export const canUseCplSetup = () => {
+  if (currentUser.loaded) return currentUser.canUseCplSetup === true;
+  const auth = readAuth();
+  if (!auth) return false;
+  if (auth.canUseCplSetup === true) return true;
+  return auth.role === "admin" || auth.role === "coordination";
 };
 
 // ─── Control Centre gate ──────────────────────────────────────────────────────
@@ -423,6 +444,7 @@ export const loadCurrentUser = async (force = false) => {
         role: u.role ?? null,
         cmProfile: u.cm_profile ?? null,
         isSuperuser: u.is_superuser === true,
+        canUseCplSetup: u.can_use_cpl_setup === true,
         raw: u,
       });
 
@@ -440,6 +462,7 @@ export const loadCurrentUser = async (force = false) => {
           auth.cmTier = u.cm_profile?.tier ?? null;
           auth.cmActive = u.cm_profile?.is_active === true;
           auth.isSuperuser = u.is_superuser === true;
+          auth.canUseCplSetup = u.can_use_cpl_setup === true;
           localStorage.setItem("auth", JSON.stringify(auth));
         }
       } catch {}

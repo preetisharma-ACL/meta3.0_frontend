@@ -114,6 +114,7 @@ import SpeedToCallPage from "./pages/crm/SpeedToCallPage";
 import LeadIntakePage from "./pages/crm/LeadIntakePage";
 import LeadDownloadsPage from "./pages/crm/LeadDownloadsPage";
 import LaunchPage from "./pages/launch/LaunchPage";
+import IdealCplSetup from "./pages/automation/IdealCplSetup";
 import {
   InboxApprovals, InboxAlerts, LeadFixesHub, CreativesHub, AdAccountsHub, CampaignsHub, ProposalsHub,
   ClientsHub, FundingHub, TeamManagersHub, SalesTeamHub, RatesHub, NamesHub, AutomationHub,
@@ -335,6 +336,16 @@ function App() {
               component={() => (
                 <AdminRoute roles={["admin", "campaign_manager"]}>
                   <LeadFixesHub />
+                </AdminRoute>
+              )}
+            />
+            <Route
+              path="/automation/ideal-cpl"
+              component={() => (
+                // Role is only half the gate: the CMs the server lists in CPL_SETUP_USERS are
+                // campaign_manager too, and the endpoints 403 anyone it does not allow.
+                <AdminRoute roles={["admin", "coordination", "campaign_manager"]}>
+                  <IdealCplSetup />
                 </AdminRoute>
               )}
             />

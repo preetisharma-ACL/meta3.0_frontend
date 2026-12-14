@@ -4,7 +4,7 @@ import html2canvas from "html2canvas";
 import { TriangleAlert, Target, Megaphone, ArrowUp, CalendarDays, ChevronLeft, ChevronRight, ChartColumn, ChevronDown, Check, Search, Users, ChevronsLeftRight, ChevronsRightLeft, Camera, Copy, Download } from "lucide-solid";
 import { fetchCplCampaigns, setCplTarget, fetchHighVolumeClients } from "../../services/cplRules";
 import { scopeKey } from "../../stores/cmScope";
-import { isAdmin, isCoordination } from "../../stores/currentUser";
+import { canUseCplSetup, isAdmin, isCoordination } from "../../stores/currentUser";
 import Avatar from "../../components/common/Avatar";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -903,6 +903,14 @@ export default function CplRules() {
           <p class="pl-[46px] text-sm text-gray-500 dark:text-gray-400 mt-0.5">
             Campaigns ranked by how far over their target CPL they run. Most over-target first.
           </p>
+          {/* A campaign with no target is not on this list at all, and Automation skips it.
+              The one-by-one screen is how the whole backlog gets cleared. */}
+          <Show when={canUseCplSetup()}>
+            <a href="/automation/ideal-cpl"
+              class="inline-block pl-[46px] text-sm font-semibold text-[#990010] dark:text-[#D9455E] mt-1 hover:underline">
+              Set ideal CPLs one by one →
+            </a>
+          </Show>
         </div>
         <button
           onClick={() => refetch()}
