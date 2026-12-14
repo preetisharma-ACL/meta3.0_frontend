@@ -4,8 +4,8 @@ import {
   Badge, Card, Empty, ErrorNote, Loading, PageHeader, Tabs, ago, fmtInt, fmtPct, fmtRs,
 } from "../../../components/crm/ui";
 import {
-  isSwitchedOff, overviewClients, overviewHighlights, overviewManagers, overviewProjects,
-  overviewSummary,
+  isSwitchedOff, overviewBalances, overviewClients, overviewHighlights, overviewManagers,
+  overviewProjects, overviewSummary,
 } from "../../../services/campaignsOverview";
 import Campaigns from "./Campaigns";
 
@@ -287,16 +287,23 @@ function RowList(props) {
 
             <Show when={props.kind !== "project"}>
               <div class="hidden lg:block w-32 shrink-0">
-                <p class="text-[15px] font-bold tabular-nums text-[#141826] dark:text-gray-100">
-                  {shortRs(r.balance)}
-                </p>
-                <p class={`text-[12.5px] tabular-nums ${
-                  r.days_left != null && r.days_left < 3 ? "text-[#990010] font-semibold"
-                  : r.days_left != null && r.days_left < 7 ? "text-[#B07A14]" : "text-[#8f96ad]"}`}>
-                  <Show when={r.leads_left != null} fallback="balance only">
-                    ≈ {fmtInt(r.leads_left)} leads · {r.days_left ?? "—"} days
-                  </Show>
-                </p>
+                <Show when={props.balances?.()?.[String(r.client_nomen_id)] ?? (r.balance ? r : null)}
+                      fallback={<div class="h-4 w-20 rounded bg-[#F1F4F9] dark:bg-gray-800 animate-pulse" />}>
+                  {(b) => (
+                    <>
+                      <p class="text-[15px] font-bold tabular-nums text-[#141826] dark:text-gray-100">
+                        {shortRs(b().balance)}
+                      </p>
+                      <p class={`text-[12.5px] tabular-nums ${
+                        b().days_left != null && b().days_left < 3 ? "text-[#990010] font-semibold"
+                        : b().days_left != null && b().days_left < 7 ? "text-[#B07A14]" : "text-[#8f96ad]"}`}>
+                        <Show when={b().leads_left != null} fallback="balance only">
+                          ≈ {fmtInt(b().leads_left)} leads · {b().days_left ?? "—"} days
+                        </Show>
+                      </p>
+                    </>
+                  )}
+                </Show>
               </div>
             </Show>
 
@@ -377,6 +384,17 @@ export default function CampaignsOverview() {
   const [managers] = createResource(
     () => (view() === "manager" ? params() : null),
     guard((p) => overviewManagers(p)));
+
+  // Balances load after the rows, for the clients on screen only. Each one walks back through
+  // that client's payment months, so asking for them with the rows would make the whole page
+  // wait on the slowest billing history.
+  const [balances] = createResource(
+    () => {
+      const rows = clients()?.data;
+      if (!rows?.length) return null;
+      return { ids: rows.map((r) => r.client_nomen_id), ...params() };
+    },
+    guard(({ ids, ...p }) => overviewBalances(ids, p)));
 
   const set = (patch) => setSp({ ...sp, page: undefined, ...patch });
   const rows = () => (view() === "client" ? clients()?.data : projects()?.data) ?? [];
@@ -472,7 +490,8 @@ export default function CampaignsOverview() {
                   <Show when={rows().length} fallback={
                     <Empty>No campaigns ran in this period. Try 90 days or All time.</Empty>
                   }>
-                    <RowList rows={rows()} kind={view()} navigate={navigate} />
+                    <RowList rows={rows()} kind={view()} navigate={navigate}
+                             balances={() => balances()?.data} />
                     <Show when={meta()?.has_next}>
                       <div class="pt-3 text-center">
                         <button

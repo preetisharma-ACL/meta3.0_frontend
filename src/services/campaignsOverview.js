@@ -27,6 +27,11 @@ export const overviewProjectCampaigns = (projectId, params) =>
 export const overviewManagers = (params) => get("managers/", params);
 export const overviewHighlights = (params) => get("highlights/", params);
 
+// Its own call because it is the one slow block: each balance walks back through the client's
+// payment months, so the rows arrive first and this column fills in when it lands.
+export const overviewBalances = (clientNomenIds, params) =>
+  get("balances/", { ...params, clients: clientNomenIds.join(",") });
+
 // A 404 from any of these means the dashboard is switched off, not that something is broken.
 export const isSwitchedOff = (err) =>
   err?.status === 404 || /switched off/i.test(String(err?.message ?? ""));
