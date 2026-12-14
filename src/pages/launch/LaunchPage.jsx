@@ -3,6 +3,7 @@ import { useSearchParams } from "@solidjs/router";
 import { launchOptions, listLaunches, startLaunch, STATUS_TONE } from "../../services/launch";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Loading, Modal, PageHeader, Table, ago, currentRole, fmtRs, inputCls, useToast } from "../../components/crm/ui";
 import LaunchEditor from "./LaunchEditor";
+import CampaignChat from "./CampaignChat";
 
 // Campaigns ▸ Launch campaign. A CM builds a new Meta lead campaign here (client,
 // project, budget, audience, Page and lead form, and the three ads), the platform
@@ -22,6 +23,7 @@ function LaunchList(props) {
   const [data, { refetch }] = createResource(filter, (f) => listLaunches(f || undefined));
   const [opts] = createResource(() => launchOptions());
   const [open, setOpen] = createSignal("");          // "" closed · "full" · "quick"
+  const [chat, setChat] = createSignal(false);       // Campaign chat, preview only
   const [client, setClient] = createSignal("");
   const [busy, setBusy] = createSignal(false);
   const toast = useToast();
@@ -57,6 +59,7 @@ function LaunchList(props) {
                   from the best past campaigns. The full form is still one click away for a
                   campaign that needs every field set by hand, so nothing is taken away.
                   Secondary first, primary last, as everywhere else on this page. */}
+              <Button onClick={() => setChat(true)} title="A preview of the campaign chat: scripted replies, nothing sent to Claude or Meta.">Campaign chat</Button>
               <Button onClick={() => setOpen("full")} title="Set every field by hand: project, budget, audience and ads, with nothing suggested.">Full form</Button>
               <Button kind="primary" onClick={() => setOpen("quick")} title="Give the Page, the form and the ad text. The audience and the CPL are suggested from the best past campaigns.">New campaign</Button>
             </div>
@@ -99,6 +102,7 @@ function LaunchList(props) {
           </Show>
         </Show>
       </Card>
+      <CampaignChat open={chat()} onClose={() => setChat(false)} />
       <Modal open={!!open()} title={open() === "quick" ? "New campaign" : "Full form"} onClose={() => setOpen("")}>
         <Field label="Client">
           <select class={inputCls} value={client()} onChange={(e) => setClient(e.currentTarget.value)}>
