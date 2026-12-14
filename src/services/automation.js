@@ -1,4 +1,4 @@
-import { api } from "../api/api";
+import { BASE_URL, api } from "../api/api";
 
 // ─── Automation (backend apps/brain, /api/automation/) ───────────────────────
 // The section Alok named "Automation" (5 Dec 2026). Every Meta write the system
@@ -30,3 +30,31 @@ export const getSwitches = () => api("/automation/switches/");
 export const setGlobalSwitches = (body) => api("/automation/switches/", { method: "PUT", body: JSON.stringify(body) });
 export const setOverride = (body) => post("/automation/switches/", body);
 export const deleteOverride = (id) => api(`/automation/switches/${id}/`, { method: "DELETE" });
+
+// ─── Learning record (backend apps/learning, /api/automation/learning/) ──────
+// Admin only (Alok, 12 Dec): every client's briefs and numbers sit side by side
+// here, so a CM or a client's own staff must never see it. The backend returns
+// 403 to everyone but the admin role; the tab is hidden from them as well.
+export const learningRecords = (params) => api(`/automation/learning/records/${qs(params)}`);
+export const learningRecord = (id) => api(`/automation/learning/records/${id}/`);
+export const learningSummary = (params) => api(`/automation/learning/summary/${qs(params)}`);
+// The export is a gzip stream, not JSON, and the API takes a bearer token rather
+// than a cookie — so a plain <a href> would download a 401. Fetch it with the
+// token, hand the browser a blob, and revoke the object URL afterwards.
+export async function downloadLearningExport(params) {
+  const auth = JSON.parse(localStorage.getItem("auth") || "null");
+  const res = await fetch(`${BASE_URL}/automation/learning/export/${qs(params)}`, {
+    headers: auth?.token ? { Authorization: `Bearer ${auth.token}` } : {},
+  });
+  if (!res.ok) throw new Error(res.status === 403 ? "The learning record is open to admins only." : `Export failed (${res.status}).`);
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = (res.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/)?.[1] || "learning.jsonl.gz";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  return Number(res.headers.get("X-Learning-Rows") || 0);
+}

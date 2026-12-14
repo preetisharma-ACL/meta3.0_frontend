@@ -36,6 +36,7 @@ import CampaignManagerClients from "../admin/cm/CampaignManagerClients";
 import CmProfiles from "../cmProfiles/CmProfiles";
 import RulesPage from "../automation/RulesPage";
 import LearningPage from "../automation/LearningPage";
+import LearningRecordPage from "../automation/LearningRecordPage";
 import SwitchesPage from "../automation/SwitchesPage";
 import AutomationLogPage from "../automation/AutomationLogPage";
 
@@ -180,6 +181,8 @@ export const AutomationHub = () => (
       { key: "rules", label: "Rules", roles: AC, component: RulesPage },
       { key: "switches", label: "Switches", roles: AC, component: SwitchesPage },
       { key: "learning", label: "Learning", roles: AC, component: LearningPage },
+      // Admin only (Alok, 12 Dec): every client's briefs and numbers side by side.
+      { key: "record", label: "Learning record", roles: A, component: LearningRecordPage },
       { key: "log", label: "What it did", roles: AC, component: AutomationLogPage },
     ]}
   />
