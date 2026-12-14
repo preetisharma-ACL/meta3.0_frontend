@@ -52,8 +52,13 @@ function LaunchList(props) {
         actions={
           <Show when={canStart()}>
             <div class="flex flex-wrap gap-2">
-              <Button onClick={() => setOpen("quick")} title="Give the Page, the form and the ad text. The audience and the CPL are suggested from the best past campaigns.">Quick launch</Button>
-              <Button kind="primary" onClick={() => setOpen("full")}>New campaign</Button>
+              {/* Quick launch is the way in (Alok, 14 Dec 2026). "New campaign" — the button a
+                  CM reaches for — opens the SHORT form, which suggests the audience and the CPL
+                  from the best past campaigns. The full form is still one click away for a
+                  campaign that needs every field set by hand, so nothing is taken away.
+                  Secondary first, primary last, as everywhere else on this page. */}
+              <Button onClick={() => setOpen("full")} title="Set every field by hand: project, budget, audience and ads, with nothing suggested.">Full form</Button>
+              <Button kind="primary" onClick={() => setOpen("quick")} title="Give the Page, the form and the ad text. The audience and the CPL are suggested from the best past campaigns.">New campaign</Button>
             </div>
           </Show>
         }
@@ -94,7 +99,7 @@ function LaunchList(props) {
           </Show>
         </Show>
       </Card>
-      <Modal open={!!open()} title={open() === "quick" ? "Quick launch" : "New campaign"} onClose={() => setOpen("")}>
+      <Modal open={!!open()} title={open() === "quick" ? "New campaign" : "Full form"} onClose={() => setOpen("")}>
         <Field label="Client">
           <select class={inputCls} value={client()} onChange={(e) => setClient(e.currentTarget.value)}>
             <option value="">Choose a client</option>
