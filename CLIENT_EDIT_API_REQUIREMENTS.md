@@ -33,7 +33,7 @@ be three fields, not the unknown quantity Rev 1 assumed — so R1 is real work, 
 write-once: the endpoint exposes no detail route, so a client onboarded with the wrong sales owner or a
 typo in the email cannot be corrected through the API at all.
 
-Route capabilities, probed against `metadashboard.aajneeticonnectltd.com` — an unauthenticated
+Route capabilities, probed against the API (then on the old pre-cut-over host) — an unauthenticated
 `OPTIONS` returns the `Allow` header alongside the 401, and an unrouted path returns a bare 404.
 
 | Route | Allow | What that means for editing |

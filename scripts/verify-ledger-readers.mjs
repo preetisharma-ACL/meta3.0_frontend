@@ -12,6 +12,8 @@
 // It imports the REAL service module — no copied logic to drift out of date.
 // The browser globals below are shims so api.js can be imported under Node.
 
+// Lets the real modules below be imported outside Vite: see the shim for why.
+import "./vite-env-shim.mjs";
 import { registerHooks } from "node:module";
 
 // Vite resolves extensionless relative imports ("../api/api"); Node does not.

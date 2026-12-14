@@ -23,7 +23,7 @@ has been removed — §1 below is kept as the pre-ship record.
 
 ## 1. Where we are
 
-Probed against `metadashboard.aajneeticonnectltd.com` on 26 Oct 2026 — an unauthenticated `OPTIONS`
+Probed against the API (then on the old pre-cut-over host) on 26 Oct 2026 — an unauthenticated `OPTIONS`
 returns the `Allow` header alongside the 401, and an unrouted path returns a bare 404.
 
 | Route | Allow | What that means |

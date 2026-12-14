@@ -19,6 +19,8 @@
 // shim for api.js's module-load stale-token guard, nothing more — these modules
 // are read, not exercised against a server.
 
+// Lets the real modules below be imported outside Vite: see the shim for why.
+import "./vite-env-shim.mjs";
 import { registerHooks } from "node:module";
 
 // Vite resolves extensionless relative imports ("../api/api"); Node does not.
@@ -123,6 +125,14 @@ const {
 } = await import("../src/services/hdfcPay.js");
 
 const { nextAfterLogin } = await import("../src/utils/loginNext.js");
+
+// The API origin is READ from the app, not written down here. It used to be a
+// literal naming the old pre-cut-over API host, and silently went stale the day
+// 6db1a72 pointed the app at api.meta.aajneeti.social: the join logic was still
+// right, but every expectation built on the old host failed. Deriving it keeps
+// this file testing the thing it means to test — that the path joins to the
+// ORIGIN and never doubles the /api that BASE_URL already ends with.
+const { BASE_URL } = await import("../src/api/api.js");
 
 let failures = 0;
 const check = (name, cond, extra = "") => {
@@ -440,8 +450,9 @@ check("null payload", isBankEnabled(null) === false);
 // paths under the API HOST that CARRY THEIR OWN /api segment, so they join to
 // the ORIGIN. Prefixing with BASE_URL (which ends in /api) produced
 // "/api/api/billing/..." which prod 404s; the single-/api URL answers 200
-// image/jpeg. Both verified against prod on 19 Nov 2026.
-const HOST = "https://metadashboard.aajneeticonnectltd.com";
+// image/jpeg. Both verified against prod on 19 Nov 2026, when the API still
+// lived on the old host, before the move to api.meta.aajneeti.social.
+const HOST = new URL(BASE_URL).origin;
 console.log("\nserver file paths join to the API ORIGIN, not to BASE_URL");
 check("a qr_url carrying /api joins WITHOUT doubling it",
   bankQrSrc({ has_qr: true, qr_url: "/api/billing/pay/bank-details/qr/" }) ===
