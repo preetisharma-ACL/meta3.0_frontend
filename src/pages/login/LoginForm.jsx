@@ -1,9 +1,19 @@
-import { createSignal, onMount } from "solid-js";
+import { createSignal, onMount, For } from "solid-js";
 import { useNavigate } from "@solidjs/router";
-import { loginUser } from "../../services/login-service";
+import {
+  loginUser,
+  startTwoFactorSetup,
+  confirmTwoFactor,
+} from "../../services/login-service";
 import { BASE_URL } from "../../api/api";
 import { clearAllCache } from "../../cacheStore/appStore";
 import { nextAfterLogin } from "../../utils/loginNext";
+import {
+  logoutOnServer,
+  twoFactorStep,
+  setupTokenFrom,
+  groupKey,
+} from "../../utils/authSession";
 
 // ✅ Decode JWT expiry
 const getTokenExpiry = (token) => {
@@ -16,6 +26,9 @@ const getTokenExpiry = (token) => {
 };
 
 export const handleLogout = () => {
+  // Security SEC-13: end the refresh token on the server too, so a copy of it
+  // stops working. Reads the token before it is removed below; never waits.
+  logoutOnServer({ baseUrl: BASE_URL });
   clearAllCache(); // wipe sessionStorage cache so next login starts fresh
   localStorage.removeItem("auth");
   localStorage.removeItem("selectedClientNomen");
@@ -36,6 +49,17 @@ export default function Login() {
   const [error, setError] = createSignal("");
   const [isLoggedIn, setIsLoggedIn] = createSignal(false);
   const [showPassword, setShowPassword] = createSignal(false);
+  // Two-step sign-in (Security SEC-13). "password" is the usual form. The server
+  // may answer "two_factor_required" -> "code" (send the password again with the
+  // 6-digit code), or "two_factor_setup_required" -> "setup" (show the key, take
+  // the first code) -> "codes" (the 10 recovery codes, shown once) -> signed in.
+  const [step, setStep] = createSignal("password");
+  const [otp, setOtp] = createSignal("");
+  const [setupToken, setSetupToken] = createSignal(null);
+  const [setupInfo, setSetupInfo] = createSignal(null);
+  const [recoveryCodes, setRecoveryCodes] = createSignal([]);
+  const [pendingLogin, setPendingLogin] = createSignal(null);
+  const [copied, setCopied] = createSignal(false);
 
   const navigate = useNavigate();
 
@@ -68,6 +92,109 @@ export default function Login() {
     } catch {}
   });
 
+  // Everything after the server has said yes: store the session and go on.
+  // `data` is the login answer's data: { access_token, refresh_token, user }.
+  const finishLogin = async (data) => {
+    const accessToken = data?.access_token;
+    const refreshToken = data?.refresh_token;
+
+    if (!accessToken) throw new Error("Access token not found");
+
+    if (!refreshToken) {
+      console.warn(
+        "⚠️ No refresh token received — user may be logged out when access token expires",
+      );
+    }
+
+    // Fetch user role — don't block login if it fails
+    let role = "client";
+    try {
+      const meRes = await fetch(
+        BASE_URL + "/auth/me",
+        { headers: { Authorization: "Bearer " + accessToken } },
+      );
+      const meData = await meRes.json();
+      role = meData?.data?.role ?? "client";
+    } catch (err) {
+      console.warn("Could not fetch user role, defaulting to client:", err);
+    }
+
+    // Fetch client type — don't block login if it fails
+    let client_type = null;
+    let clientNomen = null; // ← add this
+    let serviceCharge = 13; // default
+    if (role === "client") {
+      try {
+        const clientRes = await fetch(
+          BASE_URL + "/clients/me/",
+          { headers: { Authorization: "Bearer " + accessToken } },
+        );
+        const clientData = await clientRes.json();
+        client_type = clientData?.data?.client_type ?? null;
+        clientNomen = clientData?.data?.client_nomen_name ?? null; // ← add this
+         serviceCharge = Number(clientData?.data?.service_charge ?? 13);
+      } catch (err) {
+        console.warn("Could not fetch client type:", err);
+      }
+    }
+
+    const authData = {
+      token: accessToken,
+      refreshToken: refreshToken ?? null,
+      tokenExpiresAt: getTokenExpiry(accessToken),
+      user: data?.user || null,
+      isAuthenticated: true,
+      role,
+      client_type,
+      clientNomen, // ← add this
+      serviceCharge, // ← add this
+    };
+
+    localStorage.setItem("auth", JSON.stringify(authData));
+
+    // FIX: Use window.location.href instead of navigate().
+    //
+    // navigate("/dashboard", { replace: true }) is an in-memory SolidJS
+    // route change — it does NOT remount components that are already in
+    // the tree. After a softLogout the router navigated to /login without
+    // a page reload, so dashboard components were already mounted.
+    // When the user logged back in and navigate() was called, those
+    // components never re-ran their onMount data-fetching logic.
+    //
+    // window.location.href forces a full browser reload, guaranteeing
+    // every component initialises from scratch with the new auth token
+    // and an empty cache — exactly what handleLogout already does.
+
+    // nextAfterLogin() keeps the full-reload behaviour above and only changes
+    // WHERE it lands, so a client sent here from /payment-result returns to
+    // that receipt instead of the dashboard.
+    window.location.href = nextAfterLogin();
+  };
+
+  const backToPassword = () => {
+    setStep("password");
+    setOtp("");
+    setSetupToken(null);
+    setSetupInfo(null);
+    setError("");
+  };
+
+  const beginSetup = async (token) => {
+    if (!token) {
+      setError("Two-step sign-in has to be set up, but the set-up did not start. Try again.");
+      return;
+    }
+    try {
+      const res = await startTwoFactorSetup(token);
+      setSetupToken(token);
+      setSetupInfo(res?.data || null);
+      setOtp("");
+      setStep("setup");
+    } catch (err) {
+      setError(err.message || "The set-up did not start. Try again.");
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -81,85 +208,64 @@ export default function Login() {
     clearAllCache();
 
     try {
-      const res = await loginUser(email().trim().toLowerCase(), password());
-      const accessToken = res?.data?.access_token;
-      const refreshToken = res?.data?.refresh_token;
-
-      if (!accessToken) throw new Error("Access token not found");
-
-      if (!refreshToken) {
-        console.warn(
-          "⚠️ No refresh token received — user may be logged out when access token expires",
-        );
+      const code = step() === "code" ? otp().trim() : "";
+      const res = await loginUser(
+        email().trim().toLowerCase(),
+        password(),
+        code || undefined,
+      );
+      await finishLogin(res?.data);
+    } catch (err) {
+      const next = twoFactorStep(err);
+      if (next === "code" || next === "wrong") {
+        setStep("code");
+        setOtp("");
+        if (next === "wrong") setError(err.message || "That code did not work.");
+      } else if (next === "setup") {
+        await beginSetup(setupTokenFrom(err));
+      } else {
+        console.error(err);
+        setError(err.message || "Login failed. Please try again.");
       }
+      setLoading(false); // Only reset loading on error; success navigates away
+    }
+  };
 
-      // Fetch user role — don't block login if it fails
-      let role = "client";
-      try {
-        const meRes = await fetch(
-          BASE_URL + "/auth/me",
-          { headers: { Authorization: "Bearer " + accessToken } },
-        );
-        const meData = await meRes.json();
-        role = meData?.data?.role ?? "client";
-      } catch (err) {
-        console.warn("Could not fetch user role, defaulting to client:", err);
-      }
+  // Set-up: the first code from the app turns two-step sign-in on and signs in.
+  const handleConfirm = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+    try {
+      const res = await confirmTwoFactor(setupToken(), otp().trim());
+      setPendingLogin(res?.data || null);
+      setRecoveryCodes(res?.data?.recovery_codes || []);
+      setStep("codes");
+    } catch (err) {
+      if (err?.code === "setup_expired") backToPassword();
+      setError(err.message || "That code did not match. Try the newest code.");
+    }
+    setLoading(false);
+  };
 
-      // Fetch client type — don't block login if it fails
-      let client_type = null;
-      let clientNomen = null; // ← add this
-      let serviceCharge = 13; // default
-      if (role === "client") {
-        try {
-          const clientRes = await fetch(
-            BASE_URL + "/clients/me/",
-            { headers: { Authorization: "Bearer " + accessToken } },
-          );
-          const clientData = await clientRes.json();
-          client_type = clientData?.data?.client_type ?? null;
-          clientNomen = clientData?.data?.client_nomen_name ?? null; // ← add this
-           serviceCharge = Number(clientData?.data?.service_charge ?? 13);
-        } catch (err) {
-          console.warn("Could not fetch client type:", err);
-        }
-      }
+  const copyCodes = async () => {
+    try {
+      await navigator.clipboard.writeText(recoveryCodes().join("\n"));
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
 
-      const authData = {
-        token: accessToken,
-        refreshToken: refreshToken ?? null,
-        tokenExpiresAt: getTokenExpiry(accessToken),
-        user: res?.data?.user || null,
-        isAuthenticated: true,
-        role,
-        client_type,
-        clientNomen, // ← add this
-        serviceCharge, // ← add this
-      };
-
-      localStorage.setItem("auth", JSON.stringify(authData));
-
-      // FIX: Use window.location.href instead of navigate().
-      //
-      // navigate("/dashboard", { replace: true }) is an in-memory SolidJS
-      // route change — it does NOT remount components that are already in
-      // the tree. After a softLogout the router navigated to /login without
-      // a page reload, so dashboard components were already mounted.
-      // When the user logged back in and navigate() was called, those
-      // components never re-ran their onMount data-fetching logic.
-      //
-      // window.location.href forces a full browser reload, guaranteeing
-      // every component initialises from scratch with the new auth token
-      // and an empty cache — exactly what handleLogout already does.
-
-      // nextAfterLogin() keeps the full-reload behaviour above and only changes
-      // WHERE it lands, so a client sent here from /payment-result returns to
-      // that receipt instead of the dashboard.
-      window.location.href = nextAfterLogin();
+  const handleCodesSaved = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      await finishLogin(pendingLogin());
     } catch (err) {
       console.error(err);
-      setError(err.message || "Login failed. Please try again.");
-      setLoading(false); // Only reset loading on error; success navigates away
+      setError(err.message || "Login failed. Please sign in again.");
+      setLoading(false);
     }
   };
 
@@ -314,7 +420,7 @@ export default function Login() {
             {error() && <div class="error-box">{error()}</div>}
 
             {/* Login Form */}
-            {!isLoggedIn() && (
+            {!isLoggedIn() && step() === "password" && (
               <form onSubmit={handleSubmit}>
                 <div class="input-group">
                   <label class="input-label">Email</label>
@@ -421,6 +527,118 @@ export default function Login() {
                   {loading() ? "Logging in..." : "Login "}
                 </button>
               </form>
+            )}
+
+            {/* ── Two-step sign-in: the code (Security SEC-13) ── */}
+            {!isLoggedIn() && step() === "code" && (
+              <form onSubmit={handleSubmit}>
+                <p class="tfa-help">
+                  Enter the 6-digit code from your authenticator app. Lost your
+                  phone? Enter one of your recovery codes instead.
+                </p>
+                <div class="input-group">
+                  <label class="input-label" for="tfa-code">
+                    Code
+                  </label>
+                  <div class="input-wrapper">
+                    <input
+                      id="tfa-code"
+                      type="text"
+                      autocomplete="one-time-code"
+                      autocapitalize="none"
+                      autocorrect="off"
+                      spellcheck="false"
+                      maxlength="20"
+                      value={otp()}
+                      onInput={(e) => setOtp(e.target.value)}
+                      class="input-field"
+                      placeholder="123456"
+                      required
+                    />
+                  </div>
+                </div>
+                <button type="submit" disabled={loading()} class="submit-btn">
+                  {loading() && <span class="spinner" />}
+                  {loading() ? "Checking..." : "Verify"}
+                </button>
+                <button type="button" class="tfa-link-btn" onClick={backToPassword}>
+                  Back
+                </button>
+              </form>
+            )}
+
+            {/* ── Two-step sign-in: first set-up (Security SEC-13) ──
+                The key is shown as text to type into the app; there is no QR
+                code because no QR library is part of this app. On a phone the
+                link opens the authenticator app directly. */}
+            {!isLoggedIn() && step() === "setup" && (
+              <form onSubmit={handleConfirm}>
+                <p class="tfa-help">
+                  This login needs two-step sign-in. Set it up once with an
+                  authenticator app on your phone (Google Authenticator,
+                  Microsoft Authenticator or similar): add an account, choose
+                  to enter a set-up key, and type this key for{" "}
+                  <strong>{setupInfo()?.account}</strong> (time based):
+                </p>
+                <div class="tfa-key">{groupKey(setupInfo()?.secret)}</div>
+                <p class="tfa-help">
+                  Signing in on that phone?{" "}
+                  <a href={setupInfo()?.otpauth_uri}>Open the authenticator app</a>.
+                  Then enter the 6-digit code it shows.
+                </p>
+                <div class="input-group">
+                  <label class="input-label" for="tfa-setup-code">
+                    Code from the app
+                  </label>
+                  <div class="input-wrapper">
+                    <input
+                      id="tfa-setup-code"
+                      type="text"
+                      inputmode="numeric"
+                      autocomplete="one-time-code"
+                      maxlength="6"
+                      value={otp()}
+                      onInput={(e) => setOtp(e.target.value)}
+                      class="input-field"
+                      placeholder="123456"
+                      required
+                    />
+                  </div>
+                </div>
+                <button type="submit" disabled={loading()} class="submit-btn">
+                  {loading() && <span class="spinner" />}
+                  {loading() ? "Checking..." : "Turn on two-step sign-in"}
+                </button>
+                <button type="button" class="tfa-link-btn" onClick={backToPassword}>
+                  Cancel
+                </button>
+              </form>
+            )}
+
+            {/* ── Two-step sign-in: recovery codes, shown once (SEC-13) ── */}
+            {!isLoggedIn() && step() === "codes" && (
+              <div>
+                <p class="tfa-help">
+                  Two-step sign-in is on. Keep these recovery codes somewhere
+                  safe, away from your phone. Each one works once if you lose
+                  the phone. They are not shown again.
+                </p>
+                <ul class="tfa-codes">
+                  <For each={recoveryCodes()}>{(c) => <li>{c}</li>}</For>
+                </ul>
+                <button type="button" class="tfa-link-btn" onClick={copyCodes}>
+                  {copied() ? "Copied" : "Copy the codes"}
+                </button>
+                <button
+                  type="button"
+                  disabled={loading()}
+                  class="submit-btn"
+                  onClick={handleCodesSaved}
+                >
+                  {loading() && <span class="spinner" />}
+                  {loading() ? "Signing in..." : "I have saved them. Continue"}
+                </button>
+              </div>
             )}
 
             {/* Logout */}

@@ -11,6 +11,9 @@
 //                        redirect: a crafted /login?next=//evil.test link would
 //                        hand a freshly signed-in user to someone else's page,
 //                        with our own domain in the referrer.
+//   "/\evil.test"        the same trick with a backslash: browsers read "\" as
+//                        "/" in an address, so "/\evil.test" is "//evil.test".
+//                        No backslash is accepted anywhere (Security SEC-22).
 //   "https://evil.test"  the same thing, said plainly.
 //   "javascript:…"       no slash at all, so the leading-slash rule covers it.
 //   "dashboard"          relative to whatever path happens to be current.
@@ -24,7 +27,10 @@
 // already-signed-in path on mount, and the full reload after a successful
 // login), so both honour the same rule.
 
-const SAFE_NEXT = /^\/(?!\/)[^\s]*$/;
+const SAFE_NEXT = /^\/(?![/\\])[^\s\\]*$/;
+
+// The same rule on its own, for anything else that takes a path to go to.
+export const isSafeNext = (raw) => typeof raw === "string" && SAFE_NEXT.test(raw);
 
 export const DEFAULT_LANDING = "/dashboard";
 
@@ -40,5 +46,5 @@ export const nextAfterLogin = (search) => {
       return null;
     }
   })();
-  return raw && SAFE_NEXT.test(raw) ? raw : DEFAULT_LANDING;
+  return isSafeNext(raw) ? raw : DEFAULT_LANDING;
 };

@@ -719,6 +719,63 @@
   text-align: center;
 }
 
+/* ── Two-step sign-in steps on the login card (Security SEC-13) ── */
+.tfa-help {
+  font-size: 0.85rem;
+  color: #4a5568;
+  line-height: 1.5;
+  margin: 0 0 16px;
+}
+
+.tfa-help a {
+  color: #35497a;
+  text-decoration: underline;
+}
+
+.tfa-key,
+.tfa-codes {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #11182e;
+  background: #f5f7fb;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin: 0 0 16px;
+}
+
+.tfa-key {
+  font-size: 1rem;
+  letter-spacing: 0.06em;
+  word-break: break-all;
+  user-select: all;
+}
+
+.tfa-codes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 16px;
+  list-style: none;
+  font-size: 0.92rem;
+}
+
+.tfa-link-btn {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px;
+  background: none;
+  border: none;
+  color: #4a5568;
+  font-size: 0.88rem;
+  font-family: 'Inter', system-ui, sans-serif;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.tfa-link-btn:hover {
+  color: #11182e;
+}
+
 .divider {
   display: flex;
   align-items: center;
