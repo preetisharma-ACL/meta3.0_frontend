@@ -49,6 +49,7 @@ import ControlHealth from "./pages/control/ControlHealth";
 import CplPromiseBackfill from "./pages/admin/client/CplPromiseBackfill";
 import Campaigns from "./pages/admin/campaigns/Campaigns";
 import CampaignsOverview from "./pages/admin/campaigns/CampaignsOverview";
+import CreativeScorecard from "./pages/admin/campaigns/CreativeScorecard";
 import CampaignDrilldown from "./pages/admin/campaigns/CampaignDrilldown";
 import AdAccounts from "./pages/admin/client/AdAccounts";
 import AdAccountClients from "./pages/admin/client/AdAccountClients";
@@ -394,6 +395,16 @@ function App() {
               component={() => (
                 <AdminRoute roles={["admin", "campaign_manager", "coordination"]}>
                   <LaunchPage />
+                </AdminRoute>
+              )}
+            />
+            {/* Growth 2: which creative, hook and format brings the cheapest qualified lead.
+                AAJneeti staff only (spend is on it): never a client or a client's sales login. */}
+            <Route
+              path="/campaigns/creative-scorecard"
+              component={() => (
+                <AdminRoute roles={["admin", "campaign_manager", "coordination"]}>
+                  <CreativeScorecard />
                 </AdminRoute>
               )}
             />

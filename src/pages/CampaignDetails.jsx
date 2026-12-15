@@ -33,6 +33,7 @@ import { canChatOnCampaign, canUseAI } from "../stores/currentUser";
 import CampaignStatusControl from "../components/CampaignStatusControl";
 import CampaignBudgetControl from "../components/CampaignBudgetControl";
 import CampaignOwnershipControl from "../components/campaignOwnership/CampaignOwnershipControl";
+import WearingOutChip from "../components/growth/WearingOutChip";
 import { DateRangeFilter } from "../components/DateRangeFilter";
 // ROAS is hidden for every role. Meta has no sale value for a real estate lead,
 // so the figure is always empty; it comes back once booking values are imported
@@ -188,6 +189,8 @@ export default function CampaignDetails() {
           <h1 class="md:text-2xl text-xl font-semibold text-gray-800 dark:text-white">
             Campaign Details :
             {isAdmin() ? campaign()?.name : shownName()}
+            {/* Staff only (the chip reads nothing for a client login): an ad here is wearing out. */}
+            <WearingOutChip campaignId={campaignId} class="ml-2" />
           </h1>
         </div>
 

@@ -358,6 +358,8 @@ export default function Sidebar() {
         sub("Launch by chat", "/campaigns/chat", AC, { when: canLaunchByChat }),
         sub("Campaigns", "/campaigns", AC),
         sub("Launch campaign", "/campaigns/launch", [...AC, "coordination"]),
+        // Growth 2. Staff only: spend is on it, so never a client role.
+        sub("Creative scorecard", "/campaigns/creative-scorecard", ACC),
         sub("Allowed budget", "/allowed-budget", AC),
         sub("Meta ad accounts", "/hub/ad-accounts", ["admin", "campaign_manager", "accounts"]),
         sub("Spend segregation", "/spend-segregation", ["admin", "accounts"]),

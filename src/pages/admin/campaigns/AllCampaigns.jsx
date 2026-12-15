@@ -1,4 +1,5 @@
 import PilotBadge from "../../../components/common/PilotBadge";
+import WearingOutChip from "../../../components/growth/WearingOutChip";
 import { For, Show, createEffect, createMemo, createResource, createSignal, on, onCleanup } from "solid-js";
 import { A } from "@solidjs/router";
 import { Badge, Empty, ErrorNote, Loading, fmtInt, fmtRs, inputCls } from "../../../components/crm/ui";
@@ -265,6 +266,7 @@ export default function AllCampaigns(props) {
                         <td class={cell} style={nameStyle()}>
                           <A class="font-semibold text-[#141826] dark:text-gray-100 hover:text-[#990010] break-words"
                              href={`/campaign/${c.id}`}>{c.name}</A>
+                          <WearingOutChip campaignId={c.id} />
                           {/* The campaign's chat with Claude (B13), on its page. Only while the server has it on. */}
                           <Show when={canChatOnCampaign()}>
                             {" "}<A class="ml-1 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold text-purple-700 dark:text-purple-300 ring-1 ring-purple-200 dark:ring-purple-700 hover:bg-purple-50 dark:hover:bg-purple-900/20 whitespace-nowrap"

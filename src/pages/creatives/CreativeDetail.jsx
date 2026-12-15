@@ -23,6 +23,8 @@ import {
 import { errorMessage } from "../../utils/apiErrors";
 import CreativeModal from "../../components/creatives/CreativeModal";
 import DeleteCreativeDialog from "../../components/creatives/DeleteCreativeDialog";
+import CreativeTagsPanel from "../../components/growth/CreativeTagsPanel";
+import WearingOutChip from "../../components/growth/WearingOutChip";
 import {
   PageShell,
   ErrorBox,
@@ -99,8 +101,10 @@ export default function CreativeDetail() {
         }
       />
 
+      {/* The creative's details, with its scorecard tags beside them (Growth 2). */}
+      <div class="mb-6 flex flex-col lg:flex-row lg:items-start gap-4">
       <Show when={c()}>
-        <div class="mb-6 grid grid-cols-2 md:grid-cols-4 gap-4 rounded-xl border border-[#e3e5ee] dark:border-gray-700 bg-white dark:bg-gray-800 p-5 text-sm">
+        <div class="flex-1 min-w-0 grid grid-cols-2 md:grid-cols-4 gap-4 rounded-xl border border-[#e3e5ee] dark:border-gray-700 bg-white dark:bg-gray-800 p-5 text-sm">
           <Meta label="Type">{kindLabel(c().kind)}</Meta>
           <Meta label="Client">{c().client_nomen ?? "—"}</Meta>
           <Meta label="Project">{c().project ?? "—"}</Meta>
@@ -122,6 +126,10 @@ export default function CreativeDetail() {
           </Show>
         </div>
       </Show>
+      <Show when={c()?.code}>
+        <CreativeTagsPanel code={c().code} class="lg:w-[380px] lg:shrink-0" />
+      </Show>
+      </div>
 
       <div class="mb-5">
         <DatePresets value={range()} onChange={setRange} />
@@ -224,7 +232,10 @@ export default function CreativeDetail() {
         <For each={p()?.by_ad ?? []}>
           {(r) => (
             <tr class={ROW}>
-              <td class="font-medium max-w-[22rem]">{r.ad_name ?? "—"}</td>
+              <td class="font-medium max-w-[22rem]">
+                {r.ad_name ?? "—"}
+                <WearingOutChip metaAdId={r.meta_ad_id} />
+              </td>
               <td class="whitespace-nowrap">{r.ad_account ?? "—"}</td>
               <td class="max-w-[18rem]">{r.campaign ?? "—"}</td>
               <td class={NUM}>{fmtInt(r.leads)}</td>
