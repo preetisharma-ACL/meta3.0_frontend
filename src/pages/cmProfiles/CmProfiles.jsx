@@ -82,10 +82,12 @@ const statusFallback = (status) => {
   return null;
 };
 
+// titleText, not title: the title is the server's message, and SweetAlert2
+// parses `title` as HTML.
 const toast = (title) =>
   Swal.fire({
     icon: "success",
-    title,
+    titleText: title,
     toast: true,
     position: "top-end",
     timer: 5000,

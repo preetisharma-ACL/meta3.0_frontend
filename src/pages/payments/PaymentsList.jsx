@@ -9,6 +9,7 @@ import {
   For,
 } from "solid-js";
 import Swal from "sweetalert2";
+import { escapeHtml } from "../../utils/escapeHtml";
 import { A } from "@solidjs/router";
 
 import {
@@ -76,10 +77,11 @@ const monthRange = (m) => {
   return { from: `${y}-${p(mo)}-01`, to: `${y}-${p(mo)}-${p(last)}` };
 };
 
+// titleText, not title: SweetAlert2 parses `title` as HTML.
 const toast = (icon, title, text) =>
   Swal.fire({
     icon,
-    title,
+    titleText: title,
     text,
     toast: true,
     position: "top-end",
@@ -344,8 +346,8 @@ export default function PaymentsList(props) {
     const { isConfirmed } = await Swal.fire({
       title: "Delete this payment?",
       html: `<div style="text-align:left;font-size:13px;line-height:1.6">
-        <b>${fmtMoney(row.finalAmount, 0)}</b> for
-        <b>${(row.clientName ?? `Client #${row.clientNomen}`).replace(/[<>&]/g, "")}</b>
+        <b>${escapeHtml(fmtMoney(row.finalAmount, 0))}</b> for
+        <b>${escapeHtml(row.clientName ?? `Client #${row.clientNomen}`)}</b>
         will be removed.<br/>
         <span style="color:#990010;font-size:12px">The client's received total drops by this amount. This can't be undone.</span>
       </div>`,

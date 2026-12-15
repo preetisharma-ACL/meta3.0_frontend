@@ -762,11 +762,17 @@ function PaidByText(props) {
   );
 }
 
-// Holding text for the tab opened before the claim answers.
+// Holding text for the tab opened before the claim answers. Built as a text
+// node, never as HTML, so whatever the message says it cannot become markup.
 const holdTab = (w, text) => {
   try {
-    w.document.title = "Ads Manager";
-    w.document.body.innerHTML = `<p style="font:15px system-ui,sans-serif;color:#333;margin:40px">${text}</p>`;
+    const doc = w.document;
+    doc.title = "Ads Manager";
+    const p = doc.createElement("p");
+    p.style.cssText = "font:15px system-ui,sans-serif;color:#333;margin:40px";
+    p.textContent = text;
+    doc.body.textContent = "";
+    doc.body.appendChild(p);
   } catch {}
 };
 

@@ -64,10 +64,11 @@ const REFRESH_POLL_TIMEOUT_MS = 90000;
 
 // Small corner toast — reuses the project's sweetalert2 pattern (see
 // CampaignStatusControl) so refresh feedback matches the rest of the app.
+// titleText, not title: SweetAlert2 parses `title` as HTML.
 const refreshToast = (icon, title, text) =>
   Swal.fire({
     icon,
-    title,
+    titleText: title,
     text,
     toast: true,
     position: "top-end",

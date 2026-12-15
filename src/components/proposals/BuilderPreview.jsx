@@ -26,6 +26,9 @@ import { CARD, Spinner, InlineError } from "./ProposalUI";
 // sandbox="allow-same-origin" without allow-scripts: the page can't run code,
 // but its height can still be read once it has laid out.
 //
+// The new-tab copy is a blob: URL: it has this site's origin and no sandbox, so
+// it gets a policy at the top of its <head> that lets no script run in it.
+//
 // Props: id, tick, title, canDownload, dlBusy, dlTitle, dlError, onDownload(),
 //        onDismissDlError()
 
@@ -37,6 +40,15 @@ const MOBILE = 640;
 
 const PAGE_GAP =
   "<style>html,body{background:#d9dde3!important}.page{margin:0 auto 18px;box-shadow:0 2px 14px rgba(0,0,0,.18)}</style>";
+
+const NO_SCRIPT = `<meta http-equiv="Content-Security-Policy" content="script-src 'none'; object-src 'none'">`;
+
+const withNoScript = (h) => {
+  const m = /<head(\s[^>]*)?>/i.exec(h ?? "");
+  if (!m) return NO_SCRIPT + (h ?? "");
+  const at = m.index + m[0].length;
+  return h.slice(0, at) + NO_SCRIPT + h.slice(at);
+};
 
 const withPageGap = (h) => {
   if (!h) return "";
@@ -224,7 +236,7 @@ function FullScreen(props) {
   const scale = () => pageW() / PAGE_W;
 
   const openInTab = () => {
-    const url = URL.createObjectURL(new Blob([props.html], { type: "text/html" }));
+    const url = URL.createObjectURL(new Blob([withNoScript(props.html)], { type: "text/html" }));
     window.open(url, "_blank", "noopener");
     // The new tab has read it by then; free the memory.
     setTimeout(() => URL.revokeObjectURL(url), 60_000);

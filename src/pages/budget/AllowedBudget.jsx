@@ -1,6 +1,7 @@
 import PilotBadge from "../../components/common/PilotBadge";
 import { createSignal, createResource, createMemo, For, Show, onMount } from "solid-js";
 import Swal from "sweetalert2";
+import { escapeHtml } from "../../utils/escapeHtml";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import {
@@ -121,8 +122,10 @@ const headroomTone = (headroom, ceiling) => {
   return "text-[#15966A] dark:text-green-400";
 };
 
+// titleText, not title: the title is often the server's error message, and
+// SweetAlert2 parses `title` as HTML.
 const toast = (icon, title) =>
-  Swal.fire({ icon, title, toast: true, position: "top-end", timer: 3500, showConfirmButton: false });
+  Swal.fire({ icon, titleText: title, toast: true, position: "top-end", timer: 3500, showConfirmButton: false });
 
 // ════════════════════════════════════════════════════════════════════════════
 // DISPLAY-ONLY HELPERS for the new visual layer (no logic / no fetch / no write)
@@ -922,12 +925,15 @@ export default function AllowedBudget() {
   };
 
   const review = async (req, decision) => {
+    // Everything below is escaped: the reason is what the campaign manager typed,
+    // and the name and kind come from the server. Unescaped, a reason could run
+    // script in the approving admin's browser (security review SEC-16).
     const { value: note, isConfirmed } = await Swal.fire({
       title: `${decision === "approve" ? "Approve" : "Reject"} request`,
       html: `<div style="text-align:left;font-size:13px;line-height:1.6">
-        <b>${req.name}</b> · ${req.budget_kind} budget<br/>
-        ${money2(req.current_value) ?? "Not set"} → <b>${money2(req.requested_value)}</b>
-        ${req.reason ? `<br/><span style="color:#888">Reason: ${req.reason}</span>` : ""}
+        <b>${escapeHtml(req.name)}</b> · ${escapeHtml(req.budget_kind)} budget<br/>
+        ${escapeHtml(money2(req.current_value) ?? "Not set")} → <b>${escapeHtml(money2(req.requested_value))}</b>
+        ${req.reason ? `<br/><span style="color:#888">Reason: ${escapeHtml(req.reason)}</span>` : ""}
       </div>`,
       input: "textarea",
       inputPlaceholder: "Review note (optional)",
