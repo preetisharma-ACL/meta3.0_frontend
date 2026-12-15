@@ -36,6 +36,21 @@ export const addTeamMember = (body) => post("/crm/team/", body);
 export const setTeamMemberActive = (id, is_active) => patch(`/crm/team/${id}/`, { is_active });
 export const leadPerformance = (params) => api(`/crm/performance/${qs(params)}`);
 export const speedToCall = (params) => api(`/crm/speed-to-call/${qs(params)}`);
+
+// ─── Growth 3: speed to lead and site visits (backend apps/growth, under /api/crm/) ──
+// Speed to lead: staff see the clients they look after, a client admin their own team;
+// a salesperson gets 403. Working hours: admin, the client's CM and the client admin.
+export const speedReport = (params) => api(`/crm/speed/${qs(params)}`);
+export const speedHours = (client) => api(`/crm/speed/settings/${qs({ client })}`);
+export const saveSpeedHours = (client, body) =>
+  api(`/crm/speed/settings/${qs({ client })}`, { method: "PUT", body: JSON.stringify(body ?? {}) });
+// Site visits: staff read; the client admin and the salesperson whose visit it is change them.
+export const listSiteVisits = (params) => api(`/crm/site-visits/${qs(params)}`);
+export const getSiteVisit = (id) => api(`/crm/site-visits/${id}/`);
+export const updateSiteVisit = (id, body) => patch(`/crm/site-visits/${id}/`, body);
+export const siteVisitOutcome = (id, body) => post(`/crm/site-visits/${id}/outcome/`, body);
+export const leadSiteVisits = (leadId) => api(`/crm/leads/${leadId}/site-visits/`);
+export const scheduleSiteVisit = (leadId, body) => post(`/crm/leads/${leadId}/site-visits/`, body);
 export const crmQueues = () => api("/crm/queues/");
 export const clientSummary = () => api("/crm/client/summary/");
 export const intakeSources = () => api("/crm/intake-sources/");

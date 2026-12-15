@@ -63,3 +63,14 @@ export const saveCreativeTags = (code, body) => put(tagsUrl(code), body);
 export const dismissTagSuggestion = (code, reason) => put(tagsUrl(code), { action: "dismiss", reason: reason ?? "" });
 // Claude suggests tags (only while the server has AI tags on). A person confirms by saving.
 export const suggestCreativeTags = (code) => post(`${tagsUrl(code)}suggest/`, {});
+
+// ─── Growth 3: every message the system sent or would have sent (admin only) ──
+// Automation > Messages. The last 500, newest first; `to` comes masked from the server.
+export const listMessages = (params = {}) => {
+  const p = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== "") p.set(k, v);
+  });
+  const s = p.toString();
+  return api(`/growth/messages/${s ? `?${s}` : ""}`);
+};

@@ -17,7 +17,8 @@
     "verify:campaigns-list": "node scripts/verify-campaigns-list.mjs",
     "verify:pilot": "node scripts/verify-pilot.mjs",
     "verify:scorecard": "node scripts/verify-scorecard.mjs",
-    "verify": "npm run verify:ledger && npm run verify:org-client && npm run verify:command && npm run verify:totals && npm run verify:online-pay && npm run verify:cm-hierarchy && npm run verify:cpl-setup && npm run verify:campaigns-list && npm run verify:pilot && npm run verify:scorecard"
+    "verify:speed-visits": "node scripts/verify-speed-visits.mjs",
+    "verify": "npm run verify:ledger && npm run verify:org-client && npm run verify:command && npm run verify:totals && npm run verify:online-pay && npm run verify:cm-hierarchy && npm run verify:cpl-setup && npm run verify:campaigns-list && npm run verify:pilot && npm run verify:scorecard && npm run verify:speed-visits"
   },
   "dependencies": {
     "@dicebear/collection": "^9.4.2",

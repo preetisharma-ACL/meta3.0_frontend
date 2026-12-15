@@ -335,7 +335,6 @@ export default function Sidebar() {
         sub("Campaign analysis", "/campaign-analysis", ACC, { when: canSeeCampaignAnalysis }),
         sub("Daily reports", "/daily-reports", ["admin", "client"]),
         sub("Lead quality", "/leads/quality", [...ACC, "client"]),
-        sub("Speed to call", "/leads/speed-to-call", [...ACC, "client"]),
         sub("Manager performance", "/manager-performance", ["admin"]),
         sub("Performing projects", "/performing-projects", ["admin"]),
         sub("Creatives", "/hub/creatives", [...ACC, "creative"]),
@@ -345,6 +344,10 @@ export default function Sidebar() {
         sub("All leads", "/leads/all", [...ACC, ...CLIENT_SIDE]),
         sub("Follow-ups", "/leads/follow-ups", CLIENT_SIDE),
         sub("My calls", "/leads/my-calls", CLIENT_SIDE),
+        // Growth 3. Speed to lead: staff and the client admin. Site visits: a client's
+        // salesperson too (their own visits only).
+        sub("Speed to lead", "/leads/speed-to-lead", [...ACC, "client"]),
+        sub("Site visits", "/leads/site-visits", [...ACC, ...CLIENT_SIDE]),
         sub("Replacements & disqualified", "/leads/fixes", AC),
         sub("Lead feeding", "/feeded-leads", AC),
         sub("LeadsGate", "/leads/intake", ["admin"]),
@@ -373,6 +376,8 @@ export default function Sidebar() {
         sub("Budget Guard", "/budget-guard", ["admin"], { badge: n(budgetGuardPending()) }),
         sub("Guidance for Claude", "/automation/guidance", AC, { when: canSeeGuidance }),
         sub("AI costs", "/automation/ai-costs", AC, { when: canSeeAiCosts }),
+        // Growth 3. Every alert and reminder sent, or held back while sending is off.
+        sub("Messages", "/automation/messages", ["admin"]),
       ]),
       section("Clients", D.clients, [
         sub("Clients", "/hub/clients", ACC),

@@ -3,6 +3,7 @@ import {
   addFollowUp,
   doneFollowUp,
   getLead,
+  leadSiteVisits,
   logCall,
   saveLeadNotes,
   setLeadStatus,
@@ -10,6 +11,7 @@ import {
 } from "../../services/crm";
 import { AI_TONE, brokerVerdict } from "../../services/leadGate";
 import { Badge, Button, Card, Drawer, ErrorNote, Field, Loading, ago, fmtWhen, inputCls } from "../../components/crm/ui";
+import { ScheduleVisitDialog, VisitActionDialog, VisitLine } from "../../components/crm/SiteVisitDialogs";
 
 // One lead: contact (masked for AAJneeti logins), source, form answers, quality,
 // calls, follow-ups and the client's feedback trail. The client's own admin and
@@ -24,6 +26,17 @@ export default function LeadDrawer(props) {
   const [fuNote, setFuNote] = createSignal("");
   const [unmasked, setUnmasked] = createSignal(null);
   const [reason, setReason] = createSignal("");
+  // Growth 3: "Schedule site visit" (from the button, or from choosing Site Visit Scheduled in the
+  // status list) and the buttons on each visit. The visit dialogs sit above the drawer.
+  const [scheduling, setScheduling] = createSignal(null);   // null | "status" | "button"
+  const [visitAct, setVisitAct] = createSignal(null);       // { visit, action }
+  const [visitInfo] = createResource(() => (visitAct() ? props.leadId : null), (id) => leadSiteVisits(id).then((r) => r.data));
+  const visitSaved = () => {
+    setScheduling(null);
+    setVisitAct(null);
+    refetch();
+    props.onChanged?.();
+  };
 
   const run = async (fn) => {
     setErr(null);
@@ -213,7 +226,16 @@ export default function LeadDrawer(props) {
                     <h3 class="text-[13px] font-bold uppercase tracking-wide text-[#8f96ad]">Update</h3>
                     <Field label="Status">
                       <select class={inputCls} value={l().status} disabled={busy()}
-                        onChange={(e) => run(() => setLeadStatus(l().id, e.currentTarget.value, ""))}>
+                        onChange={(e) => {
+                          const next = e.currentTarget.value;
+                          if (next === "site_visit_scheduled") {
+                            // The dialog asks for the date; the status changes when it is saved.
+                            e.currentTarget.value = l().status;
+                            setScheduling("status");
+                            return;
+                          }
+                          run(() => setLeadStatus(l().id, next, ""));
+                        }}>
                         <For each={statuses()}>{(s) => <option value={s.value}>{s.label}</option>}</For>
                       </select>
                     </Field>
@@ -255,6 +277,25 @@ export default function LeadDrawer(props) {
                       <textarea class={inputCls} rows="3" value={l().notes ?? ""}
                         onBlur={(e) => e.currentTarget.value !== (l().notes ?? "") && run(() => saveLeadNotes(l().id, e.currentTarget.value))} />
                     </Field>
+                  </div>
+                </Show>
+
+                {/* Site visits (Growth 3): the client's team works them; everyone else reads. */}
+                <Show when={l().site_visits?.length || l().can_work}>
+                  <div>
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                      <h3 class="text-[13px] font-bold uppercase tracking-wide text-[#8f96ad]">Site visits</h3>
+                      <Show when={l().can_work}>
+                        <Button class="!min-h-[32px] !px-2.5 !text-xs" onClick={() => setScheduling("button")}>
+                          Schedule site visit
+                        </Button>
+                      </Show>
+                    </div>
+                    <Show when={l().site_visits?.length} fallback={<p class="text-sm text-[#8f96ad]">No site visit booked.</p>}>
+                      <For each={l().site_visits}>
+                        {(v) => <VisitLine visit={v} onAction={(visit, action) => setVisitAct({ visit, action })} />}
+                      </For>
+                    </Show>
                   </div>
                 </Show>
 
@@ -312,6 +353,16 @@ export default function LeadDrawer(props) {
           </Show>
         </Show>
       </div>
+      <ScheduleVisitDialog open={!!scheduling()} leadId={props.leadId} onClose={() => setScheduling(null)}
+        onSaved={visitSaved}
+        onNoDate={scheduling() === "status"
+          ? () => {
+            setScheduling(null);
+            run(() => setLeadStatus(props.leadId, "site_visit_scheduled", ""));
+          }
+          : undefined} />
+      <VisitActionDialog visit={visitAct()?.visit} action={visitAct()?.action} team={visitInfo()?.team}
+        onClose={() => setVisitAct(null)} onSaved={visitSaved} />
     </Drawer>
   );
 }

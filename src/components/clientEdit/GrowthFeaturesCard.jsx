@@ -13,6 +13,10 @@ import { growthFeatures, saveGrowthFeatures } from "../../services/growth";
 const HINTS = {
   capi: "Tells Meta which of this client's leads became site visits, meetings and bookings, so Meta can look for more like them. Nothing is sent until the server switches are on as well.",
   buyer_lookalike: "Keeps a Meta audience of this client's own buyers, inside this client's own ad account only, and a lookalike made from it.",
+  // Growth 3. Each also needs its server switch, and nothing leaves while messages are switched off.
+  speed_alerts: "Tells the salesperson (push and email) when a hot lead has waited 15 working minutes without a call, and the client admin at 30. Never the lead's name in a push.",
+  site_visit_reminders: "Reminds the salesperson the day before at 6 pm and 2 hours before each site visit, and asks afterwards whether the visit happened. The buyer's reminder goes by WhatsApp once a provider is chosen.",
+  site_visit_lead_email: "Also emails the buyer their site visit reminder (date, time, place). Only with site visit reminders ticked as well.",
 };
 const LATER = "Comes with a later update. Ticking it now changes nothing yet.";
 

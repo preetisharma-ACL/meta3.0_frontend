@@ -113,7 +113,9 @@ import FollowUpsPage from "./pages/crm/FollowUpsPage";
 import MyCallsPage from "./pages/crm/MyCallsPage";
 import SalesTeamPage from "./pages/crm/SalesTeamPage";
 import LeadQualityPage from "./pages/crm/LeadQualityPage";
-import SpeedToCallPage from "./pages/crm/SpeedToCallPage";
+import SpeedToLeadPage from "./pages/crm/SpeedToLeadPage";
+import SiteVisitsPage from "./pages/crm/SiteVisitsPage";
+import MessagesPage from "./pages/automation/MessagesPage";
 import LeadsGatePage from "./pages/crm/LeadsGatePage";
 import LeadDownloadsPage from "./pages/crm/LeadDownloadsPage";
 import ClientCrmSetupPage from "./pages/crm/ClientCrmSetupPage";
@@ -316,11 +318,31 @@ function App() {
                 </AdminRoute>
               )}
             />
+            {/* Growth 3. Speed to lead: staff and the client admin (never a client's salesperson).
+                The old Speed to call address opens the same page, so saved links keep working. */}
+            <Route
+              path="/leads/speed-to-lead"
+              component={() => (
+                <AdminRoute roles={["admin", "coordination", "campaign_manager", "client"]}>
+                  <SpeedToLeadPage />
+                </AdminRoute>
+              )}
+            />
             <Route
               path="/leads/speed-to-call"
               component={() => (
                 <AdminRoute roles={["admin", "coordination", "campaign_manager", "client"]}>
-                  <SpeedToCallPage />
+                  <SpeedToLeadPage />
+                </AdminRoute>
+              )}
+            />
+            {/* Growth 3. Site visits: staff read; the client admin and the client's salespeople
+                (their own visits only, the server decides) work them. */}
+            <Route
+              path="/leads/site-visits"
+              component={() => (
+                <AdminRoute roles={["admin", "coordination", "campaign_manager", "client", "client_staff"]}>
+                  <SiteVisitsPage />
                 </AdminRoute>
               )}
             />
@@ -415,6 +437,15 @@ function App() {
               component={() => (
                 <AdminRoute roles={["admin", "campaign_manager"]}>
                   <ChatPage />
+                </AdminRoute>
+              )}
+            />
+            {/* Growth 3. Every message the system sent or would have sent. Admin only. */}
+            <Route
+              path="/automation/messages"
+              component={() => (
+                <AdminRoute roles={["admin"]}>
+                  <MessagesPage />
                 </AdminRoute>
               )}
             />

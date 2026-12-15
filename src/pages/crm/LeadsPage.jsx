@@ -56,7 +56,8 @@ export default function LeadsPage() {
   const [status, setStatus] = createSignal("");
   const [intent, setIntent] = createSignal("");
   const [page, setPage] = createSignal(1);
-  const [open, setOpen] = createSignal(null);
+  // ?lead=<id> (the link in a hot-lead alert or on a site visit) opens that lead.
+  const [open, setOpen] = createSignal(/^\d+$/.test(sp.lead ?? "") ? Number(sp.lead) : null);
   const [picked, setPicked] = createSignal(new Set());
   const [assignTo, setAssignTo] = createSignal("");
   const toast = useToast();
