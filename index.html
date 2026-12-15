@@ -20,11 +20,13 @@
        and parsed — a second round trip in front of the first paint. Requesting
        it here instead removes that chain.
 
-       `media="print"` keeps it from blocking render; the onload flips it to
-       `all` once it lands. Deliberately a separate tag from the Inter link
-       above rather than one combined request: Inter is the whole app's body
-       face and its loading behaviour stays exactly as it was. -->
-  <link rel="stylesheet" media="print" onload="this.media='all'"
+       `media="print"` keeps it from blocking render; src/index.jsx flips it
+       to `all` once it lands. (That used to be an inline onload="" here, which
+       the site's Content-Security-Policy in public/_headers would block.)
+       Deliberately a separate tag from the Inter link above rather than one
+       combined request: Inter is the whole app's body face and its loading
+       behaviour stays exactly as it was. -->
+  <link id="manrope-css" rel="stylesheet" media="print"
     href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap">
   <noscript>
     <link rel="stylesheet"

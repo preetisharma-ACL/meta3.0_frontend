@@ -1,0 +1,33 @@
+# Security headers for every page and file Cloudflare Pages serves for this site
+# (security review SEC-22, Dec 2026). `npm run verify` (scripts/verify-csp.mjs)
+# checks the built site in dist/ against this policy; read the notes at the top
+# of that script before adding or removing a source.
+#
+# Content-Security-Policy, the sources that are not obvious:
+#   style-src 'unsafe-inline'  Solid writes style="" attributes; SweetAlert2 and
+#                              ApexCharts add <style> elements at run time.
+#   fonts.googleapis.com and   Google Fonts: the Inter and Manrope stylesheets in
+#   fonts.gstatic.com          index.html, the @import in src/styles/worklog.css,
+#                              and the font files those stylesheets point to.
+#   api.meta.aajneeti.social   The API (src/api/api.js). Also in font-src: the
+#                              proposal preview loads its fonts from
+#                              /api/proposals/assets/.
+#   img-src https: data: blob: Thumbnails from Meta, the bank QR and other images
+#                              by address; data: images from the chart and PDF
+#                              libraries; blob: previews of images picked for upload,
+#                              and image files (bank-transfer proofs, chat uploads)
+#                              opened in a new tab as blob: URLs.
+#   media-src blob:            A chat video opened in a new tab is a blob: URL,
+#                              and that tab runs under this same policy.
+#   object-src blob:           A PDF bank-transfer proof opens in a new tab as a
+#                              blob: URL; the browser shows it through an <embed>,
+#                              which object-src governs. Nothing else is allowed.
+# Permissions-Policy turns off features the site never uses. Fullscreen (the
+# Ideal CPL setup chart) and clipboard writes (copy buttons) stay allowed.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com https://api.meta.aajneeti.social; img-src 'self' data: https: blob:; media-src 'self' blob:; connect-src 'self' https://api.meta.aajneeti.social; object-src blob:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: accelerometer=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), magnetometer=(), microphone=(), midi=(), payment=(), serial=(), usb=(), xr-spatial-tracking=()

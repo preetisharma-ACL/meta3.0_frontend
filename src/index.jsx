@@ -13,6 +13,19 @@ if (import.meta.env.DEV && !(root instanceof HTMLElement)) {
     );
 }
 
+// The Manrope stylesheet in index.html is requested as media="print" so it never
+// holds up the first paint; it is switched on here once it has loaded. This was
+// an inline onload="" on the <link>, which the Content-Security-Policy in
+// public/_headers does not allow.
+const manrope = document.getElementById('manrope-css');
+if (manrope) {
+    const show = () => {
+        manrope.media = 'all';
+    };
+    if (manrope.sheet) show();
+    else manrope.addEventListener('load', show, { once: true });
+}
+
 const queryClient = new QueryClient();
 
 render(
