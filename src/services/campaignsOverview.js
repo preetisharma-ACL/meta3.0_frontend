@@ -23,6 +23,9 @@ const qs = (params = {}) => {
 // same endpoint, range, page and filters) asks the server to rebuild its ten-minute numbers
 // (?refresh=1) instead of showing the page as it was before the action. Each asks once per
 // action; after ten minutes the server's copy has expired on its own and nothing needs asking.
+// `stale` goes with it: a token that stands for that action, the same on every request it
+// causes. The server uses it to rebuild a list's Premium order once for the action, not once
+// for every page of the list that is opened afterwards.
 const TEN_MINUTES = 10 * 60 * 1000;
 let staleAt = 0;
 const askedAt = new Map();
@@ -33,7 +36,7 @@ const fresh = (path, params = {}) => {
   if ((askedAt.get(key) ?? 0) >= staleAt) return params;
   if (askedAt.size > 500) askedAt.clear();
   askedAt.set(key, Date.now());
-  return { ...params, refresh: 1 };
+  return { ...params, refresh: 1, stale: staleAt.toString(36) };
 };
 
 const get = (path, params) => api(`/campaigns/overview/${path}${qs(fresh(path, params))}`);
@@ -55,9 +58,15 @@ export const overviewBalances = (clientNomenIds) =>
 export const overviewBalancesMissing = () => api(`/campaigns/overview/balances/?missing=1`);
 
 // The All campaigns tab: one server-side page of the flat list, for the dashboard's range.
-// `q` searches campaign name and Meta id, project and client; `sort` is spend | leads | cpl |
-// name | status | start | stop, with a leading "-" to turn it round.
+// `q` searches campaign name and Meta id, project and client. `started` (today … lastMonth),
+// `ad_account` and `client_nomen_id` are its three filters. `sort` is spend | leads | cpl |
+// premium_spend | premium_cpl | name | client | project | account | status | start | stop | id,
+// with a leading "-" to turn it round. pages/admin/campaigns/allCampaignsLogic.js builds these.
 export const fetchCampaignPage = (params) => api(`/campaigns/${qs(fresh("list", params))}`);
+
+// What the tab's Client and Ad account drop-downs offer: the ones with a campaign in the range,
+// among the campaigns this login can see (a campaign manager gets their own clients only).
+export const overviewFilterOptions = (params) => get("filters/", params);
 
 // Only the switch itself. Any other 404 (a client outside your list, a project that is gone)
 // is a real "not found" and must not send the whole page back to the old list.

@@ -11,12 +11,13 @@ import {
   overviewHighlights, overviewManagers, overviewProjects, overviewSummary, rangeOf, rangeQuery,
 } from "../../../services/campaignsOverview";
 import {
-  BalanceCell, CplBar, CplPill, QualityBadge, RangeChips, shortRs,
+  BalanceCell, ColourLegend, CplBar, CplPill, QualityBadge, RangeChips, shortRs,
 } from "../../../components/campaigns/bits";
 import { scopeKey } from "../../../stores/cmScope";
 import Campaigns from "./Campaigns";
 import AllCampaigns from "./AllCampaigns";
 import BulkCampaignOperations from "../cm/BulkCampaignOperations";
+import { boxOn, boxPatch, plural } from "./overviewLogic";
 
 // Campaigns ▸ the dashboard. Alok, 14 Dec 2026: "Instead of all 18,679 campaigns in a list, show
 // them client-wise and project-wise, with how many campaigns are running for each. Load only the
@@ -60,9 +61,17 @@ const SORTS = [
 ];
 
 function Box(props) {
+  const press = (e) => {
+    if (!props.onClick || (e.type === "keydown" && e.key !== "Enter" && e.key !== " ")) return;
+    e.preventDefault();
+    props.onClick();
+  };
   return (
-    <Card class={`px-4 py-3.5 ${props.alert ? "ring-1 ring-[#990010]" : ""} ${props.active ? "bg-[#fbe9ea] dark:bg-red-900/20" : ""} ${props.onClick ? "cursor-pointer hover:shadow-md transition-shadow" : ""}`}>
-      <div onClick={() => props.onClick?.()}>
+    <Card class={`px-4 py-3.5 ${props.alert ? "ring-1 ring-[#990010]" : ""} ${props.active ? "!bg-[#fbe9ea] dark:!bg-red-900/20" : ""} ${props.onClick ? "hover:shadow-md transition-shadow" : ""}`}>
+      <div class={props.onClick ? "cursor-pointer" : ""} title={props.onClick ? props.hint : undefined}
+           role={props.onClick ? "button" : undefined} tabindex={props.onClick ? 0 : undefined}
+           aria-pressed={props.onClick && props.active != null ? Boolean(props.active) : undefined}
+           onClick={press} onKeyDown={press}>
         <p class="text-[12.5px] font-medium text-[#5d6478] dark:text-gray-400">{props.label}</p>
         <p class="mt-1 text-[23px] font-bold tabular-nums text-[#141826] dark:text-gray-50 leading-tight">
           {props.value}
@@ -76,29 +85,45 @@ function Box(props) {
   );
 }
 
+// The eight totals for the range and the viewer. "Click any box to filter the list below":
+// what each click does is decided in overviewLogic.boxPatch, for the view it is clicked in.
 function SummaryStrip(props) {
   const s = () => props.summary;
   const pct = () => s()?.pct_vs_ideal;
   const versus = () => (pct() == null ? "" : pct() > 0 ? ` · ${pct()}% over` : ` · ${Math.abs(pct())}% under`);
+  const click = (box) => {
+    const patch = boxPatch(box, props.view, props.sp);
+    return patch ? () => props.onBox(patch) : undefined;
+  };
+  const on = (box) => boxOn(box, props.view, props.sp);
   return (
     <div class="grid gap-3 grid-cols-2 md:grid-cols-4 xl:grid-cols-8 mb-5">
       <Box label="Running campaigns" value={fmtInt(s()?.running)}
-           sub={`${fmtInt(s()?.paused_in_period)} paused in period`} />
-      <Box label="Active clients" value={fmtInt(s()?.active_clients)} />
-      <Box label="Active projects" value={fmtInt(s()?.active_projects)} />
-      <Box label="Spend" value={shortRs(s()?.spend)} sub={`${shortRs(s()?.spend_per_day)}/day`} />
+           sub={`${fmtInt(s()?.paused_in_period)} paused in period`}
+           active={on("running")} onClick={click("running")}
+           hint={on("running") ? "Show paused campaigns again" : "Show running campaigns only"} />
+      <Box label="Active clients" value={fmtInt(s()?.active_clients)}
+           onClick={click("clients")} hint="Open By client" />
+      <Box label="Active projects" value={fmtInt(s()?.active_projects)}
+           onClick={click("projects")} hint="Open By project" />
+      <Box label="Spend" value={shortRs(s()?.spend)} sub={`${shortRs(s()?.spend_per_day)}/day`}
+           onClick={click("spend")} hint="Sort by spend" />
       <Box label="Leads" value={fmtInt(s()?.leads)}
-           sub={s()?.qualified_pct == null ? "no client feedback yet" : `${fmtPct(s()?.qualified_pct)} qualified`} />
+           sub={s()?.qualified_pct == null ? "no client feedback yet" : `${fmtPct(s()?.qualified_pct)} qualified`}
+           onClick={click("leads")} hint="Sort by leads" />
       <Box label="Average CPL" value={fmtRs(s()?.avg_cpl)}
-           sub={s()?.ideal_cpl == null ? "no ideal CPL set" : `ideal ${fmtRs(s()?.ideal_cpl)}${versus()}`} />
+           sub={s()?.ideal_cpl == null ? "no ideal CPL set" : `ideal ${fmtRs(s()?.ideal_cpl)}${versus()}`}
+           onClick={click("cpl")} hint="Sort by CPL, best first" />
       <Box label="Need attention" value={fmtInt(s()?.attention)}
-           alert={(s()?.attention ?? 0) + (s()?.attention_clients ?? 0) > 0} active={props.attentionOn}
-           sub={`campaigns${s()?.low_balance_clients ? ` · ${fmtInt(s().low_balance_clients)} clients low on balance` : ""}`}
-           onClick={() => props.onFilterAttention()} />
-      <Box label="No ideal CPL" value={fmtInt(s()?.no_ideal_cpl)} sub="client-projects" active={props.noIdealOn}
-           onClick={() => props.onFilterNoIdeal()}>
+           alert={(s()?.attention ?? 0) + (s()?.attention_clients ?? 0) > 0}
+           sub={`campaigns${s()?.low_balance_clients ? ` · ${plural(s().low_balance_clients, "client")} low on balance` : ""}`}
+           active={on("attention")} onClick={click("attention")}
+           hint={on("attention") ? "Show everything again" : "Show only what needs attention"} />
+      <Box label="No ideal CPL" value={fmtInt(s()?.no_ideal_cpl)} sub="client-projects"
+           active={on("no_ideal")} onClick={click("no_ideal")}
+           hint={on("no_ideal") ? "Show everything again" : "Show only the rows with no ideal CPL"}>
         <Show when={(s()?.no_ideal_cpl ?? 0) > 0}>
-          <A class="text-[12.5px] font-semibold text-[#990010] hover:underline" href="/automation/ideal-cpl">
+          <A class="text-[12.5px] font-semibold text-[#990010] dark:text-red-300 hover:underline" href="/automation/ideal-cpl">
             Set ideal CPLs →
           </A>
         </Show>
@@ -117,7 +142,7 @@ function Initials(props) {
 
 function Panel(props) {
   return (
-    <Card class="p-4">
+    <Card class="p-4 min-w-0">
       <div class="flex items-baseline justify-between gap-2 mb-3">
         <h3 class="text-[14px] font-bold text-[#141826] dark:text-gray-100">
           {props.title}
@@ -130,6 +155,9 @@ function Panel(props) {
           </button>
         </Show>
       </div>
+      <Show when={props.hint}>
+        <p class="-mt-2 mb-2 text-[12px] text-[#8f96ad]">{props.hint}</p>
+      </Show>
       {props.children}
     </Card>
   );
@@ -141,15 +169,17 @@ function Highlights(props) {
     ? `/campaigns/project/${row.project_id}${rangeQuery(props.sp, { client: row.client_nomen_id })}`
     : `/campaigns/client/${row.client_nomen_id}${rangeQuery(props.sp)}`);
   const line = "py-2 border-b border-[#F0F3F8] dark:border-gray-800 last:border-0 cursor-pointer";
+  const where = (row) => [row.client_name, row.project_name].filter(Boolean).join(" · ");
   return (
-    <div class="space-y-3">
-      <Panel title="🏆 Top performers" total={h()?.top_performers_total ?? 0}
+    <div class="grid gap-3 items-start grid-cols-[repeat(auto-fit,minmax(280px,1fr))]">
+      <Panel title="🏆 Top performers" hint="CPL ≤ ideal, 5+ leads" total={h()?.top_performers_total ?? 0}
              shown={h()?.top_performers?.length ?? 0} onSeeAll={() => props.onSeeTop()}>
         <Show when={h()?.top_performers?.length} fallback={<Empty>No campaign is at or under its ideal CPL with 5 leads yet.</Empty>}>
           <For each={h().top_performers}>
             {(t) => (
               <div class={line} onClick={() => open(t)}>
                 <p class="text-[13.5px] font-semibold text-[#141826] dark:text-gray-100 truncate">{t.name}</p>
+                <p class="text-[12px] text-[#8f96ad] truncate">{where(t)}</p>
                 <p class="text-[12.5px] text-[#5d6478] dark:text-gray-400 tabular-nums">
                   {fmtInt(t.leads)} leads · {fmtRs(t.cpl)} (ideal {fmtRs(t.ideal_cpl)})
                   {" · "}{t.qualified_pct != null ? `${fmtPct(t.qualified_pct)} qualified` : "no feedback"}
@@ -171,7 +201,7 @@ function Highlights(props) {
               <div class={line} onClick={() => open(a)}>
                 <p class="text-[13.5px] font-semibold text-[#141826] dark:text-gray-100 truncate">{a.name}</p>
                 <Show when={a.kind === "campaign"}>
-                  <p class="text-[12px] text-[#8f96ad] truncate">{a.client_name}</p>
+                  <p class="text-[12px] text-[#8f96ad] truncate">{where(a)}</p>
                 </Show>
                 <p class="text-[12.5px] text-[#990010] dark:text-red-300">{a.reason}</p>
               </div>
@@ -199,6 +229,19 @@ function Highlights(props) {
 
 const HEAD = "text-[11.5px] font-bold uppercase tracking-wide text-[#8f96ad]";
 
+// Which columns a row shows is decided by the room there is, so the name is never squeezed out:
+// with the menu open the list is 344 px narrower than the window, and 684 px narrower once the
+// panels sit beside it (from 1720 px). Each step below leaves the name at least 150 px.
+const COL = {
+  name: "min-w-[130px] flex-1",
+  campaigns: "hidden sm:block w-32 shrink-0",
+  leads: "hidden min-[1100px]:block w-20 shrink-0",
+  spend: "hidden md:block w-28 shrink-0",
+  cpl: "w-36 shrink-0",
+  balance: "hidden xl:block w-36 shrink-0",
+  quality: "hidden min-[1360px]:block w-28 shrink-0",
+};
+
 function RowList(props) {
   const isProject = () => props.kind === "project";
   const href = (r) => (isProject()
@@ -207,14 +250,14 @@ function RowList(props) {
   return (
     <>
       <div class="flex items-center gap-3 px-2 pb-2 border-b border-[#e3e5ee] dark:border-gray-700">
-        <span class="w-9 shrink-0" />
-        <span class={`${HEAD} min-w-0 flex-1`}>{isProject() ? "Project" : "Client"}</span>
-        <span class={`${HEAD} hidden sm:block w-32 shrink-0`}>Campaigns</span>
-        <span class={`${HEAD} hidden md:block w-24 shrink-0`}>Leads</span>
-        <span class={`${HEAD} hidden md:block w-28 shrink-0`}>Spend</span>
-        <span class={`${HEAD} w-36 shrink-0`}>CPL vs ideal</span>
-        <Show when={!isProject()}><span class={`${HEAD} hidden lg:block w-36 shrink-0`}>Balance</span></Show>
-        <span class={`${HEAD} hidden lg:block w-28 shrink-0`}>Quality</span>
+        <span class="hidden sm:block w-9 shrink-0" />
+        <span class={`${HEAD} ${COL.name}`}>{isProject() ? "Project" : "Client"}</span>
+        <span class={`${HEAD} ${COL.campaigns}`}>Campaigns</span>
+        <span class={`${HEAD} ${COL.leads}`}>Leads</span>
+        <span class={`${HEAD} ${COL.spend}`}>Spend</span>
+        <span class={`${HEAD} ${COL.cpl}`}>CPL vs ideal</span>
+        <span class={`${HEAD} ${COL.balance}`}>Balance</span>
+        <span class={`${HEAD} ${COL.quality}`}>Quality</span>
         <span class="w-3 shrink-0" />
       </div>
       <div class="divide-y divide-[#F0F3F8] dark:divide-gray-800">
@@ -222,9 +265,9 @@ function RowList(props) {
           {(r) => (
             <div class="flex items-center gap-3 py-3 px-2 cursor-pointer hover:bg-[#F8FAFC] dark:hover:bg-gray-800/60 rounded-lg"
                  onClick={() => props.navigate(href(r))}>
-              <Initials>{r.initials}</Initials>
-              <div class="min-w-0 flex-1">
-                <p class="text-[15px] font-bold text-[#141826] dark:text-gray-100 truncate">{r.name}</p>
+              <span class="hidden sm:block shrink-0"><Initials>{r.initials}</Initials></span>
+              <div class={COL.name}>
+                <p class="text-[15px] font-bold text-[#141826] dark:text-gray-100 truncate" title={r.name}>{r.name}</p>
                 <p class="text-[12.5px] text-[#5d6478] dark:text-gray-400 truncate">
                   <Show when={isProject()} fallback={r.cms?.length ? `CM: ${r.cms.join(", ")}` : "No CM assigned"}>
                     {r.client_name}
@@ -235,24 +278,24 @@ function RowList(props) {
                 </Show>
               </div>
 
-              <div class="hidden sm:block w-32 shrink-0">
+              <div class={COL.campaigns}>
                 <p class="text-[15px] font-bold tabular-nums text-[#141826] dark:text-gray-100">{fmtInt(r.running)} running</p>
                 <p class="text-[12.5px] text-[#8f96ad] tabular-nums">
                   {fmtInt(r.paused)} paused<Show when={!isProject()}> · {fmtInt(r.projects)} projects</Show>
                 </p>
               </div>
 
-              <div class="hidden md:block w-24 shrink-0">
+              <div class={COL.leads}>
                 <p class="text-[15px] font-bold tabular-nums text-[#141826] dark:text-gray-100">{fmtInt(r.leads)}</p>
                 <p class="text-[12.5px] text-[#8f96ad] tabular-nums">{r.leads_per_day}/day</p>
               </div>
 
-              <div class="hidden md:block w-28 shrink-0">
+              <div class={COL.spend}>
                 <p class="text-[15px] font-bold tabular-nums text-[#141826] dark:text-gray-100">{shortRs(r.spend)}</p>
                 <p class="text-[12.5px] text-[#8f96ad] tabular-nums">{shortRs(r.daily_budget)}/day now</p>
               </div>
 
-              <div class="w-36 shrink-0">
+              <div class={COL.cpl}>
                 <CplPill colour={r.colour} cpl={r.cpl} x={r.x} noIdeal={!r.ideal_cpl} />
                 <Show when={r.ideal_cpl} fallback={
                   <A class="block mt-1 text-[12.5px] font-semibold text-[#990010] hover:underline"
@@ -261,17 +304,17 @@ function RowList(props) {
                   </A>
                 }>
                   <CplBar colour={r.colour} x={r.x} />
+                  <p class="mt-0.5 text-[12px] text-[#8f96ad] tabular-nums">ideal {fmtRs(r.ideal_cpl)}</p>
                 </Show>
               </div>
 
-              <Show when={!isProject()}>
-                <div class="hidden lg:block w-36 shrink-0">
-                  <BalanceCell b={props.balances()[String(r.client_nomen_id)] ?? r}
-                               loading={props.balancesLoading()} />
-                </div>
-              </Show>
+              {/* The client's balance. A project row shows its client's, as the client row does. */}
+              <div class={COL.balance}>
+                <BalanceCell b={props.balances()[String(r.client_nomen_id)] ?? r}
+                             loading={props.balancesLoading()} />
+              </div>
 
-              <div class="hidden lg:block w-28 shrink-0"><QualityBadge quality={r.quality} /></div>
+              <div class={COL.quality}><QualityBadge quality={r.quality} /></div>
               <span class="w-3 text-[#c3c8d4] text-lg shrink-0">›</span>
             </div>
           )}
@@ -283,16 +326,20 @@ function RowList(props) {
 
 function ManagerList(props) {
   const cell = "w-24 shrink-0 text-[15px] font-bold tabular-nums text-[#141826] dark:text-gray-100";
+  // The same rule as the client rows: a column shows only where it leaves room for the name.
+  const few = "hidden sm:block";
+  const some = "hidden md:block";
+  const wide = "hidden xl:block w-32 shrink-0";
   return (
     <>
       <div class="flex items-center gap-3 px-2 pb-2 border-b border-[#e3e5ee] dark:border-gray-700">
-        <span class={`${HEAD} min-w-0 flex-1`}>Campaign manager</span>
-        <span class={`${HEAD} w-24 shrink-0`}>Running</span>
-        <span class={`${HEAD} w-24 shrink-0`}>Leads</span>
-        <span class={`${HEAD} w-24 shrink-0`}>Spend</span>
+        <span class={`${HEAD} ${COL.name}`}>Campaign manager</span>
+        <span class={`${HEAD} ${few} w-24 shrink-0`}>Running</span>
+        <span class={`${HEAD} ${some} w-24 shrink-0`}>Leads</span>
+        <span class={`${HEAD} ${few} w-24 shrink-0`}>Spend</span>
         <span class={`${HEAD} w-36 shrink-0`}>CPL vs ideal</span>
-        <span class={`${HEAD} hidden md:block w-32 shrink-0`}>Need attention</span>
-        <span class={`${HEAD} hidden md:block w-32 shrink-0`}>Top performers</span>
+        <span class={`${HEAD} ${wide}`}>Need attention</span>
+        <span class={`${HEAD} ${wide}`}>Top performers</span>
         <span class="w-3 shrink-0" />
       </div>
       <div class="divide-y divide-[#F0F3F8] dark:divide-gray-800">
@@ -300,18 +347,18 @@ function ManagerList(props) {
           {(r) => (
             <div class="flex items-center gap-3 py-3 px-2 cursor-pointer hover:bg-[#F8FAFC] dark:hover:bg-gray-800/60 rounded-lg"
                  onClick={() => props.onPick(r)}>
-              <div class="min-w-0 flex-1">
-                <p class="text-[15px] font-bold text-[#141826] dark:text-gray-100 truncate">{r.name}</p>
-                <p class="text-[12.5px] text-[#5d6478] dark:text-gray-400">{fmtInt(r.clients)} clients</p>
+              <div class={COL.name}>
+                <p class="text-[15px] font-bold text-[#141826] dark:text-gray-100 truncate" title={r.name}>{r.name}</p>
+                <p class="text-[12.5px] text-[#5d6478] dark:text-gray-400">{plural(r.clients, "client")}</p>
               </div>
-              <div class={cell}>{fmtInt(r.running)}</div>
-              <div class={cell}>{fmtInt(r.leads)}</div>
-              <div class={cell}>{shortRs(r.spend)}</div>
+              <div class={`${cell} ${few}`}>{fmtInt(r.running)}</div>
+              <div class={`${cell} ${some}`}>{fmtInt(r.leads)}</div>
+              <div class={`${cell} ${few}`}>{shortRs(r.spend)}</div>
               <div class="w-36 shrink-0"><CplPill colour={r.colour} cpl={r.cpl} x={r.x} noIdeal={!r.ideal_cpl} /></div>
-              <div class={`hidden md:block w-32 shrink-0 text-[14px] font-semibold tabular-nums ${r.attention ? "text-[#990010] dark:text-red-300" : "text-[#8f96ad]"}`}>
+              <div class={`${wide} text-[14px] font-semibold tabular-nums ${r.attention ? "text-[#990010] dark:text-red-300" : "text-[#8f96ad]"}`}>
                 {fmtInt(r.attention)} campaigns
               </div>
-              <div class={`hidden md:block w-32 shrink-0 text-[14px] font-semibold tabular-nums ${r.top_performers ? "text-[#15966A]" : "text-[#8f96ad]"}`}>
+              <div class={`${wide} text-[14px] font-semibold tabular-nums ${r.top_performers ? "text-[#15966A]" : "text-[#8f96ad]"}`}>
                 🏆 {fmtInt(r.top_performers)}
               </div>
               <span class="w-3 text-[#c3c8d4] text-lg shrink-0">›</span>
@@ -394,8 +441,9 @@ export default function CampaignsOverview() {
     onCleanup(() => watcher.disconnect());
   });
 
-  // Balances. Each one is worked out from our own billing tables at about 0.2 s a client, so the
-  // rows never wait for them: the clients on screen are filled in first, twelve at a time, then
+  // Balances, for By client and By project alike (a project row shows its client's balance).
+  // Each one is worked out from our own billing tables at about 0.2 s a client, so the rows
+  // never wait for them: the clients on screen are filled in first, twelve at a time, then
   // the rest of the viewer's clients in the background, so "Low balance" sorting and the
   // under-3-days warning cover everybody. When that turns up a client who is nearly out, the
   // strip, the panel and the rows are read once more to show it.
@@ -406,12 +454,12 @@ export default function CampaignsOverview() {
   createEffect(() => {
     const key = listKey();
     const first = firstPage()?.data;
-    if (!key || key.view !== "client" || !first?.length) return;
+    if (!key || !first?.length) return;
     const stamp = JSON.stringify(rangeOf(sp)) + scopeKey();
     const have = untrack(balances);                  // filling them in must not restart this
-    const onScreen = [...first, ...extra()]
+    const onScreen = [...new Set([...first, ...extra()]
       .filter((r) => (!r.balance_known || r.balance_stale) && !have[String(r.client_nomen_id)])
-      .map((r) => r.client_nomen_id);
+      .map((r) => r.client_nomen_id))];          // By project: several rows can share a client
     let live = true;
     onCleanup(() => { live = false; });
     const low = (got) => {
@@ -471,24 +519,63 @@ export default function CampaignsOverview() {
   ];
   const noClients = () => summary()?.data?.clients_in_scope === 0;
   const select = `${inputCls} !w-auto`;
+  const noun = () => (view() === "client" ? "client" : "project");
 
   return (
     <Show when={!offline()}
           fallback={<OldCampaignsPage view={view()} canBulk={BULK_ROLES.includes(role)} onView={(v) => set({ view: v })} />}>
       <div class="p-4 md:p-6 max-w-[1500px] mx-auto">
-        <PageHeader title="Campaigns" sub={subtitle()} />
-
-        <div class="flex flex-wrap items-start justify-between gap-3 mb-2">
-          <Tabs flush value={view()} tabs={tabs()} onChange={(v) => set({ view: v === "client" ? undefined : v })} />
+        {/* Mock-up 1, top to bottom: the title with the range chips beside it, the eight totals,
+            then the tabs with the list's search and filters. Bulk changes is a tool of its own
+            and has no range, so it shows neither the chips nor the totals. */}
+        <div class="flex flex-wrap items-start justify-between gap-x-4">
+          <PageHeader title="Campaigns" sub={subtitle()} />
           <Show when={view() !== "bulk"}>
-            <RangeChips sp={sp} onRange={(patch) => set({ ...patch, lpage: undefined })} />
+            <div class="mb-4 ml-auto">
+              <RangeChips sp={sp} onRange={(patch) => set({ ...patch, lpage: undefined })} />
+              <p class="mt-1.5 text-right text-[12.5px] text-[#8f96ad]">
+                Older campaigns load only when you pick a longer range.
+              </p>
+            </div>
           </Show>
         </div>
-        <Show when={view() !== "bulk"}>
-          <p class="text-[12.5px] text-[#8f96ad] mb-4">Older campaigns load only when you pick a longer range.</p>
-        </Show>
 
         <ErrorNote error={err()} />
+
+        <Show when={view() !== "bulk"}>
+          <Show when={summary()} fallback={<Show when={!summary.error}><Loading /></Show>}>
+            <SummaryStrip summary={summary().data} view={view()} sp={sp} onBox={set} />
+          </Show>
+        </Show>
+
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-4">
+          <Tabs flush value={view()} tabs={tabs()} onChange={(v) => set({ view: v === "client" ? undefined : v })} />
+          <Show when={isList()}>
+            {/* Beside the tabs where there is room for both; a row of its own otherwise. */}
+            <div class="flex w-full flex-wrap items-center gap-2 min-[1720px]:w-auto min-[1720px]:flex-1 min-[1720px]:justify-end">
+              <input class={`${inputCls} flex-1 min-w-[200px] max-w-[420px]`} value={term()}
+                     placeholder="Search client, project, campaign or ID"
+                     onInput={(e) => onSearch(e.currentTarget.value)} />
+              <Show when={isGlobal && (managers()?.data?.length ?? 0) > 0}>
+                <select class={select} value={sp.cm ?? ""} aria-label="Campaign manager"
+                        onChange={(e) => set({ cm: e.currentTarget.value || undefined })}>
+                  <option value="">Every campaign manager</option>
+                  {/* `selected` on the option: the list is read again after an action, and the
+                      picked manager must still show. */}
+                  <For each={managers().data}>
+                    {(m) => <option value={String(m.user_id)} selected={sp.cm === String(m.user_id)}>{m.name}</option>}
+                  </For>
+                </select>
+              </Show>
+              <select class={select} value={sp.status ?? ""} aria-label="Running or paused"
+                      onChange={(e) => set({ status: e.currentTarget.value || undefined })}>
+                <option value="">Running and paused</option>
+                <option value="running">Running</option>
+                <option value="paused">Paused only</option>
+              </select>
+            </div>
+          </Show>
+        </div>
 
         <Show when={view() === "bulk"}>
           <BulkCampaignOperations />
@@ -499,40 +586,15 @@ export default function CampaignsOverview() {
         </Show>
 
         <Show when={isList() || view() === "manager"}>
-          <Show when={summary()} fallback={<Show when={!summary.error}><Loading /></Show>}>
-            <SummaryStrip
-              summary={summary().data}
-              attentionOn={sp.attention === "1"} noIdealOn={sp.no_ideal === "1"}
-              onFilterAttention={() => set({ view: isList() ? sp.view : undefined, attention: sp.attention === "1" ? undefined : "1" })}
-              onFilterNoIdeal={() => set({ view: isList() ? sp.view : undefined, no_ideal: sp.no_ideal === "1" ? undefined : "1" })}
-            />
-          </Show>
-
           <Show when={!noClients()} fallback={<Card class="p-6"><Empty>No clients are assigned to you yet.</Empty></Card>}>
-            <div class="grid gap-5 lg:grid-cols-[1fr_320px]">
+            {/* The panels sit beside the list only on a screen wide enough for the list to keep
+                every column; on anything narrower they move under it, side by side. */}
+            <div class="grid gap-5 min-[1720px]:grid-cols-[minmax(0,1fr)_320px]">
               <Card class="p-3 min-w-0">
                 <Show when={isList()}>
-                  <div class="flex flex-wrap items-center gap-2 px-1 pb-3">
-                    <input class={`${inputCls} flex-1 min-w-[200px]`} value={term()}
-                           placeholder="Search client, project, campaign or ID"
-                           onInput={(e) => onSearch(e.currentTarget.value)} />
-                    <Show when={isGlobal && (managers()?.data?.length ?? 0) > 0}>
-                      <select class={select} value={sp.cm ?? ""}
-                              onChange={(e) => set({ cm: e.currentTarget.value || undefined })}>
-                        <option value="">Every campaign manager</option>
-                        <For each={managers().data}>{(m) => <option value={String(m.user_id)}>{m.name}</option>}</For>
-                      </select>
-                    </Show>
-                    <select class={select} value={sp.status ?? ""}
-                            onChange={(e) => set({ status: e.currentTarget.value || undefined })}>
-                      <option value="">Running and paused</option>
-                      <option value="running">Running</option>
-                      <option value="paused">Paused only</option>
-                    </select>
-                  </div>
                   <div class="flex flex-wrap items-center gap-1.5 px-1 pb-3">
-                    <span class="text-[12.5px] text-[#8f96ad] mr-1">Sort</span>
-                    <For each={SORTS.filter((s) => view() === "client" || s.key !== "balance")}>
+                    <span class="text-[12.5px] text-[#8f96ad] mr-1">Sort by</span>
+                    <For each={SORTS}>
                       {(s) => (
                         <button
                           onClick={() => set({ sort: s.key === "attention" ? undefined : s.key })}
@@ -545,13 +607,20 @@ export default function CampaignsOverview() {
                         </button>
                       )}
                     </For>
-                    <Show when={sp.attention === "1" || sp.no_ideal === "1" || sp.cm}>
-                      <button class="ml-auto text-[12.5px] font-semibold text-[#990010] hover:underline"
-                              onClick={() => set({ attention: undefined, no_ideal: undefined, cm: undefined })}>
-                        {sp.attention === "1" ? "Showing: needs attention · " : ""}
-                        {sp.no_ideal === "1" ? "Showing: no ideal CPL · " : ""}Clear filters
-                      </button>
-                    </Show>
+                    <span class="ml-auto flex flex-wrap items-center gap-3">
+                      <Show when={sp.attention === "1" || sp.no_ideal === "1" || sp.cm}>
+                        <button class="text-[12.5px] font-semibold text-[#990010] hover:underline"
+                                onClick={() => set({ attention: undefined, no_ideal: undefined, cm: undefined })}>
+                          {sp.attention === "1" ? "Showing: needs attention · " : ""}
+                          {sp.no_ideal === "1" ? "Showing: no ideal CPL · " : ""}Clear filters
+                        </button>
+                      </Show>
+                      <Show when={firstPage()}>
+                        <span class="text-[12.5px] text-[#8f96ad] tabular-nums">
+                          {plural(meta()?.count ?? rows().length, noun())}
+                        </span>
+                      </Show>
+                    </span>
                   </div>
 
                   <Show when={firstPage()} fallback={<Show when={!firstPage.error}><Loading /></Show>}>
@@ -565,9 +634,9 @@ export default function CampaignsOverview() {
                       <RowList rows={rows()} kind={view()} sp={sp} navigate={navigate}
                                balances={balances} balancesLoading={balancesLoading} />
                       <div ref={sentinel} class="pt-3 text-center text-[12.5px] text-[#8f96ad] tabular-nums">
-                        Showing {fmtInt(rows().length)} of {fmtInt(meta()?.count ?? rows().length)}
+                        Showing {fmtInt(rows().length)} of {plural(meta()?.count ?? rows().length, noun())}
                         <Show when={meta()?.has_next}>
-                          {" · "}
+                          {" · more load as you scroll · "}
                           <button class="font-semibold text-[#990010] hover:underline" disabled={loadingMore()}
                                   onClick={loadMore}>
                             {loadingMore() ? "Loading…" : "Show more"}
@@ -596,6 +665,7 @@ export default function CampaignsOverview() {
                 />
               </Show>
             </div>
+            <div class="mt-4 px-1"><ColourLegend /></div>
           </Show>
         </Show>
       </div>

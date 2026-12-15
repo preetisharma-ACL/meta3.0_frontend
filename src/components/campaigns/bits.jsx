@@ -143,12 +143,99 @@ export function BalanceCell(props) {
       <p class="text-[15px] font-bold tabular-nums text-[#141826] dark:text-gray-100">{shortRs(b().balance)}</p>
       <p class={`text-[12.5px] tabular-nums ${tone()}`}>
         <Show when={b().leads_left != null} fallback="balance only">
-          ≈ {fmtInt(b().leads_left)} leads · {b().days_left ?? "—"} days left
+          ≈ {fmtInt(b().leads_left)} leads · {b().days_left ?? "—"} day{b().days_left === 1 ? "" : "s"} left
         </Show>
       </p>
       <Show when={b().balance_stale && b().balance_as_of}>
         <p class="text-[11.5px] text-[#8f96ad]">as of {timeLabel(b().balance_as_of)}</p>
       </Show>
     </Show>
+  );
+}
+
+// A drop-down with a search box, for lists too long to scroll through (clients, ad accounts).
+// props.options: [{ id, name, count? }]; props.value: the picked id, or "" for none;
+// props.placeholder: what it says with nothing picked ("Every client"); props.onChange(id | "").
+export function SearchableSelect(props) {
+  const [open, setOpen] = createSignal(false);
+  const [query, setQuery] = createSignal("");
+  let box;
+  const shown = () => {
+    const q = query().trim().toLowerCase();
+    return q ? props.options.filter((o) => o.name.toLowerCase().includes(q)) : props.options;
+  };
+  const picked = () => props.options.find((o) => o.id === props.value);
+  const close = () => { setOpen(false); setQuery(""); };
+  const choose = (id) => { props.onChange(id); close(); };
+  const toggle = () => {
+    if (open()) { close(); return; }
+    setOpen(true);
+    queueMicrotask(() => box?.focus());
+  };
+  const row = "px-3 py-2 text-[13.5px] cursor-pointer truncate flex items-center justify-between gap-3 hover:bg-[#fbe9ea] dark:hover:bg-red-900/20";
+  const on = "text-[#990010] dark:text-red-300 font-semibold bg-[#fbe9ea]/60 dark:bg-red-900/20";
+  const off = "text-[#141826] dark:text-gray-100";
+  return (
+    <div class="relative">
+      <button
+        type="button" onClick={toggle} aria-haspopup="listbox" aria-expanded={open()}
+        class={`${inputCls} !w-auto min-w-[170px] max-w-[260px] flex items-center justify-between gap-2 text-left ${
+          props.value ? "!border-[#990010] dark:!border-red-400" : ""}`}
+      >
+        <span class="truncate">{picked()?.name ?? (props.value ? props.loadingLabel ?? props.placeholder : props.placeholder)}</span>
+        <span class={`text-[#8f96ad] text-[11px] transition-transform ${open() ? "rotate-180" : ""}`}>▼</span>
+      </button>
+      <Show when={open()}>
+        <div class="fixed inset-0 z-40" onClick={close} />
+        <div class="absolute z-50 mt-1 w-[300px] max-w-[85vw] rounded-xl border border-[#e3e5ee] dark:border-gray-600 bg-white dark:bg-gray-800 shadow-xl overflow-hidden">
+          <div class="p-2 border-b border-[#F0F3F8] dark:border-gray-700">
+            <input
+              ref={box} class={inputCls} value={query()} placeholder="Type to search"
+              onInput={(e) => setQuery(e.currentTarget.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") close();
+                if (e.key === "Enter" && shown().length === 1) choose(shown()[0].id);
+              }}
+            />
+          </div>
+          <ul class="max-h-64 overflow-y-auto" role="listbox">
+            <li role="option" aria-selected={!props.value} class={`${row} ${props.value ? off : on}`}
+                onClick={() => choose("")}>
+              {props.placeholder}
+            </li>
+            <For each={shown()}>
+              {(o) => (
+                <li role="option" aria-selected={props.value === o.id} title={o.name}
+                    class={`${row} ${props.value === o.id ? on : off}`} onClick={() => choose(o.id)}>
+                  <span class="truncate">{o.name}</span>
+                  <Show when={o.count != null}>
+                    <span class="shrink-0 text-[12px] tabular-nums text-[#8f96ad]">{fmtInt(o.count)}</span>
+                  </Show>
+                </li>
+              )}
+            </For>
+            <Show when={!shown().length}>
+              <li class="px-3 py-4 text-center text-[13px] text-[#8f96ad]">
+                {props.options.length ? "Nothing matches" : props.emptyLabel ?? "Nothing to choose from"}
+              </li>
+            </Show>
+          </ul>
+        </div>
+      </Show>
+    </div>
+  );
+}
+
+// What the four CPL colours mean, in one line, wherever the pills are shown.
+export function ColourLegend() {
+  const chip = "inline-flex items-center rounded-full px-2 py-0.5 text-[12px] font-semibold";
+  return (
+    <p class="flex flex-wrap items-center gap-1.5 text-[12.5px] text-[#8f96ad]">
+      <span>CPL against the ideal CPL:</span>
+      <span class={`${chip} ${COLOURS.green}`}>at or under ideal</span>
+      <span class={`${chip} ${COLOURS.amber}`}>up to 1.5×</span>
+      <span class={`${chip} ${COLOURS.red}`}>over 1.5×</span>
+      <span class={`${chip} ${COLOURS.grey}`}>no ideal set</span>
+    </p>
   );
 }

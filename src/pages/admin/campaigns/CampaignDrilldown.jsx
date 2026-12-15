@@ -6,12 +6,13 @@ import {
   rangeQuery,
 } from "../../../services/campaignsOverview";
 import {
-  BalanceCell, CplBar, CplPill, QualityBadge, RangeChips, shortRs,
+  BalanceCell, ColourLegend, CplBar, CplPill, QualityBadge, RangeChips, shortRs,
 } from "../../../components/campaigns/bits";
 import BulkBar, { canTickCampaigns } from "../../../components/campaigns/BulkBar";
 import CampaignStatusControl from "../../../components/CampaignStatusControl";
 import CampaignOwnershipControl from "../../../components/campaignOwnership/CampaignOwnershipControl";
 import { scopeKey } from "../../../stores/cmScope";
+import { campaignLine, countsAfter, tableTitle } from "./overviewLogic";
 
 // Campaigns ▸ one client, or one project. Mock-up 2: a client header, a card per project, and
 // the picked project's campaigns underneath with tick boxes, Pause/Resume, Move and History.
@@ -189,15 +190,9 @@ function CampaignsTable(props) {
                       <Show when={r.is_top}><span class="mr-1" title="Top performer">🏆</span></Show>{r.name}
                     </A>
                   </Show>
-                  <p class="text-[12px] text-[#8f96ad]">
-                    {r.meta_campaign_id}
-                    <Show when={r.moved_away} fallback={
-                      <Show when={r.paused_at} fallback={
-                        <Show when={r.start_date}> · started {dayLabel(r.start_date)}</Show>
-                      }> · paused {dayLabel(r.paused_at)}</Show>
-                    }>
-                      {" · "}moved to {r.moved_to ?? "another client"} — these are the days it ran here
-                    </Show>
+                  <p class="text-[12px] text-[#8f96ad]"
+                     title={r.meta_campaign_id ? `Meta ID ${r.meta_campaign_id}` : undefined}>
+                    {campaignLine(r, dayLabel)}
                   </p>
                   <Show when={r.attention}>
                     <p class="text-[12px] font-semibold text-[#990010]">⚠️ {r.attention}</p>
@@ -320,6 +315,10 @@ export default function CampaignDrilldown(props) {
     clientNomenId: r.client_nomen_id, clientNomenName: r.client_name,
   }));
   const reload = () => { markStale(); setNonce(nonce() + 1); };
+  // "11 campaigns (9 running, 2 paused)", for the whole project. A pause or resume made on this
+  // screen shows in it at once, as it does in the row.
+  const title = () => tableTitle(countsAfter(
+    campaigns()?.meta?.counts, [...(campaigns()?.data ?? []), ...more()], patches()));
 
   const onTick = (id, yes) => {
     const next = new Set(ticked());
@@ -385,6 +384,17 @@ export default function CampaignDrilldown(props) {
 
         <Show when={picked() != null}>
           <Card class="p-3">
+            {/* On the project's own page the heading above already names it. */}
+            <Show when={campaigns() && (!isProjectRoute() || title().total)}>
+              <h2 class="px-3 pt-1 pb-3 text-[15px] font-bold text-[#141826] dark:text-gray-100">
+                <Show when={!isProjectRoute()}>{projectInfo()?.name || "Project"}</Show>
+                <Show when={title().total}>
+                  <Show when={!isProjectRoute()}>{" · "}</Show>
+                  {title().total}{" "}
+                  <span class="font-normal text-[#5d6478] dark:text-gray-400 tabular-nums">{title().split}</span>
+                </Show>
+              </h2>
+            </Show>
             <Show when={tickedRows().length}>
               <BulkBar rows={tickedRows()} onClear={() => setTicked(new Set())}
                        onChanged={() => { setTicked(new Set()); reload(); }} />
@@ -401,7 +411,7 @@ export default function CampaignDrilldown(props) {
                   onMoved={reload}
                 />
                 <p class="px-3 pt-3 text-[12.5px] text-[#8f96ad] tabular-nums">
-                  Showing {fmtInt(rows().length)} of {fmtInt(total())} campaigns
+                  Showing {fmtInt(rows().length)} of {fmtInt(total())}
                   <Show when={rows().length < total()}>
                     {" · "}
                     <button class="font-semibold text-[#990010] hover:underline" disabled={loadingMore()}
@@ -409,7 +419,9 @@ export default function CampaignDrilldown(props) {
                       {loadingMore() ? "Loading…" : "Show more"}
                     </button>
                   </Show>
+                  {" · "}click a campaign name for Campaign Details
                 </p>
+                <div class="px-3 pt-2"><ColourLegend /></div>
               </Show>
             </Show>
           </Card>
