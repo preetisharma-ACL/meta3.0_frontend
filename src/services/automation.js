@@ -41,12 +41,26 @@ export const learningSummary = (params) => api(`/automation/learning/summary/${q
 // The export is a gzip stream, not JSON, and the API takes a bearer token rather
 // than a cookie — so a plain <a href> would download a 401. Fetch it with the
 // token, hand the browser a blob, and revoke the object URL afterwards.
+// `params` are the screen's own filters (feature, action, from, to, client_id) and
+// the export honours every one of them; exclude_ai_text: 1 leaves out the text the
+// AI wrote and keeps what people typed, decided and edited, and the real outcomes.
 export async function downloadLearningExport(params) {
   const auth = JSON.parse(localStorage.getItem("auth") || "null");
   const res = await fetch(`${BASE_URL}/automation/learning/export/${qs(params)}`, {
     headers: auth?.token ? { Authorization: `Bearer ${auth.token}` } : {},
   });
-  if (!res.ok) throw new Error(res.status === 403 ? "The learning record is open to admins only." : `Export failed (${res.status}).`);
+  if (!res.ok) {
+    if (res.status === 403) throw new Error("The learning record is open to admins only.");
+    // A filter the server could not read (a client id that is not a number) comes back as
+    // 400 with a sentence saying which one. Show that, not a bare status code.
+    let message = "";
+    try {
+      message = (await res.json())?.message || "";
+    } catch {
+      message = "";
+    }
+    throw new Error(message || `Export failed (${res.status}).`);
+  }
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");

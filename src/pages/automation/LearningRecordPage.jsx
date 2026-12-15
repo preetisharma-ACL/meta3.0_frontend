@@ -25,6 +25,9 @@ const FEATURES = [
   ["brain_rule_action", "Rule action"],
   ["brain_review", "AI second opinion"],
   ["proposal_write", "Proposal copy"],
+  ["cpl_setup", "Ideal CPL setup"],
+  ["lead_rating", "AI lead rating"],
+  ["broker_flag", "Broker flag"],
 ];
 const FEATURE_LABEL = Object.fromEntries(FEATURES);
 
@@ -37,17 +40,29 @@ const TONE = {
 const rupees = (n) => (n == null ? "—" : `₹${Math.round(Number(n)).toLocaleString("en-IN")}`);
 const pct = (n) => (n == null ? "—" : `${n}%`);
 
-// "CPL d7 ₹420 vs suggested ₹380" — the one line that says whether the suggestion held up.
+// "d7: CPL ₹420 vs suggested ₹380" — the one line that says whether the suggestion held up.
+// A checkpoint is a whole window of full days after the decision took effect (d7 = the seven
+// days after it), written only once those days are over and their numbers have arrived.
 function outcomeLine(row) {
   const o = row.outcome_latest;
-  if (!o) return row.outcome_due ? `next check ${o?.checkpoint || ""} ${row.outcome_due}` : "—";
+  if (!o) return row.outcome_due ? `next check ${row.outcome_due}` : "—";
+  const day = o.checkpoint;
   const bits = [];
-  if (o.cpl != null) bits.push(`CPL ${o.checkpoint} ${rupees(o.cpl)}`);
+  if (o.no_delivery) bits.push("no delivery");
+  if (o.cpl != null) bits.push(`CPL ${rupees(o.cpl)}`);
   if (o.suggested_cpl != null) bits.push(`vs suggested ${rupees(o.suggested_cpl)}`);
-  if (o.leads != null) bits.push(`${o.leads} leads`);
+  if (o.leads != null && !o.no_delivery) bits.push(`${o.leads} leads`);
   if (o.qualified_pct != null) bits.push(`${pct(o.qualified_pct)} qualified`);
-  if (!bits.length && o.after?.cpl != null) bits.push(`CPL after ${rupees(o.after.cpl)}`);
-  return bits.join(" · ") || o.checkpoint;
+  // A change or a rule action is "after" against "before" (the same days before it, or 7).
+  const before = o.before || o.before_7d;
+  if (o.after) {
+    if (o.after.no_delivery) bits.push("no delivery after");
+    else if (o.after.cpl != null) bits.push(`CPL after ${rupees(o.after.cpl)}`);
+    else if (o.after.leads != null) bits.push(`${o.after.leads} leads after`);
+    if (before?.cpl != null) bits.push(`before ${rupees(before.cpl)}`);
+  }
+  if (o.reverted_48h) bits.push("reversed within 48 h");
+  return bits.length ? `${day}: ${bits.join(" · ")}` : day;
 }
 
 function Json(props) {
@@ -108,6 +123,7 @@ export default function LearningRecordPage() {
   const [page, setPage] = createSignal(1);
   const [openId, setOpenId] = createSignal(null);
   const [busy, setBusy] = createSignal(false);
+  const [noAiText, setNoAiText] = createSignal(false);
   const toast = useToast();
 
   const filters = () => ({
@@ -122,8 +138,12 @@ export default function LearningRecordPage() {
   const exportNow = async () => {
     setBusy(true);
     try {
-      const rows = await downloadLearningExport(filters());
-      toast.show(rows ? `${rows} records exported.` : "Export downloaded.");
+      // The same filters the table is showing, the action chips included.
+      const rows = await downloadLearningExport({
+        ...filters(), ...(noAiText() ? { exclude_ai_text: 1 } : {}),
+      });
+      const what = noAiText() ? " without the AI's own text" : "";
+      toast.show(rows ? `${rows} records exported${what}.` : `Export downloaded${what}.`);
     } catch (e) {
       toast.show(e.message, "crimson");
     } finally {
@@ -164,7 +184,20 @@ export default function LearningRecordPage() {
         <Button onClick={exportNow} disabled={busy()}>
           {busy() ? "Preparing…" : "Export"}
         </Button>
+        <label
+          class="flex items-center gap-2 text-xs text-[#5d6478] pb-2 cursor-pointer"
+          title="Leaves out the words the AI wrote (its notes, summaries and proposal drafts). Keeps what people typed, what they decided and changed, and what the campaigns did."
+        >
+          <input type="checkbox" checked={noAiText()}
+            onChange={(e) => setNoAiText(e.currentTarget.checked)} />
+          Exclude AI text
+        </label>
       </div>
+      <p class="text-xs text-[#5d6478] -mt-2 mb-4">
+        Export downloads the records these filters show
+        {action() ? `, "${action()}" only` : ""}
+        {noAiText() ? ", without the text the AI wrote" : ""}. Every export is logged.
+      </p>
 
       <div class="flex flex-wrap gap-1 mb-3">
         <For each={ACTIONS}>
@@ -219,6 +252,9 @@ export default function LearningRecordPage() {
                   render: (r) => (
                     <div>
                       <Badge tone={TONE[r.action] || "slate"}>{r.action}</Badge>
+                      <Show when={r.undone}>
+                        {" "}<Badge tone="crimson">undone later</Badge>
+                      </Show>
                       <Show when={r.actor_role}>
                         <p class="text-xs text-[#5d6478] mt-0.5">by {r.actor_role}</p>
                       </Show>
@@ -258,6 +294,9 @@ export default function LearningRecordPage() {
           <div class="space-y-4 text-sm p-5">
             <div class="flex flex-wrap gap-2 items-center">
               <Badge tone={TONE[one().action || "open"] || "slate"}>{one().action || "open"}</Badge>
+              <Show when={(one().tags || []).includes("undone")}>
+                <Badge tone="crimson">undone later</Badge>
+              </Show>
               <span class="text-xs text-[#5d6478]">
                 {FEATURE_LABEL[one().feature] || one().feature} · {fmtWhen(one().created_at)}
                 {one().model ? ` · ${one().model}` : ""}
