@@ -4,6 +4,7 @@ import { scorecard, scorecardNext } from "../../../services/growth";
 import { downloadCsv } from "../../../services/hdfcPay";
 import { scopeKey } from "../../../stores/cmScope";
 import PilotBadge from "../../../components/common/PilotBadge";
+import FromHomeChip from "../../../components/common/FromHomeChip";
 import {
   Badge, Button, Card, Empty, ErrorNote, Loading, PageHeader, Tile, currentRole, daysAgo, inputCls, isoDay,
 } from "../../../components/crm/ui";
@@ -61,6 +62,22 @@ export default function CreativeScorecard() {
   };
 
   const groupBy = () => sp.group_by || "creative";
+  // ?ids=… (Home's "See ›" on ad fatigue): only the rows whose ad or creative is named.
+  const onlyIds = () => {
+    const raw = String(sp.ids ?? "").trim();
+    if (!raw) return null;
+    const set = new Set(raw.split(",").map((s) => s.trim()).filter(Boolean));
+    return set.size ? set : null;
+  };
+  const rowIds = (r) =>
+    [r.ad_id, r.meta_ad_id, r.creative_id, r.id, ...(Array.isArray(r.ad_ids) ? r.ad_ids : []), ...(Array.isArray(r.meta_ad_ids) ? r.meta_ad_ids : [])]
+      .filter((v) => v != null && v !== "")
+      .map(String);
+  const shownRows = () => {
+    const all = d()?.rows ?? [];
+    const set = onlyIds();
+    return set ? all.filter((r) => rowIds(r).some((id) => set.has(id))) : all;
+  };
   const range = () => ({ from: sp.from || daysAgo(29), to: sp.to || isoDay(new Date()) });
   const filters = createMemo(() => {
     const f = { ...range() };
@@ -163,11 +180,18 @@ export default function CreativeScorecard() {
             <Show when={d()} fallback={data.loading ? <Card><Loading /></Card> : null}>
               <Totals d={d()} />
               <Coverage d={d()} />
+              <Show when={onlyIds()}>
+                <FromHomeChip label={`Showing ${shownRows().length} from Home`} onClear={() => set({ ids: undefined })} />
+              </Show>
               <Card class="overflow-hidden">
-                <Show when={d().rows.length} fallback={
-                  <Empty>No spend on a coded creative in this range{filtersOn() ? " with these filters" : ""}.</Empty>
+                <Show when={shownRows().length} fallback={
+                  <Empty>
+                    {onlyIds()
+                      ? "None of the ads named by Home is in this range or grouping."
+                      : <>No spend on a coded creative in this range{filtersOn() ? " with these filters" : ""}.</>}
+                  </Empty>
                 }>
-                  <ScoreTable rows={d().rows} groupBy={d().group_by} choices={choices()} rules={d().rules} />
+                  <ScoreTable rows={shownRows()} groupBy={d().group_by} choices={choices()} rules={d().rules} />
                 </Show>
               </Card>
               <Rules d={d()} />

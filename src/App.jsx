@@ -2,7 +2,7 @@ import { Router, Route, Navigate } from "@solidjs/router";
 import { ThemeProvider } from "./context/ThemeContext";
 import { SidebarProvider } from "./context/SidebarContext";
 import { useSidebar } from "./context/SidebarContext";
-import { useNavigate } from "@solidjs/router";
+import { useNavigate, useSearchParams } from "@solidjs/router";
 import { onMount, onCleanup } from "solid-js";
 import Sidebar from "./components/Sidebar";
 import Header from "./components/Header";
@@ -20,7 +20,6 @@ import Activity from "./pages/Activity";
 import Login from "./pages/login/LoginForm";
 import ProtectedRoute from "./routes/ProtectedRoute";
 import LeadsPage from "./pages/LeadPerformance";
-import Leads from "./pages/Leads";
 import FollowUp from "./pages/FollowUp";
 import DailyReports from "./pages/DailyReports";
 import MyTeam from "./pages/MyTeam";
@@ -34,7 +33,11 @@ import ValueTierBoard from "./pages/clients/ValueTierBoard";
 import CommandBoard from "./pages/command/CommandBoard";
 import DeadClients from "./pages/clients/DeadClients";
 import DriveAdmin from "./pages/drive/DriveAdmin";
-import CoordinationHome from "./pages/coordination/CoordinationHome";
+import HomeBrief from "./pages/home/HomeBrief";
+import ProjectLedger from "./pages/performance/ProjectLedger";
+import LeadCheck from "./pages/leads/LeadCheck";
+import withFallback from "./components/common/withFallback";
+import { fetchHomeBrief } from "./services/home";
 import NomenIssues from "./pages/nomen/NomenIssues";
 import { NOMEN_ISSUE_ROLES } from "./services/nomenIssues";
 import GateRoute from "./utils/GateRoute";
@@ -58,7 +61,6 @@ import FeededLeads from "./pages/admin/leads/FeededLeads";
 import ManualBatches from "./pages/admin/leads/FeededLeads";
 import Projects from "./pages/admin/projects/Projects";
 import AdminRoute from "./utils/AdminRoute";
-import CMDashboard from "./pages/CMDashboard";
 import SalesDashboard from "./pages/sales/SalesDashboard";
 import SalesClients from "./pages/sales/SalesClients";
 import SalesManagers from "./pages/admin/sales/SalesManagers";
@@ -134,9 +136,17 @@ import {
   ClientsHub, FundingHub, TeamManagersHub, SalesTeamHub, RatesHub, NamesHub, AutomationHub,
 } from "./pages/hub/Hubs";
 
-// The home route ("/") branches on role: Campaign Managers get the CM dashboard,
-// everyone else keeps the existing client/admin dashboard. Role is read from the
-// auth blob the login flow already stores, so this resolves synchronously.
+// Staff Home is the Morning brief (Step 2e, Dec 2026). The server decides
+// whether it is on: GET /home/brief/ answering 404 (HOME_BRIEF_ENABLED=False, or
+// not deployed yet) shows the old Home for the rest of the session. ProjectLedger
+// IS the old Home, role by role (admin ledger, CM dashboard, coordination queue,
+// payments ledger), and stays reachable at Performance ▸ Project ledger.
+const STAFF_HOME_ROLES = new Set(["admin", "campaign_manager", "coordination", "accounts"]);
+const StaffHome = withFallback(HomeBrief, ProjectLedger, () => fetchHomeBrief(), "home-brief");
+
+// The home route ("/") branches on role: staff get the Morning brief (old Home
+// behind it), everyone else keeps the existing client dashboard. Role is read
+// from the auth blob the login flow already stores, so this resolves synchronously.
 function RoleHome() {
   const role = (() => {
     try {
@@ -147,17 +157,34 @@ function RoleHome() {
   })();
   // Client sales staff only ever work leads: their home is the lead list.
   if (role === "client_staff") return <Navigate href="/leads/all" />;
-  if (role === "campaign_manager") return <CMDashboard />;
+  if (STAFF_HOME_ROLES.has(role)) return <StaffHome />;
   if (role === "sales") return <SalesDashboard />;
-  // Coordination's home is its work queue, not the admin ledger.
-  if (role === "coordination") return <CoordinationHome />;
-  // The accounts desk's primary screen is the payments ledger, not the client
-  // dashboard — it's the surface they work out of all day.
-  if (role === "accounts") return <PaymentsList />;
   // The creative desk is 403ed everywhere but /creatives/, so its home IS the
   // library. Redirect rather than render so the sidebar row lights up.
   if (role === "creative") return <Navigate href="/creatives" />;
   return <MainDashboard />;
+}
+
+// /setup?account=<id> → Meta ad accounts with that account searched;
+// /setup?page=<id> → LeadsGate ▸ Lead intake, where the Pages are. Plain /setup
+// opens the ad accounts list.
+function SetupEntry() {
+  const [sp] = useSearchParams();
+  if (sp.page) return <Navigate href={`/leads/intake?section=intake&page=${encodeURIComponent(sp.page)}`} />;
+  const account = sp.account ? `&account=${encodeURIComponent(sp.account)}` : "";
+  return <Navigate href={`/hub/ad-accounts?section=accounts${account}`} />;
+}
+
+// /leads → /leads/all, keeping the query. filter=hot_waiting opens Not called.
+function LeadsEntry() {
+  const [sp] = useSearchParams();
+  const q = new URLSearchParams();
+  Object.entries(sp).forEach(([k, v]) => {
+    if (v != null && v !== "") q.set(k, v);
+  });
+  if (sp.filter === "hot_waiting" && !sp.tab) q.set("tab", "not_called");
+  const s = q.toString();
+  return <Navigate href={`/leads/all${s ? `?${s}` : ""}`} />;
 }
 
 //  Layout is a named component — SolidJS reuses the SAME instance across all
@@ -263,6 +290,28 @@ function App() {
                 router's scoring, so this always wins over the
                 "/:client-nomen-name" client route further down. */}
             <Route path="/dashboard" component={RoleHome} />
+            {/* Performance ▸ Project ledger: the old Home, kept whole (Step 2e). */}
+            <Route
+              path="/performance/ledger"
+              component={() => (
+                <AdminRoute roles={["admin", "campaign_manager", "coordination", "accounts"]}>
+                  <ProjectLedger />
+                </AdminRoute>
+              )}
+            />
+            {/* Leads ▸ Lead check: Meta's lead count vs the CRM, per client (Step 2e). */}
+            <Route
+              path="/leads/lead-check"
+              component={() => (
+                <AdminRoute roles={["admin", "coordination", "campaign_manager"]}>
+                  <LeadCheck />
+                </AdminRoute>
+              )}
+            />
+            {/* /setup is where Home's "Open ›" / "Fix ›" links point for an ad account
+                or a Page (Step 2e contract §5). There is no Setup page of its own: an
+                account lives on Meta ad accounts, a Page on LeadsGate ▸ Lead intake. */}
+            <Route path="/setup" component={SetupEntry} />
             <Route path="/cm-alerts" component={AlertsPanel} />
             {/* ── Menu redesign + CRM + Automation (Dec 2026). Old URLs below still work. ── */}
             <Route
@@ -963,7 +1012,10 @@ function App() {
             <Route path="/project/:id" component={ProjectDetails} />
             <Route path="/campaign/:id" component={CampaignDetails} />
             <Route path="/leads-performance" component={LeadsPage} />
-            <Route path="/leads" component={Leads} />
+            {/* /leads?filter=hot_waiting (Home's "See leads ›") lands on the real lead
+                list with its Not called tab open. The old placeholder page at /leads
+                had no data behind it. */}
+            <Route path="/leads" component={LeadsEntry} />
             <Route path="/follow-up" component={FollowUp} />
             {/* admin pages */}
             <Route

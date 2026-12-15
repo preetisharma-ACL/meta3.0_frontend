@@ -1,5 +1,6 @@
 import { createSignal, createMemo, createEffect, on, onMount, onCleanup, For, Show } from "solid-js";
 import { Portal } from "solid-js/web";
+import { useSearchParams } from "@solidjs/router";
 import {
   fetchFundQueue,
   fetchFundAccounts,
@@ -180,9 +181,23 @@ export default function FundRequestsCheckout(props) {
 
   // The first item is selected when the page opens, and the selection follows
   // the list: when the selected row leaves, the next one takes its place.
+  // Home's "Pay now" button arrives with ?account=<id> (the ad account's own id
+  // or its Meta id): that account is picked once, the first time it is in the list.
+  const [sp] = useSearchParams();
+  let fromHomeApplied = false;
   createEffect(() => {
     const list = open();
     if (!list.length) return setSelectedId(null);
+    const want = sp.account ? String(sp.account) : "";
+    if (want && !fromHomeApplied) {
+      const hit = list.find((r) => String(r.ad_account?.pk ?? "") === want || String(r.ad_account?.id ?? "") === want);
+      if (hit) {
+        fromHomeApplied = true;
+        setSelectedId(hit.id);
+        if (narrow()) setPanelOpen(true);
+        return;
+      }
+    }
     if (!list.some((r) => r.id === selectedId())) setSelectedId(list[0].id);
   });
 

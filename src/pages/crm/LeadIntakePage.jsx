@@ -1,5 +1,7 @@
 import PilotBadge from "../../components/common/PilotBadge";
 import { Show, createResource, createSignal } from "solid-js";
+import { useSearchParams } from "@solidjs/router";
+import FromHomeChip from "../../components/common/FromHomeChip";
 import { createIntakeSource, intakeSources, updateIntakeSource } from "../../services/crm";
 import { BASE_URL } from "../../api/api";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Loading, Modal, PageHeader, Table, Tile, ago, fmtInt, inputCls } from "../../components/crm/ui";
@@ -8,6 +10,9 @@ import ClientPicker from "../../components/crm/ClientPicker";
 
 // Setup ▸ Lead Intake (admin). Pabbly or Zapier now; Meta's own lead webhook after Meta app review.
 export default function LeadIntakePage() {
+  // ?page=<Meta Page id> (Home's "Fix ›" through /setup): the Page is in the Meta
+  // section below; the chip says which one Home meant.
+  const [sp, setSp] = useSearchParams();
   const [data, { refetch }] = createResource(() => intakeSources().then((r) => r.data));
   const [show, setShow] = createSignal(false);
   const [name, setName] = createSignal("");
@@ -22,6 +27,9 @@ export default function LeadIntakePage() {
       <PageHeader title="Lead Intake" sub="Where leads come in from. Each source has its own secret token. Leads are matched to a campaign by Meta campaign id."
         actions={<Button kind="primary" onClick={() => { setToken(null); setShow(true); }}>New source</Button>} />
       <ErrorNote error={data.error} />
+      <Show when={sp.page}>
+        <FromHomeChip label={`Page ${sp.page}, from Home: see the Meta section below`} onClear={() => setSp({ page: undefined })} />
+      </Show>
       {/* Leads straight from Meta. Hides itself while the feature is switched off. */}
       <MetaDirectSection />
       <h2 class="text-lg font-semibold mb-3">Through Pabbly or Zapier</h2>

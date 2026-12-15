@@ -339,7 +339,7 @@ function Column(props) {
   const shown = () => (expanded() ? all() : all().slice(0, COLUMN_LIMIT));
   const more = () => Math.max(0, all().length - shown().length);
   return (
-    <section class="min-w-0">
+    <section class="min-w-0" id={props.anchor}>
       <header class="flex items-center justify-between gap-3 mb-3 px-1">
         <div class="flex items-center gap-2 min-w-0">
           <span class={`w-2 h-2 rounded-full flex-none ${props.dot}`} aria-hidden="true" />
@@ -380,6 +380,14 @@ export default function BudgetGuardBoard(props) {
 
   const [cm, setCm] = createSignal("");
   const [data, setData] = createSignal(props.initial ?? null);
+  // Home's "Review ›" arrives with ?col=act: bring the "Act today" column into
+  // view once the board has data (on a wide screen it is already visible).
+  let colScrolled = false;
+  createEffect(() => {
+    if (colScrolled || sp.col !== "act" || !data()) return;
+    colScrolled = true;
+    queueMicrotask(() => document.getElementById("col-act")?.scrollIntoView?.({ block: "start", behavior: "smooth" }));
+  });
   const [error, setError] = createSignal(props.initialError ? loadErrorMessage(props.initialError) : null);
   const [loading, setLoading] = createSignal(false);
   const [menu, setMenu] = createSignal(false);
@@ -543,7 +551,7 @@ export default function BudgetGuardBoard(props) {
               cards={stopped()}
               render={render}
             />
-            <Column title="Act today" hint="losing money" dot="bg-[#990010]" cards={actToday()} render={render} />
+            <Column title="Act today" hint="losing money" dot="bg-[#990010]" cards={actToday()} render={render} anchor="col-act" />
             <Column title="Keep an eye" hint="not urgent yet" dot="bg-[#E9AE5C]" cards={keepAnEye()} render={render} />
           </div>
 

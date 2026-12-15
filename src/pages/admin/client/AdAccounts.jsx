@@ -16,7 +16,9 @@ export default function AdAccounts() {
 
   const [allAccounts, setAllAccounts] = createSignal([]);
   const [loading, setLoading]         = createSignal(true);
-  const [search, setSearch]           = createSignal("");
+  // ?account=<id> (Home's "Open ›" / "Pay now ›" through /setup) lands with that
+  // account searched; the search box matches the Meta account id, the name or the id.
+  const [search, setSearch]           = createSignal(searchParams.account ? String(searchParams.account) : "");
   const [sortKey, setSortKey]         = createSignal("id");
   const [sortDir, setSortDir]         = createSignal("asc");
 

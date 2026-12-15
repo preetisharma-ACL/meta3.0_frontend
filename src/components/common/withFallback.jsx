@@ -1,16 +1,17 @@
 import { createResource, Show } from "solid-js";
 
-// ─── withFallback(New, Old, probe) ────────────────────────────────────────────
-// A tab that has a redesigned screen and the old one behind it. The server
+// ─── withFallback(New, Old, probe, key) ──────────────────────────────────────
+// A route that has a redesigned screen and the old one behind it. The server
 // decides which one shows: `probe` calls one of the new endpoints once, and a
-// 404 (the redesign is switched off with APPROVALS_REDESIGN_ENABLED=False)
-// renders the OLD component unchanged. Anything else — data, or even another
-// error — renders the NEW component, which shows the error itself; falling back
-// on a 500 would hide a real fault behind the old screen.
+// 404 (the feature is switched off, e.g. HOME_BRIEF_ENABLED=False or
+// APPROVALS_REDESIGN_ENABLED=False, or not
+// deployed yet) renders the OLD component unchanged. Anything else — data, or
+// even another error — renders the NEW component, which shows the error
+// itself; falling back on a 500 would hide a real fault behind the old screen.
 //
 // The probe's answer is handed to New as `initial`, so the first paint costs
 // one round-trip, not two. The decision is remembered for the session: the
-// switch is a deploy-time setting, and re-probing on every tab change would only
+// switch is a deploy-time setting, and re-probing on every visit would only
 // add a request.
 const decided = new Map();
 
@@ -30,7 +31,7 @@ export default function withFallback(New, Old, probe, key) {
           decided.set(name, result);
           return result;
         }
-        // Not remembered: a network blip must not pin the error to the tab
+        // Not remembered: a network blip must not pin the error to the route
         // for the rest of the session.
         return { old: false, initial: null, error: err };
       }

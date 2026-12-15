@@ -333,6 +333,9 @@ export default function Sidebar() {
         sub("Daily report", "/cm-daily-report", ["campaign_manager"]),
       ]),
       section("Performance", D.perf, [
+        // The old Home ("Active Projects" ledger and the other roles' old home
+        // screens), moved here when the Morning brief became Home (Step 2e).
+        sub("Project ledger", "/performance/ledger", ["admin", "campaign_manager", "coordination", "accounts"]),
         sub("Campaign analysis", "/campaign-analysis", ACC, { when: canSeeCampaignAnalysis }),
         sub("Daily reports", "/daily-reports", ["admin", "client"]),
         // Growth 4. The client admin reads its own; staff preview and send a test. Never client staff.
@@ -345,6 +348,8 @@ export default function Sidebar() {
       ]),
       section("Leads", D.leads, [
         sub("All leads", "/leads/all", [...ACC, ...CLIENT_SIDE]),
+        // Step 2e: Meta's lead count vs the CRM, per client. Staff only.
+        sub("Lead check", "/leads/lead-check", ACC),
         sub("Follow-ups", "/leads/follow-ups", CLIENT_SIDE),
         sub("My calls", "/leads/my-calls", CLIENT_SIDE),
         // Growth 3. Speed to lead: staff and the client admin. Site visits: a client's

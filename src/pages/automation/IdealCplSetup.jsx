@@ -1,5 +1,7 @@
 import PilotBadge from "../../components/common/PilotBadge";
 import { For, Show, createEffect, createSignal, onCleanup, onMount } from "solid-js";
+import { useSearchParams } from "@solidjs/router";
+import FromHomeChip from "../../components/common/FromHomeChip";
 import {
   getCard, listPairs, nextCard, pairHistory, saveIdealCpl, skipPair,
 } from "../../services/cplSetup";
@@ -501,6 +503,13 @@ function History(props) {
 function AllProjects(props) {
   // The filters live in the page, so coming back from a card finds the list as it was left.
   const { status, setStatus, q, setQ, page, setPage } = props.filters;
+  // Home's "Set now ›" names the pairs (?ids=client:project,…); only those rows are shown.
+  const only = () => props.only ?? null;
+  const rows = () => {
+    const all = data()?.data ?? [];
+    const set = only();
+    return set ? all.filter((r) => set.has(`${r.client_id}:${r.project_id}`)) : all;
+  };
   const [typed, setTyped] = createSignal(q());
   let wait;
   const search = (v) => {
@@ -557,11 +566,14 @@ function AllProjects(props) {
           aria-label="Search client, project or city"
           value={typed()} onInput={(e) => search(e.currentTarget.value)} />
       </div>
+      <Show when={only()}>
+        <FromHomeChip label={`Showing ${rows().length} of ${only().size} projects from Home`} onClear={() => props.onClearOnly?.()} />
+      </Show>
       <Show when={!failed()} fallback={<Problem error={failed()} onRetry={load} />}>
         <Show when={data()} fallback={<Loading />}>
-          <Show when={data()?.data?.length}
+          <Show when={rows().length}
             fallback={<p class={`py-10 text-center text-[20px] ${MUTED}`}>
-              {status() === "missing" && !q() ? "Every project has an ideal CPL." : "No project matches."}
+              {only() ? "None of those projects is on this page of the list." : status() === "missing" && !q() ? "Every project has an ideal CPL." : "No project matches."}
             </p>}>
             <div class="overflow-x-auto rounded-xl border border-[#e3e5ee] dark:border-gray-700">
               <table class={`min-w-full text-[18px] ${INK}`}>
@@ -578,7 +590,7 @@ function AllProjects(props) {
                   </tr>
                 </thead>
                 <tbody>
-                  <For each={data()?.data}>
+                  <For each={rows()}>
                     {(r) => (
                       <tr class="border-t border-[#e3e5ee] dark:border-gray-700">
                         <td class={td}>
@@ -636,7 +648,15 @@ function AllProjects(props) {
 
 export default function IdealCplSetup() {
   const toast = useBigToast();
-  const [tab, setTab] = createSignal("one");
+  const [sp, setSp] = useSearchParams();
+  // ?ids=client_id:project_id,… (from Home) opens the All projects tab on those pairs.
+  const onlyPairs = () => {
+    const raw = String(sp.ids ?? "").trim();
+    if (!raw) return null;
+    const set = new Set(raw.split(",").map((s) => s.trim()).filter((s) => /^\d+:\d+$/.test(s)));
+    return set.size ? set : null;
+  };
+  const [tab, setTab] = createSignal(onlyPairs() ? "all" : "one");
   let wrap;
 
   // ── One by one: the queue ──
@@ -669,7 +689,7 @@ export default function IdealCplSetup() {
   onMount(loadNext);
 
   // ── All projects: the list, and one card opened from it ──
-  const [status, setStatus] = createSignal("missing");
+  const [status, setStatus] = createSignal(onlyPairs() ? "all" : "missing");
   const [q, setQ] = createSignal("");
   const [page, setPage] = createSignal(1);
   const filters = { status, setStatus, q, setQ, page, setPage };
@@ -797,7 +817,7 @@ export default function IdealCplSetup() {
       </Show>
 
       <Show when={tab() === "all"}>
-        <Show when={opened()} fallback={<AllProjects filters={filters} onOpen={openPair} />}>
+        <Show when={opened()} fallback={<AllProjects filters={filters} onOpen={openPair} only={onlyPairs()} onClearOnly={() => setSp({ ids: undefined })} />}>
           <Show when={!opened()?.error}
             fallback={<Problem error={opened()?.error} onRetry={() => openPair(opened().row)} />}>
             <Show when={opened()?.card} keyed fallback={<Loading />}>

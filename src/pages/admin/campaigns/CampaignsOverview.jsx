@@ -385,7 +385,8 @@ export default function CampaignsOverview() {
 
   const role = currentRole();
   const isGlobal = GLOBAL_ROLES.includes(role);
-  const view = () => sp.view || "client";
+  // ?ids=… (Home's "See ›" on campaigns) lands on the flat list, which filters by them.
+  const view = () => sp.view || (sp.ids ? "all" : "client");
   const isList = () => view() === "client" || view() === "project";
   const set = (patch) => setSp({ ...sp, ...patch });
 

@@ -1,6 +1,7 @@
 import PilotBadge from "../../components/common/PilotBadge";
 import { For, Show, createEffect, createResource, createSignal, on } from "solid-js";
 import { useSearchParams } from "@solidjs/router";
+import FromHomeChip from "../../components/common/FromHomeChip";
 import { bulkAssign, crmMeta, downloadLeads, listLeads, listTeam } from "../../services/crm";
 import {
   Badge,
@@ -50,8 +51,13 @@ export default function LeadsPage() {
   const isClient = role === "client";
   const isRep = role === "client_staff";
   const tabs = isClient ? CLIENT_TABS : isRep ? STAFF_SALES_TABS : STAFF_TABS;
-  const [sp] = useSearchParams();
-  const [tab, setTab] = createSignal(tabs.some((t) => t.key === sp.tab) ? sp.tab : "all");
+  const [sp, setSp] = useSearchParams();
+  // ?filter=hot_waiting (Home's "See leads ›", through /leads): the Not called tab, with
+  // a chip saying why. The server's own list is the filter; nothing is recomputed here.
+  const hotWaiting = () => sp.filter === "hot_waiting";
+  const [tab, setTab] = createSignal(
+    tabs.some((t) => t.key === sp.tab) ? sp.tab : hotWaiting() && tabs.some((t) => t.key === "not_called") ? "not_called" : "all",
+  );
   const [q, setQ] = createSignal("");
   const [status, setStatus] = createSignal("");
   const [intent, setIntent] = createSignal("");
@@ -132,6 +138,9 @@ export default function LeadsPage() {
         }
       />
       <Tabs tabs={tabs} value={tab()} onChange={(k) => { setTab(k); setPicked(new Set()); }} />
+      <Show when={hotWaiting()}>
+        <FromHomeChip label="Hot leads not called yet, from Home" onClear={() => setSp({ filter: undefined, tab: undefined })} />
+      </Show>
       <div class="flex flex-wrap gap-2 mb-3">
         <input class={inputCls + " !w-64"} placeholder={isClient || isRep ? "Search name or phone" : "Search name"}
           value={q()} onInput={(e) => setQ(e.currentTarget.value)} />

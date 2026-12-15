@@ -146,3 +146,37 @@ export const BROKER_REASONS = {
   many_enquiries: "Several enquiries this week",
   ai_broker: "The answers sound like a broker",
 };
+
+// ─── Meta vs CRM lead check (Step 2e, Leads ▸ Lead check) ────────────────────
+// GET /api/leads/lead-check/ (admin, coordination, campaign managers; the same
+// client scoping as Home). Response (data):
+//   {
+//     date: "YYYY-MM-DD", missing_today: int, switched_on: bool,
+//     rule: "list" | "live_intake",          // which clients are checked, and why
+//     leads_retrieval: bool, can_fetch: bool, // admin may pull missing leads from Meta
+//     clients: [{ client_id, client, gap, since: iso|null,
+//                 projects: [{ project_id, project, meta_count, crm_count, gap,
+//                              campaigns: [{ campaign_id, name, meta_count, crm_count, gap,
+//                                            missing_meta_ids: [str], since: iso|null,
+//                                            ignored_today: bool }] }] }],
+//     crm_higher: [{ client, campaign_id, name, meta_count, crm_count }],  // never alerted
+//     strip: [{ client_id, client, days: [{ date, status: "match"|"gap"|"none", gap }] }], // 7 days
+//     yesterday: { status: "match"|"gap"|"unknown", gap }
+//   }
+// A 404 means the check is not deployed or switched off (switchedOff()).
+export const leadCheck = () => api("/leads/lead-check/");
+// Admin only. Pulls the missing leads of one campaign from Meta and ingests them (a GET
+// from Meta, so META_WRITES_ENABLED does not block it). → { fetched, ingested, note }.
+// 422 { error: "needs_leads_retrieval", message } when the token lacks leads_retrieval:
+// the message is shown as it is.
+export const fetchMissingLeads = (campaignId) => post(`/leads/lead-check/${campaignId}/fetch/`);
+// Admin only. Hides the campaign's gap for the rest of the day; the reason is required
+// (422 when empty) and goes to the learning record. → { ignored_until }.
+export const ignoreLeadGap = (campaignId, reason) => post(`/leads/lead-check/${campaignId}/ignore/`, { reason });
+
+// ─── Deliveries: "Failing now" (Step 2e, Part C) ─────────────────────────────
+// GET /crm/deliveries/?failing=1 keeps the usual rows and adds the ones failing now:
+// 3+ failed attempts and not sent, or the endpoint's last_ok_at older than 2 h while
+// new leads exist for that client. Every row additionally carries
+//   endpoint_name: str, client: str, failing_since: iso|null
+export const failingDeliveries = (params) => leadDeliveries({ ...params, failing: 1 });

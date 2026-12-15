@@ -1,6 +1,6 @@
 import PilotBadge from "../../components/common/PilotBadge";
 import { createSignal, createResource, For, Show } from "solid-js";
-import { A } from "@solidjs/router";
+import { A, useSearchParams } from "@solidjs/router";
 import { showToast } from "../../components/common/SuccessToast";
 import { errorMessage } from "../../utils/apiErrors";
 import { TransferStatusBadge } from "../../components/billing/payStatus";
@@ -44,7 +44,11 @@ const TH =
 const TD = "px-4 py-3 text-sm text-[#141826] dark:text-gray-100 align-top";
 
 export default function BankTransfers() {
-  const [status, setStatus] = createSignal("pending");
+  // ?status=<tab> (Home's "Verify ›" sends status=pending) opens that tab.
+  const [sp] = useSearchParams();
+  const [status, setStatus] = createSignal(
+    TRANSFER_STATUS_TABS.some((t) => t.value === sp.status) ? sp.status : "pending",
+  );
   const [verifyRow, setVerifyRow] = createSignal(null);
   const [rejectRow, setRejectRow] = createSignal(null);
   const [proofBusy, setProofBusy] = createSignal(null);

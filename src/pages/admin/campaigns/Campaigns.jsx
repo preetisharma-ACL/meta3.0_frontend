@@ -1,6 +1,7 @@
 import PilotBadge from "../../../components/common/PilotBadge";
 import { createSignal, createMemo, onMount, For, Show } from "solid-js";
-import { A } from "@solidjs/router";
+import { A, useSearchParams } from "@solidjs/router";
+import FromHomeChip from "../../../components/common/FromHomeChip";
 import { fetchCampaigns, resolveDateRange } from "../services/campaigns";
 import Avatar from "../../../components/common/Avatar";
 import RowsPerPageSelect from "../../../components/common/RowsPerPageSelect";
@@ -166,6 +167,14 @@ function SearchableSelect(props) {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function Campaigns() {
+  const [sp, setSp] = useSearchParams();
+  // ?ids=<campaign ids> (from Home): only those rows, on top of every other filter.
+  const onlyIds = () => {
+    const raw = String(sp.ids ?? "").trim();
+    if (!raw) return null;
+    const set = new Set(raw.split(",").map((s) => s.trim()).filter(Boolean));
+    return set.size ? set : null;
+  };
   const [allCampaigns, setAllCampaigns] = createSignal([]);
   const [loading, setLoading] = createSignal(true);
   const [error, setError] = createSignal(null);
@@ -465,8 +474,10 @@ export default function Campaigns() {
       preset && preset !== "all" ? resolveDateRange(preset) : { from: "", to: "" };
     const adId = adAccountFilter();
     const nomen = clientNomenFilter();
+    const only = onlyIds();
 
     let rows = allCampaigns().filter((c) => {
+      if (only && ![c.id, c.meta_campaign_id, c.campaign_id].some((v) => v != null && only.has(String(v)))) return false;
       if (q) {
         const hay = `${c.id ?? ""} ${c.name ?? ""} ${c.project_name ?? ""} ${c.client_nomen_name ?? ""} ${c.ad_account_name ?? ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -581,6 +592,11 @@ export default function Campaigns() {
             <circle cx="11" cy="11" r="8" />
             <path d="M21 21l-4.35-4.35" />
           </svg>
+          <Show when={onlyIds()}>
+            <div class="mb-2">
+              <FromHomeChip label={`Showing ${filtered().length} campaigns from Home`} onClear={() => setSp({ ids: undefined })} />
+            </div>
+          </Show>
           <input
             type="text"
             placeholder="Search by ID, name, project or client…"

@@ -1,4 +1,6 @@
 import { For, Show, createResource, createSignal } from "solid-js";
+import { useSearchParams } from "@solidjs/router";
+import FromHomeChip from "../../components/common/FromHomeChip";
 import ClientPicker from "../../components/crm/ClientPicker";
 import PilotBadge from "../../components/common/PilotBadge";
 import { balanceReminders, setReminderAmount } from "../../services/growth";
@@ -18,6 +20,7 @@ import { amountProblem, latestOfEpisode, linkText, lowReason, reminderStep, remi
 // episode; the next reminder uses it.
 export default function LowBalancePage() {
   const toast = useToast();
+  const [sp, setSp] = useSearchParams();
   const [client, setClient] = createSignal("");
   const [openOnly, setOpenOnly] = createSignal(false);
   const [tick, setTick] = createSignal(0);
@@ -25,6 +28,22 @@ export default function LowBalancePage() {
     () => ({ client: client(), open: openOnly() ? 1 : "", n: tick() }),
     ({ n, ...p }) => balanceReminders(p).then((r) => r.data),
   );
+  // ?days=3 (Home's "Remind them ›"): only open episodes of clients with that many
+  // days or fewer left, filtered here from the rows the server sends.
+  const days = () => {
+    const n = Number(sp.days);
+    return sp.days != null && sp.days !== "" && Number.isFinite(n) ? n : null;
+  };
+  const items = () => {
+    const all = data()?.items ?? [];
+    const d = days();
+    if (d == null) return all;
+    return all.filter((r) => {
+      if (!r.open) return false;
+      const left = Number(r.days_left ?? r.balance?.days_left);
+      return r.reason === "empty" || (Number.isFinite(left) && left <= d);
+    });
+  };
   const sw = () => data()?.switches ?? {};
   const rules = () => data()?.rules ?? {};
   const latest = () => latestOfEpisode(data()?.items ?? []);
@@ -83,10 +102,13 @@ export default function LowBalancePage() {
           At most one reminder every {rules().repeat_hours} hours and {rules().max_per_episode} per episode. Each client also needs "Low balance alerts" ticked in its Growth features.
         </p>
       </Show>
+      <Show when={days() != null && data()}>
+        <FromHomeChip label={`Showing ${items().length} running out in under ${days()} days, from Home`} onClear={() => setSp({ days: undefined })} />
+      </Show>
       <Card>
         <Show when={data()} fallback={<Show when={!data.error}><Loading /></Show>}>
-          <Show when={data().items?.length} fallback={<Empty>No low-balance reminder yet.</Empty>}>
-            <Table rows={data().items} onRow={(r) => setExpanded(expanded() === r.id ? null : r.id)} cols={[
+          <Show when={items().length} fallback={<Empty>{days() != null ? "No client is that low right now." : "No low-balance reminder yet."}</Empty>}>
+            <Table rows={items()} onRow={(r) => setExpanded(expanded() === r.id ? null : r.id)} cols={[
               { key: "created_at", label: "When", render: (r) => <span class="whitespace-nowrap">{fmtWhen(r.created_at)}</span> },
               { key: "client_name", label: "Client", render: (r) => (
                 <span class="font-semibold">{r.client_name}<PilotBadge clientId={r.client_id} /></span>) },
