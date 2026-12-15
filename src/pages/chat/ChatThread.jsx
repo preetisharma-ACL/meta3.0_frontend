@@ -25,6 +25,11 @@
 // its buttons). Its campaigns are listed under the title. A budget move is one card with two lines:
 // the increase on one campaign, then the decrease on the other, which waits until the increase has
 // gone through. A change made from here also shows in each campaign's own chat, with its Undo.
+//
+// The Create new campaign page (B14, launch/CreatePage.jsx) shows a launch chat beside its own form
+// (props.noSide: the form is the draft, so the draft panel is not shown twice). There, a message typed
+// in a section's Describe box is marked "From the form", and the "Plan we agreed" card Claude posts
+// before the Create button (B14.2) is shown as a card.
 import { For, Index, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
 import { Badge, Button, Card, ErrorNote, Loading, fmtRs, fmtWhen, inputCls, useToast } from "../../components/crm/ui";
 import {
@@ -249,7 +254,7 @@ export default function ChatThread(props) {
     changes().map((c) => [c.id, c.checks_key, c.checks_left, c.missing?.length]),
   ]);
   const heldFor = (p) => (held()[p.id]?.at === gateKey() ? held()[p.id].message : "");
-  const side = () => thread()?.kind === "launch" || changes().length > 0;
+  const side = () => !props.noSide && (thread()?.kind === "launch" || changes().length > 0);
   // The second line of a budget move's card: the decrease, which waits for the increase.
   const lowerWords = (x, up) => {
     const other = up?.name || "the other campaign";
@@ -322,12 +327,31 @@ export default function ChatThread(props) {
     );
   };
 
+  // B14.2: the plan Claude and the manager agreed, as the approver will see it.
+  const PlanCard = (pp) => (
+    <div class="my-2 mx-auto max-w-xl rounded-xl border border-[#e3e5ee] dark:border-gray-600 bg-white dark:bg-gray-900 px-4 py-3 text-sm">
+      <p class="font-bold text-[#141826] dark:text-gray-50">Plan we agreed</p>
+      <ul class="mt-1 list-disc pl-5 space-y-0.5" style={TEXT_FONT}><For each={pp.plan.lines}>{(x) => <li>{x}</li>}</For></ul>
+      <Show when={pp.plan.disagreed?.length}>
+        <p class="mt-2 text-xs font-semibold text-[#B07A14]">Points we disagreed on</p>
+        <ul class="list-disc pl-5 text-xs text-[#7a5410] space-y-0.5" style={TEXT_FONT}><For each={pp.plan.disagreed}>{(x) => <li>{x}</li>}</For></ul>
+      </Show>
+      <Show when={pp.plan.ideal_cpl}>
+        <p class="mt-2 text-xs text-[#5d6478] dark:text-gray-400">Ideal CPL {fmtRs(pp.plan.ideal_cpl)}: {pp.plan.cpl_basis}</p>
+      </Show>
+      <Show when={pp.plan.cost_cap}>
+        <p class="text-xs text-[#5d6478] dark:text-gray-400">Meta cost cap at the ideal CPL.</p>
+      </Show>
+    </div>
+  );
+
   const Message = (mp) => {
     const m = () => mp.m;
     return (
       <Show
         when={m().role !== "note"}
         fallback={
+          <Show when={!(m().kind === "plan" && m().plan)} fallback={<PlanCard plan={m().plan} />}>
           <div class={`my-2 mx-auto max-w-xl rounded-lg px-3 py-1.5 text-center text-xs ${["error", "refusal", "max_tokens", "rounds", "capped", "limit", "empty", "auto_failed"].includes(m().kind) ? "bg-[#FBF3E2] text-[#7a5410]" : m().kind === "done" ? "bg-[#E9F7F1] text-[#0f6e4e] dark:bg-green-900/20 dark:text-green-300" : "bg-[#F1F4F9] dark:bg-gray-800 text-[#5d6478] dark:text-gray-400"}`}>
             <span style={TEXT_FONT}>{m().text}</span>
             <Show when={doneOf(m())?.can_undo}>
@@ -348,12 +372,14 @@ export default function ChatThread(props) {
               {" "}<a class="font-semibold text-[#990010]" href={`/campaigns/launch?launch=${m().launch_id}`}>Open in form →</a>
             </Show>
           </div>
+          </Show>
         }
       >
         <div class={`my-2 flex ${m().role === "user" ? "justify-end" : "justify-start"}`}>
           <div class={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm ${m().role === "user" ? "bg-[#141826] text-white rounded-br-md" : "bg-[#F1F4F9] dark:bg-gray-800 text-[#141826] dark:text-gray-100 rounded-bl-md"}`}>
             <p class={`text-[11px] font-semibold mb-0.5 ${m().role === "user" ? "text-white/60" : "text-[#8f96ad]"}`}>
               {m().role === "user" ? m().author || "You" : "Claude"} · {fmtWhen(m().at)}
+              <Show when={m().describe}> · From the form</Show>
             </p>
             <Show when={m().text}>
               <p class="whitespace-pre-wrap break-words leading-relaxed" style={TEXT_FONT} dir="auto">{m().text}</p>
