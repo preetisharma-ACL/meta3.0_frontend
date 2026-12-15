@@ -21,6 +21,7 @@ const defaultUser = {
   cmProfile: null, // { tier, is_active } | null
   isSuperuser: false, // Django is_superuser — gates the Control Centre
   canUseCplSetup: false, // server's answer for Automation ▸ Set ideal CPLs (see below)
+  chat: null, // server's answer for the campaign chat screens: { launch, help, guidance, costs }
   raw: null, // the /auth/me body as sent, for screens that show profile fields
 };
 
@@ -173,6 +174,25 @@ export const canUseCplSetup = () => {
   if (auth.canUseCplSetup === true) return true;
   return auth.role === "admin" || auth.role === "coordination";
 };
+
+// ─── Campaign chat gates ──────────────────────────────────────────────────────
+// Whether the chat exists at all is a server switch (CAMPAIGN_CHAT_ENABLED and
+// its two companions), and who may use it is the server's rule, so /auth/me
+// answers all four questions and these are straight reads of that answer:
+//   launch    Campaigns ▸ Launch by chat
+//   help      "Ask Claude about this campaign" on a campaign's page
+//   guidance  Automation ▸ Guidance for Claude
+//   costs     Automation ▸ AI costs (admin and Tier 1)
+// Fails CLOSED: an old session, or /auth/me not back yet, shows no entry. With
+// the switch off the endpoints answer 404 whatever the menu shows.
+const chatFlag = (key) => {
+  const flags = currentUser.loaded ? currentUser.chat : readAuth()?.chat;
+  return flags?.[key] === true;
+};
+export const canLaunchByChat = () => chatFlag("launch");
+export const canAskClaude = () => chatFlag("help");
+export const canSeeGuidance = () => chatFlag("guidance");
+export const canSeeAiCosts = () => chatFlag("costs");
 
 // ─── Control Centre gate ──────────────────────────────────────────────────────
 // Django is_superuser from /auth/me — independent of role. Fails closed: an
@@ -445,6 +465,7 @@ export const loadCurrentUser = async (force = false) => {
         cmProfile: u.cm_profile ?? null,
         isSuperuser: u.is_superuser === true,
         canUseCplSetup: u.can_use_cpl_setup === true,
+        chat: u.chat ?? null,
         raw: u,
       });
 
@@ -463,6 +484,7 @@ export const loadCurrentUser = async (force = false) => {
           auth.cmActive = u.cm_profile?.is_active === true;
           auth.isSuperuser = u.is_superuser === true;
           auth.canUseCplSetup = u.can_use_cpl_setup === true;
+          auth.chat = u.chat ?? null;
           localStorage.setItem("auth", JSON.stringify(auth));
         }
       } catch {}

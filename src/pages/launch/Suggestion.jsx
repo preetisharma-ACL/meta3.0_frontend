@@ -168,6 +168,16 @@ export default function SuggestionPanel(p) {
             </ul>
           </Show>
 
+          {/* ── Team notes: what the team has told Claude to remember for this client (Guidance) ── */}
+          <Show when={s().team_notes?.length}>
+            <p class="text-[12.5px] font-semibold text-[#5d6478] mt-4 mb-1">Team notes</p>
+            <ul class="text-sm space-y-1 list-disc pl-5">
+              <For each={s().team_notes}>
+                {(n) => <li dir="auto">{n.text} <span class="text-xs text-[#8f96ad]">({n.scope_label})</span></li>}
+              </For>
+            </ul>
+          </Show>
+
           {/* ── AI notes ── */}
           <p class="text-[12.5px] font-semibold text-[#5d6478] mt-4 mb-1">AI notes</p>
           <Show when={s().ai?.used} fallback={<p class="text-sm text-[#8f96ad]">{s().ai?.skipped_reason || "AI was off for this suggestion."}</p>}>

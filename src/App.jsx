@@ -120,6 +120,9 @@ import LeadFeedbackPage from "./pages/crm/LeadFeedbackPage";
 import BrokerListPage from "./pages/crm/BrokerListPage";
 import LaunchPage from "./pages/launch/LaunchPage";
 import IdealCplSetup from "./pages/automation/IdealCplSetup";
+import ChatPage from "./pages/chat/ChatPage";
+import GuidancePage from "./pages/chat/GuidancePage";
+import AiCostsPage from "./pages/chat/AiCostsPage";
 import {
   InboxApprovals, InboxAlerts, LeadFixesHub, CreativesHub, AdAccountsHub, CampaignsHub, ProposalsHub,
   ClientsHub, FundingHub, TeamManagersHub, SalesTeamHub, RatesHub, NamesHub, AutomationHub,
@@ -391,6 +394,32 @@ function App() {
               component={() => (
                 <AdminRoute roles={["admin", "campaign_manager", "coordination"]}>
                   <LaunchPage />
+                </AdminRoute>
+              )}
+            />
+            {/* Campaign chat. Role is only half the gate: each page also asks /auth/me whether the
+                server has the chat switched on, and the endpoints answer 404 while it is off. */}
+            <Route
+              path="/campaigns/chat"
+              component={() => (
+                <AdminRoute roles={["admin", "campaign_manager"]}>
+                  <ChatPage />
+                </AdminRoute>
+              )}
+            />
+            <Route
+              path="/automation/guidance"
+              component={() => (
+                <AdminRoute roles={["admin", "campaign_manager"]}>
+                  <GuidancePage />
+                </AdminRoute>
+              )}
+            />
+            <Route
+              path="/automation/ai-costs"
+              component={() => (
+                <AdminRoute roles={["admin", "campaign_manager"]}>
+                  <AiCostsPage />
                 </AdminRoute>
               )}
             />

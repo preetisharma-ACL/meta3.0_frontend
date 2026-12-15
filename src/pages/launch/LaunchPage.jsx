@@ -1,9 +1,9 @@
 import { For, Show, createResource, createSignal } from "solid-js";
-import { useSearchParams } from "@solidjs/router";
+import { useNavigate, useSearchParams } from "@solidjs/router";
 import { launchOptions, listLaunches, startLaunch, STATUS_TONE } from "../../services/launch";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Loading, Modal, PageHeader, Table, ago, currentRole, fmtRs, inputCls, useToast } from "../../components/crm/ui";
+import { canLaunchByChat } from "../../stores/currentUser";
 import LaunchEditor from "./LaunchEditor";
-import CampaignChat from "./CampaignChat";
 import MetaAssets from "./MetaAssets";
 import Rejections from "./Rejections";
 
@@ -41,7 +41,7 @@ function LaunchList(props) {
   const preset = /^\d+$/.test(String(arrived.client ?? "")) ? String(arrived.client) : "";
   const mayStart = ["admin", "campaign_manager"].includes(currentRole());
   const [open, setOpen] = createSignal(preset && mayStart ? "quick" : "");   // "" closed · "full" · "quick"
-  const [chat, setChat] = createSignal(false);       // Campaign chat, preview only
+  const navigate = useNavigate();
   const [client, setClient] = createSignal(preset);
   const [busy, setBusy] = createSignal(false);
   const toast = useToast();
@@ -79,9 +79,16 @@ function LaunchList(props) {
                   Secondary first, primary last, as everywhere else on this page. */}
               <Button onClick={() => props.onView("rejections")} title="Ads Meta turned down on live campaigns, and whether the client has been told.">Turned down by Meta</Button>
               <Button onClick={() => props.onView("assets")} title="The Page, ad account, lead form and Instagram account each client may be advertised on.">Approved Meta assets</Button>
-              <Button onClick={() => setChat(true)} title="A preview of the campaign chat: scripted replies, nothing sent to Claude or Meta.">Campaign chat</Button>
               <Button onClick={() => setOpen("full")} title="Set every field by hand: project, budget, audience and ads, with nothing suggested.">Full form</Button>
-              <Button kind="primary" onClick={() => setOpen("quick")} title="Give the Page, the form and the ad text. The audience and the CPL are suggested from the best past campaigns.">New campaign</Button>
+              {/* With campaign chat switched on (the server says so in /auth/me) the main button is
+                  "Launch by chat", Quick launch is second and the full form third. With it off the
+                  page is exactly as before: "New campaign" opens Quick launch. */}
+              <Show when={canLaunchByChat()} fallback={
+                <Button kind="primary" onClick={() => setOpen("quick")} title="Give the Page, the form and the ad text. The audience and the CPL are suggested from the best past campaigns.">New campaign</Button>
+              }>
+                <Button onClick={() => setOpen("quick")} title="Give the Page, the form and the ad text. The audience and the CPL are suggested from the best past campaigns.">Quick launch</Button>
+                <Button kind="primary" onClick={() => navigate("/campaigns/chat")} title="Tell Claude about the campaign in your own words. It fills the draft from the client's past campaigns and you check it.">Launch by chat</Button>
+              </Show>
             </div>
           </Show>
         }
@@ -106,7 +113,7 @@ function LaunchList(props) {
       <ErrorNote error={data.error} />
       <Card>
         <Show when={!data.loading || data()} fallback={<Loading />}>
-          <Show when={data()?.data?.length} fallback={<Empty>No campaigns here yet. Press “New campaign” to start one.</Empty>}>
+          <Show when={data()?.data?.length} fallback={<Empty>No campaigns here yet. Press “{canLaunchByChat() ? "Launch by chat" : "New campaign"}” to start one.</Empty>}>
             <Table
               onRow={(r) => props.onOpen(r.id)}
               rows={data().data}
@@ -122,8 +129,7 @@ function LaunchList(props) {
           </Show>
         </Show>
       </Card>
-      <CampaignChat open={chat()} onClose={() => setChat(false)} />
-      <Modal open={!!open()} title={open() === "quick" ? "New campaign" : "Full form"} onClose={() => setOpen("")}>
+      <Modal open={!!open()} title={open() === "quick" ? (canLaunchByChat() ? "Quick launch" : "New campaign") : "Full form"} onClose={() => setOpen("")}>
         <Field label="Client">
           <select class={inputCls} value={client()} onChange={(e) => setClient(e.currentTarget.value)}>
             <option value="">Choose a client</option>

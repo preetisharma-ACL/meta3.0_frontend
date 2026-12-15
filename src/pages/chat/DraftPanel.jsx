@@ -1,0 +1,251 @@
+// Beside a chat: the draft Claude is filling in (DraftPanel), or a change to a live campaign that it
+// prepared (ChangePanel), each with its "Before launch" checklist.
+//
+// The draft itself is read-only here on purpose. It is the same LaunchRequest the launch form edits,
+// so anything that needs a hand ("Open in form") is changed there and shows up here on the next
+// refresh.
+//
+// The checklist is the launch form's own card (pages/launch/Checklist.jsx), not a copy of it: the
+// same lines, read from and answered through the launch app's endpoints. A line is ticked here by
+// the person who is logged in, and their name is kept with it. Claude can read the checklist and say
+// which lines are waiting. It cannot tick one, and the server refuses the button Claude offers until
+// every line that is not green has a person's answer.
+import { For, Show } from "solid-js";
+import { Badge, Card, currentRole, fmtRs } from "../../components/crm/ui";
+import { STATUS_TONE } from "../../services/launch";
+import { mediaUrl } from "../../services/chat";
+import Checklist from "../launch/Checklist";
+
+const GENDER = (g) => (g?.[0] === 1 ? "Men" : g?.[0] === 2 ? "Women" : "All genders");
+const CTA = {
+  LEARN_MORE: "Learn more", SIGN_UP: "Sign up", APPLY_NOW: "Apply now", GET_QUOTE: "Get quote",
+  SUBSCRIBE: "Subscribe", DOWNLOAD: "Download",
+};
+const EDITABLE = ["draft", "failed", "rejected"];
+
+const Row = (p) => (
+  <div class="flex items-baseline justify-between gap-3 py-1.5 border-b border-[#F0F3F8] dark:border-gray-800 text-sm">
+    <span class="text-[#5d6478] dark:text-gray-400 shrink-0">{p.label}</span>
+    <span class={`text-right break-words min-w-0 ${p.value ? "font-semibold text-[#141826] dark:text-gray-100" : "text-[#8f96ad]"}`}>
+      {p.value || p.empty || "Not chosen yet"}
+    </span>
+  </div>
+);
+
+// The checklist card reads itself again when its `version` changes. Here that is whenever the chat's
+// own picture of the checks moves: Claude edited the draft, somebody did in the form, or a line was
+// answered. It does not move on an ordinary refresh, so a note somebody is writing is left alone.
+const versionOf = (x) => `${x?.id}|${x?.checks_key}|${x?.checks_left}|${x?.checks_stale}`;
+
+// The line at the top of a card that says the checklist under it is waiting, and takes you there.
+const Waiting = (p) => (
+  <Show when={p.stale || p.left > 0}>
+    <button
+      type="button"
+      class="mb-2 w-full rounded-lg border border-[#F2DFB6] bg-[#FBF3E2] px-3 py-2 text-left text-sm text-[#7a5410]"
+      onClick={() => p.go()}
+    >
+      {p.stale
+        ? "This changed after it was last checked. Press “Check again” on the checklist below. ↓"
+        : `${p.left === 1 ? "1 line" : `${p.left} lines`} on the checklist below still ${p.left === 1 ? "needs" : "need"} your answer. Claude can't answer for you. ↓`}
+    </button>
+  </Show>
+);
+
+export default function DraftPanel(props) {
+  const d = () => props.draft;
+  const t = () => d()?.targeting || {};
+  // What is missing from the draft itself. The checklist's own lines are on the card below.
+  const missing = () => d()?.missing ?? d()?.problems ?? [];
+  const left = () => d()?.checks_left || 0;
+  let listEl;
+  return (
+    <>
+      <Card class="p-4">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <h2 class="text-sm font-bold text-[#141826] dark:text-gray-50">The draft</h2>
+          <Show when={d()}>
+            <a class="text-sm font-semibold text-[#990010]" href={`/campaigns/launch?launch=${d().id}`}>Open in form →</a>
+          </Show>
+        </div>
+        <Show
+          when={d()}
+          fallback={
+            <p class="text-sm text-[#8f96ad]">
+              No draft yet. Claude starts one as soon as it knows the client and the daily budget, and fills it in here as you talk.
+            </p>
+          }
+        >
+          <p class="text-sm font-semibold text-[#141826] dark:text-gray-100 break-words">{d().campaign_name || "Not named yet"}</p>
+          <div class="mt-1 mb-2 flex flex-wrap items-center gap-1.5">
+            <Badge tone={STATUS_TONE[d().status]}>{d().status_label}</Badge>
+            <Show when={d().quick}><Badge tone="navy">Quick launch</Badge></Show>
+          </div>
+          <Show when={d().error}>
+            <p class="mb-2 rounded-lg border border-[#F3CBD1] bg-[#fbe9ea] px-3 py-2 text-sm text-[#990010] break-words">{d().error}</p>
+          </Show>
+          <Show when={d().checks_shown && !missing().length}>
+            <Waiting left={left()} stale={d().checks_stale} go={() => listEl?.scrollIntoView({ behavior: "smooth", block: "start" })} />
+          </Show>
+
+          <Row label="Client" value={d().client_name} />
+          <Row label="Project" value={d().project} />
+          <Row label="Per day" value={d().daily_budget != null ? fmtRs(d().daily_budget) : ""} empty="Not set yet" />
+          <Row label="Ad account" value={d().ad_account_name} />
+          <Row label="Facebook Page" value={d().page_name} />
+          <Row label="Lead form" value={d().lead_form_name} />
+          <Row label="Starts" value={d().start_date} empty="Not set yet" />
+          <Show when={d().end_date}><Row label="Ends" value={d().end_date} /></Show>
+          <Row label="Suggested CPL" value={d().suggested_cpl != null ? fmtRs(d().suggested_cpl) : ""} empty="No suggestion yet" />
+          <Row label="Ideal CPL" value={d().ideal_cpl != null ? fmtRs(d().ideal_cpl) : ""} empty="Not set yet" />
+
+          <p class="mt-3 mb-1 text-[12.5px] font-semibold text-[#5d6478]">Audience</p>
+          <Show when={(t().cities || []).length || (t().pins || []).length} fallback={<p class="text-sm text-[#8f96ad]">No city chosen yet.</p>}>
+            <div class="flex flex-wrap gap-1.5">
+              <For each={t().cities || []}>
+                {(c) => <span class="rounded-full bg-[#EEF2F7] dark:bg-[#1A2B45] px-2.5 py-0.5 text-xs">{c.name || c.key} · {c.radius} km</span>}
+              </For>
+              <Show when={(t().pins || []).length}>
+                <span class="rounded-full bg-[#EEF2F7] dark:bg-[#1A2B45] px-2.5 py-0.5 text-xs">{t().pins.length} map pin{t().pins.length > 1 ? "s" : ""}</span>
+              </Show>
+            </div>
+            <p class="mt-1.5 text-sm">
+              Ages {t().age_min ?? 25} to {t().age_max ?? 65} · {GENDER(t().genders)}
+              <Show when={t().advantage_audience}> · Advantage+ audience on</Show>
+            </p>
+            <Show when={(t().interests || []).length}>
+              <div class="mt-1.5 flex flex-wrap gap-1.5">
+                <For each={t().interests}>
+                  {(i) => <span class="rounded-full bg-[#F1F4F9] dark:bg-gray-800 px-2.5 py-0.5 text-xs">{i.name || i.id}</span>}
+                </For>
+              </div>
+            </Show>
+          </Show>
+
+          <p class="mt-3 mb-1 text-[12.5px] font-semibold text-[#5d6478]">Ads</p>
+          <Show when={d().ads?.length} fallback={<p class="text-sm text-[#8f96ad]">No ads yet. Attach the founder video, the project video and a static image in the chat.</p>}>
+            <div class="grid grid-cols-3 gap-2">
+              <For each={d().ads}>
+                {(a) => (
+                  <div class="rounded-lg border border-[#e3e5ee] dark:border-gray-600 p-1.5">
+                    <Show
+                      when={a.thumbnail_url}
+                      fallback={
+                        <div class="w-full h-16 rounded-md bg-[#F1F4F9] dark:bg-gray-800 flex items-center justify-center text-[11px] text-[#8f96ad]">
+                          {a.has_media ? (a.is_video ? "Video" : "Image") : "Missing"}
+                        </div>
+                      }
+                    >
+                      <img src={mediaUrl(a.thumbnail_url)} class="w-full h-16 object-cover rounded-md" alt="" />
+                    </Show>
+                    <p class="mt-1 text-[11px] font-semibold text-[#141826] dark:text-gray-100 truncate">{a.slot_label}</p>
+                    <p class="text-[11px] text-[#8f96ad] truncate" title={a.file_name || ""}>{a.file_name || (a.has_media ? "From the library" : "No file yet")}</p>
+                  </div>
+                )}
+              </For>
+            </div>
+          </Show>
+
+          <p class="mt-3 mb-1 text-[12.5px] font-semibold text-[#5d6478]">Ad text</p>
+          <Show when={d().primary_text} fallback={<p class="text-sm text-[#8f96ad]">Not written yet.</p>}>
+            <p class="text-sm whitespace-pre-wrap break-words" dir="auto">{d().primary_text}</p>
+            <Show when={d().headline}><p class="mt-1 text-sm font-semibold break-words" dir="auto">{d().headline}</p></Show>
+            <Show when={d().description}><p class="text-xs text-[#5d6478] break-words" dir="auto">{d().description}</p></Show>
+            <p class="mt-1 text-xs text-[#8f96ad]">Button: {CTA[d().cta_type] || d().cta_type}</p>
+          </Show>
+
+          <p class="mt-3 mb-1 text-[12.5px] font-semibold text-[#5d6478]">Still missing from the draft</p>
+          <Show
+            when={missing().length}
+            fallback={
+              <p class="text-sm text-[#15966A]">
+                {!EDITABLE.includes(d().status)
+                  ? "Nothing left to fix here."
+                  : left() || d().checks_stale
+                    ? "Nothing. What is left is on the checklist below."
+                    : "Nothing, and the checklist is answered. Ask Claude for the “Create paused in Meta” button, or create it from the form."}
+              </p>
+            }
+          >
+            <ul class="text-sm text-[#990010] list-disc pl-5 space-y-0.5"><For each={missing()}>{(x) => <li>{x}</li>}</For></ul>
+          </Show>
+          <Show when={d().warnings?.length}>
+            <ul class="mt-2 text-xs text-[#B07A14] list-disc pl-5 space-y-0.5"><For each={d().warnings}>{(x) => <li>{x}</li>}</For></ul>
+          </Show>
+        </Show>
+      </Card>
+
+      {/* The launch form's own checklist, for the same draft. Shown for the same statuses as there. */}
+      <Show when={d()?.checks_shown}>
+        <div ref={listEl}>
+          <Checklist
+            id={d().id}
+            class="!p-4 !mb-0"
+            toast={props.toast}
+            source="chat"
+            canEdit={!!d().can_edit}
+            canAnswer={d().status === "waiting_approval" && ["admin", "campaign_manager"].includes(currentRole())}
+            version={versionOf(d())}
+            onAnswered={() => props.onChanged?.()}
+          />
+        </div>
+      </Show>
+    </>
+  );
+}
+
+// A change to a campaign that is already in Meta (new text, a new audience, another ad or ad set),
+// prepared in this chat and not sent yet. Its checklist is the change's own.
+export function ChangePanel(props) {
+  const c = () => props.change;
+  const left = () => c().checks_left || 0;
+  let listEl;
+  return (
+    <>
+      <Card class="p-4">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <h2 class="text-sm font-bold text-[#141826] dark:text-gray-50">The change</h2>
+          <a class="text-sm font-semibold text-[#990010]" href={`/campaigns/launch?launch=${c().launch_id}`}>Open in form →</a>
+        </div>
+        <p class="text-sm font-semibold text-[#141826] dark:text-gray-100 break-words" dir="auto">{c().summary}</p>
+        <p class="mt-0.5 text-xs text-[#5d6478] break-words">{c().campaign_name}</p>
+        <div class="mt-1 mb-2 flex flex-wrap items-center gap-1.5">
+          <Badge tone={STATUS_TONE[c().status] || "slate"}>{c().status_label}</Badge>
+          <Show when={c().needs_approval}><Badge tone="navy">Goes to approval</Badge></Show>
+        </div>
+        <Show when={c().error}>
+          <p class="mb-2 rounded-lg border border-[#F3CBD1] bg-[#fbe9ea] px-3 py-2 text-sm text-[#990010] break-words">{c().error}</p>
+        </Show>
+        <Show
+          when={c().missing?.length}
+          fallback={
+            <Show
+              when={c().checks_shown && (left() || c().checks_stale)}
+              fallback={<p class="text-sm text-[#15966A]">Nothing left. Press the button Claude offered, or ask Claude for it.</p>}
+            >
+              <Waiting left={left()} stale={c().checks_stale} go={() => listEl?.scrollIntoView({ behavior: "smooth", block: "start" })} />
+            </Show>
+          }
+        >
+          <p class="mb-1 text-[12.5px] font-semibold text-[#5d6478]">Still missing from the change</p>
+          <ul class="text-sm text-[#990010] list-disc pl-5 space-y-0.5"><For each={c().missing}>{(x) => <li>{x}</li>}</For></ul>
+        </Show>
+      </Card>
+
+      <Show when={c().checks_shown}>
+        <div ref={listEl}>
+          <Checklist
+            changeId={c().id}
+            title="Before this change goes to Meta"
+            class="!p-4 !mb-0"
+            toast={props.toast}
+            source="chat"
+            canEdit={!!c().can_edit}
+            version={versionOf(c())}
+            onAnswered={() => props.onChanged?.()}
+          />
+        </div>
+      </Show>
+    </>
+  );
+}

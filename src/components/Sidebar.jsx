@@ -16,6 +16,9 @@ import {
   isSeniorCM,
   isSuperuser,
   canSeeCampaignAnalysis,
+  canLaunchByChat,
+  canSeeGuidance,
+  canSeeAiCosts,
 } from "../stores/currentUser";
 import { cplSetupLeft } from "../stores/cplSetupLeft";
 import {
@@ -351,6 +354,8 @@ export default function Sidebar() {
         sub("Lead downloads", "/leads/downloads", ["admin", "client"]),
       ]),
       section("Campaigns", D.campaigns, [
+        // Shown only while the server has campaign chat switched on (/auth/me says so).
+        sub("Launch by chat", "/campaigns/chat", AC, { when: canLaunchByChat }),
         sub("Campaigns", "/campaigns", AC),
         sub("Launch campaign", "/campaigns/launch", [...AC, "coordination"]),
         sub("Allowed budget", "/allowed-budget", AC),
@@ -364,6 +369,8 @@ export default function Sidebar() {
         sub("Set ideal CPLs", "/automation/ideal-cpl", ACC, { when: canUseCplSetup, badge: n(cplSetupLeft()) }),
         sub("CPL alert rules", "/cpl-rules", ACC),
         sub("Budget Guard", "/budget-guard", ["admin"], { badge: n(budgetGuardPending()) }),
+        sub("Guidance for Claude", "/automation/guidance", AC, { when: canSeeGuidance }),
+        sub("AI costs", "/automation/ai-costs", AC, { when: canSeeAiCosts }),
       ]),
       section("Clients", D.clients, [
         sub("Clients", "/hub/clients", ACC),

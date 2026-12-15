@@ -26,6 +26,7 @@ import {
 } from "../cacheStore/appStore";
 import useRole, { seesClientView } from "../hooks/useRole";
 import AIInsightButton from "../components/AIInsightButton";
+import AskClaudeButton from "./chat/AskClaudeButton";
 import CampaignStatusControl from "../components/CampaignStatusControl";
 import CampaignBudgetControl from "../components/CampaignBudgetControl";
 import CampaignOwnershipControl from "../components/campaignOwnership/CampaignOwnershipControl";
@@ -297,6 +298,9 @@ export default function CampaignDetails() {
 
       {/* AI Insight (admin + Tier 1 CM only) */}
       <AIInsightButton campaignId={campaignId} />
+
+      {/* Opens the chat about this campaign. Hidden unless the server has it switched on. */}
+      <AskClaudeButton campaignId={campaignId} />
 
       {/* Date-range filter for the overview KPIs */}
       <div class="flex flex-wrap items-center justify-end gap-3 mb-6">
