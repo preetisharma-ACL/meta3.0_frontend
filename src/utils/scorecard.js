@@ -1,5 +1,6 @@
 // ─── Creative scorecard (Growth 2): what a cell says ──────────────────────────
-// Plain functions with no imports, so scripts/verify-scorecard.mjs can check them.
+// Plain functions, so scripts/verify-scorecard.mjs can check them. The one import,
+// ./safeCell.js, has no imports of its own and keeps its .js so plain Node finds it.
 //
 // The server (GET /api/growth/scorecard/) does every sum and every rule; these only turn
 // its answer into words. Three rules a reader must never get wrong:
@@ -9,6 +10,8 @@
 //     (or no visit) so far.
 //   * A rank is only ever within one property type and city band, by CPQL when the whole
 //     band has one, otherwise by CPL — the rank text says which.
+
+import { safeCell } from "./safeCell.js";
 
 const given = (v) => v != null && v !== "";
 
@@ -170,7 +173,10 @@ const CSV_NUMBERS = [
   ["Rank", (r) => rankText(r)], ["Wearing out (ads)", (r) => r.wearing_out],
 ];
 
-const cell = (v) => {
+// The CSV cell. safeCell first: a title or name that starts with = + - @ is not run
+// as a formula when the file is opened (SEC-24).
+const cell = (value) => {
+  const v = safeCell(value);
   const s = v == null ? "" : String(v);
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };

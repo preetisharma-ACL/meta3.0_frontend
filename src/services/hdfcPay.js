@@ -1,6 +1,7 @@
 import { api, BASE_URL } from "../api/api";
 import { fetchPaymentClients } from "./payments";
 import { fetchClientRosterWithStatus } from "./leadReplacement";
+import { safeCell } from "../utils/safeCell";
 
 // ─── HDFC online payments ─────────────────────────────────────────────────────
 // Credit card collection through the HDFC gateway, backend 3d5995a + 202e494.
@@ -1221,22 +1222,25 @@ const csvEscape = (v) => {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
+// Every text cell from the server goes through safeCell, so a client name starting
+// with = + - @ is not run as a formula (SEC-24). The amounts are csvNum's plain
+// numbers and are left as they are.
 export const reportRowToCsv = (row) => {
   const d = effectiveOrderDate(row);
   return [
-    csvDateTime(d.value),
+    safeCell(csvDateTime(d.value)),
     // Which field that timestamp came from, so a reconciliation against the
     // settlement report never silently treats a created date as a paid date.
     d.field === "paid_on" ? "paid_on" : d.field === "created_at" ? "created_at" : "",
-    row?.client ?? "",
-    row?.order_id ?? "",
-    row?.bank_ref ?? "",
-    row?.method ?? "",
-    orderKindLabel(row) === "—" ? "" : orderKindLabel(row),
+    safeCell(row?.client ?? ""),
+    safeCell(row?.order_id ?? ""),
+    safeCell(row?.bank_ref ?? ""),
+    safeCell(row?.method ?? ""),
+    safeCell(orderKindLabel(row) === "—" ? "" : orderKindLabel(row)),
     csvNum(row?.amount_paid),
     csvNum(row?.tds_amount),
     csvNum(row?.credited),
-    row?.status_label || row?.status || "",
+    safeCell(row?.status_label || row?.status || ""),
   ];
 };
 

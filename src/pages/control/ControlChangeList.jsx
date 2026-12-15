@@ -20,6 +20,7 @@ import {
   INPUT,
   CARD,
 } from "./ControlUI";
+import { safeCell } from "../../utils/safeCell";
 
 // ─── Data Console: change list (/control/data/:app/:model) ────────────────────
 // Django admin's changelist over the API. The page's own URL query string IS
@@ -322,7 +323,8 @@ export default function ControlChangeList() {
     const cols = d()?.columns ?? [];
     const esc = (v) => {
       const t = showValue(v);
-      const s = t === "—" ? "" : t;
+      // Text that starts with = + - @ is not run as a formula (SEC-24); a number stays a number.
+      const s = t === "—" ? "" : typeof v === "number" ? t : safeCell(t);
       return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
     const lines = [
