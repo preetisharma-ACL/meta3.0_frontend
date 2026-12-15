@@ -1,4 +1,4 @@
-import { useParams } from "@solidjs/router";
+import { useParams, useSearchParams } from "@solidjs/router";
 import LeadsChart from "../components/LeadsCharts";
 import {
   Folder,
@@ -27,6 +27,9 @@ import {
 import useRole, { seesClientView } from "../hooks/useRole";
 import AIInsightButton from "../components/AIInsightButton";
 import AskClaudeButton from "./chat/AskClaudeButton";
+import CampaignChatDrawer, { ChatWithClaudeButton } from "./chat/CampaignChat";
+import { postInsightToChat } from "../services/chat";
+import { canChatOnCampaign, canUseAI } from "../stores/currentUser";
 import CampaignStatusControl from "../components/CampaignStatusControl";
 import CampaignBudgetControl from "../components/CampaignBudgetControl";
 import CampaignOwnershipControl from "../components/campaignOwnership/CampaignOwnershipControl";
@@ -116,6 +119,36 @@ export default function CampaignDetails() {
   // ── Write helper ─────────────────────────────────────────────────────────
   const setCampaignCache = (patch) =>
     setCampaignDetailsCache(campaignId, (prev) => ({ ...prev, ...patch }));
+
+  // ── The campaign's chat with Claude (B13) ────────────────────────────────
+  // Open while the address has ?chat=1, so the "Chat" links on the campaign lists open it straight
+  // away and Back closes it. Shown only when the server has the campaign chat switched on.
+  const [sp, setSp] = useSearchParams();
+  const chatOpen = () => sp.chat === "1" && canChatOnCampaign();
+  const openChat = () => setSp({ chat: "1" });
+  const closeChat = () => setSp({ chat: undefined });
+  const [chatPoke, setChatPoke] = createSignal(0);
+  // A change from the chat went through or was undone: reload the campaign, so the status, budget and
+  // the header's buttons show it. (History reads afresh each time it is opened.)
+  const reloadCampaign = async () => {
+    try {
+      const res = await fetchCampaignDetails(campaignId);
+      setCampaignCache({ data: res.data, lastFetched: Date.now(), loading: false });
+    } catch (err) {
+      console.error(err);
+    }
+  };
+  // An AI Insight was generated: post it in the campaign's chat as a line the team can reply to.
+  // The server posts its own copy of the words. If this fails the insight still shows on the page.
+  const insightToChat = async () => {
+    if (!canChatOnCampaign()) return;
+    try {
+      await postInsightToChat(campaignId);
+      setChatPoke(chatPoke() + 1);
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   onMount(async () => {
     // ── 1. Fetch campaign details (cached) ───────────────────────────────
@@ -296,11 +329,34 @@ export default function CampaignDetails() {
         </ul>
       </nav>
 
-      {/* AI Insight (admin + Tier 1 CM only) */}
-      <AIInsightButton campaignId={campaignId} />
+      {/* AI Insight (admin + Tier 1 CM only), with "Chat with Claude" beside "Generate AI Insight" */}
+      <AIInsightButton
+        campaignId={campaignId}
+        extra={<ChatWithClaudeButton onClick={openChat} />}
+        onInsight={insightToChat}
+      />
 
-      {/* Opens the chat about this campaign. Hidden unless the server has it switched on. */}
-      <AskClaudeButton campaignId={campaignId} />
+      {/* Managers who don't see the AI Insight card still get the campaign's chat. */}
+      <Show when={!canUseAI() && canChatOnCampaign()}>
+        <div class="flex justify-end mb-4">
+          <ChatWithClaudeButton onClick={openChat} />
+        </div>
+      </Show>
+
+      {/* The older "Ask Claude about this campaign" chat, while the campaign's own chat is switched
+          off. With it on, the campaign's chat is the one place to talk about this campaign. */}
+      <Show when={!canChatOnCampaign()}>
+        <AskClaudeButton campaignId={campaignId} />
+      </Show>
+
+      <CampaignChatDrawer
+        open={chatOpen()}
+        campaignId={campaignId}
+        campaignName={campaign()?.name}
+        poke={chatPoke()}
+        onClose={closeChat}
+        onChanged={reloadCampaign}
+      />
 
       {/* Date-range filter for the overview KPIs */}
       <div class="flex flex-wrap items-center justify-end gap-3 mb-6">

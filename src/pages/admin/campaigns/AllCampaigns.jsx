@@ -10,7 +10,7 @@ import BulkBar, { canTickCampaigns } from "../../../components/campaigns/BulkBar
 import CampaignStatusControl from "../../../components/CampaignStatusControl";
 import CampaignOwnershipControl from "../../../components/campaignOwnership/CampaignOwnershipControl";
 import {
-  canReassignCampaigns, canSeeOwnershipHistory, canWriteCampaigns,
+  canChatOnCampaign, canReassignCampaigns, canSeeOwnershipHistory, canWriteCampaigns,
 } from "../../../stores/currentUser";
 import { scopeKey } from "../../../stores/cmScope";
 import {
@@ -265,6 +265,11 @@ export default function AllCampaigns(props) {
                         <td class={cell} style={nameStyle()}>
                           <A class="font-semibold text-[#141826] dark:text-gray-100 hover:text-[#990010] break-words"
                              href={`/campaign/${c.id}`}>{c.name}</A>
+                          {/* The campaign's chat with Claude (B13), on its page. Only while the server has it on. */}
+                          <Show when={canChatOnCampaign()}>
+                            {" "}<A class="ml-1 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold text-purple-700 dark:text-purple-300 ring-1 ring-purple-200 dark:ring-purple-700 hover:bg-purple-50 dark:hover:bg-purple-900/20 whitespace-nowrap"
+                                   href={`/campaign/${c.id}?chat=1`} title="Chat with Claude about this campaign">Chat</A>
+                          </Show>
                         </td>
                         <td class={`${cell} whitespace-nowrap`}>
                           {c.client_nomen_name ?? "—"}

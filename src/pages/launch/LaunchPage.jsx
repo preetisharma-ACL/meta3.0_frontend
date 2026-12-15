@@ -1,9 +1,9 @@
 import PilotBadge from "../../components/common/PilotBadge";
 import { For, Show, createResource, createSignal } from "solid-js";
-import { useNavigate, useSearchParams } from "@solidjs/router";
+import { A, useNavigate, useSearchParams } from "@solidjs/router";
 import { launchOptions, listLaunches, startLaunch, STATUS_TONE } from "../../services/launch";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Loading, Modal, PageHeader, Table, ago, currentRole, fmtRs, inputCls, useToast } from "../../components/crm/ui";
-import { canLaunchByChat, isPilotClient } from "../../stores/currentUser";
+import { canChatOnCampaign, canLaunchByChat, isPilotClient } from "../../stores/currentUser";
 import LaunchEditor from "./LaunchEditor";
 import MetaAssets from "./MetaAssets";
 import Rejections from "./Rejections";
@@ -124,7 +124,17 @@ function LaunchList(props) {
                   <span>{r.client_name}<PilotBadge clientId={r.client_id} name={r.client_name} /></span>
                 ) },
                 { key: "daily_budget", label: "Per day", class: "tabular-nums", render: (r) => fmtRs(r.daily_budget) },
-                { key: "status", label: "Status", render: (r) => <Badge tone={STATUS_TONE[r.status]}>{r.status_label}</Badge> },
+                { key: "status", label: "Status", render: (r) => (
+                  <span class="inline-flex flex-wrap items-center gap-1.5">
+                    <Badge tone={STATUS_TONE[r.status]}>{r.status_label}</Badge>
+                    {/* A live campaign's chat with Claude (B13), on the campaign's page. */}
+                    <Show when={canChatOnCampaign() && r.status === "live" && r.campaign_id}>
+                      <A class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold text-purple-700 ring-1 ring-purple-200 hover:bg-purple-50"
+                         href={`/campaign/${r.campaign_id}?chat=1`} title="Chat with Claude about this campaign"
+                         onClick={(e) => e.stopPropagation()}>Chat</A>
+                    </Show>
+                  </span>
+                ) },
                 { key: "created_by", label: "By" },
                 { key: "updated_at", label: "Updated", render: (r) => ago(r.updated_at) },
               ]}

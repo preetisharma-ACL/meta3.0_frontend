@@ -8,6 +8,9 @@ import { fetchAIInsight } from "../services/cm";
 // error — we still show the grounding metrics and a quiet note.
 //
 // Props: campaignId (required), startDate?, endDate?  (omit dates → 14-day default)
+//        extra?      shown beside "Generate AI Insight" (the campaign page puts "Chat with Claude" there)
+//        onInsight?  called with the result when an insight was generated (the campaign page posts it
+//                    into the campaign's chat, so the team can reply to it)
 export default function AIInsightButton(props) {
   // request: null = not requested yet. { id, refresh } triggers a fetch.
   const [request, setRequest] = createSignal(null);
@@ -21,7 +24,9 @@ export default function AIInsightButton(props) {
         endDate: props.endDate,
         refresh: req.refresh,
       });
-      return res?.data ?? null;
+      const d = res?.data ?? null;
+      if (d?.insight) props.onInsight?.(d);
+      return d;
     } catch (err) {
       // Tier 2 / client shouldn't reach here (button is gated), but fail quietly.
       if (err?.status === 403) {
@@ -68,7 +73,8 @@ export default function AIInsightButton(props) {
             </div>
           </div>
 
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            {props.extra}
             <Show when={request() && result() && !result.loading}>
               <button
                 onClick={() => run(true)}

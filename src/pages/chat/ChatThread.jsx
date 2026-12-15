@@ -13,10 +13,17 @@
 // The checklist is answered by the person, on the card beside the chat. Claude can't answer it. A
 // button can be there before the last tick is: pressing it then is refused by the server with a
 // sentence that names the lines, the button stays, and it works once they are ticked.
-import { For, Index, Show, createMemo, createSignal, onCleanup, onMount } from "solid-js";
+//
+// A live campaign's own chat (B13, kind "campaign") is this same screen, shown in a drawer on the
+// campaign's page (props.embedded). Everyone who manages the client writes in it and presses its
+// buttons. A change Claude made itself is not a button: it is a "Done" line with an Undo button.
+// props.onState(state) hears every answer from the server, so the page can reload its status and
+// budget when a change went through; props.poke, when it changes, asks the server for what is new.
+import { For, Index, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
 import { Badge, Button, Card, ErrorNote, Loading, fmtRs, fmtWhen, inputCls, useToast } from "../../components/crm/ui";
 import {
   PROPOSAL_TONE, attachToChat, declineProposal, getChat, openChatUpload, pollChat, pressProposal, sendChatMessage,
+  undoChange,
 } from "../../services/chat";
 import { isAdmin } from "../../stores/currentUser";
 import DraftPanel, { ChangePanel } from "./DraftPanel";
@@ -41,6 +48,7 @@ export default function ChatThread(props) {
   const [sending, setSending] = createSignal(false);
   const [uploading, setUploading] = createSignal(false);
   const [pressing, setPressing] = createSignal(null);
+  const [undoing, setUndoing] = createSignal(null);
   const [hint, setHint] = createSignal("");
   const toast = useToast();
   let lastId = 0;
@@ -49,8 +57,10 @@ export default function ChatThread(props) {
   let gone = false;
   let listEl;
   let fileEl;
+  let sideEl;
 
   const busy = () => !!thread()?.busy;
+  const isCampaign = () => thread()?.kind === "campaign";
   const canWrite = () => !!thread()?.can_post && !limit();
   const scrollDown = () => listEl && (listEl.scrollTop = listEl.scrollHeight);
 
@@ -69,6 +79,7 @@ export default function ChatThread(props) {
       queueMicrotask(scrollDown);
     }
     lastId = Math.max(lastId, d.last_id || 0);
+    props.onState?.(d);
     schedule();
   };
 
@@ -108,6 +119,8 @@ export default function ChatThread(props) {
       setError(e);
     }
   });
+  // The page posted something into this chat (an AI Insight): fetch what is new.
+  createEffect(on(() => props.poke, () => ask(), { defer: true }));
   onCleanup(() => {
     gone = true;
     clearTimeout(timer);
@@ -177,19 +190,43 @@ export default function ChatThread(props) {
     }
   };
 
+  // Undo a change Claude made itself in a campaign's chat. The server puts back what Meta had,
+  // through the same code the change used, and adds a line saying who undid it.
+  const undo = async (p) => {
+    if (undoing()) return;
+    setUndoing(p.id);
+    try {
+      const r = await undoChange(p.id, lastId);
+      take(r?.data);
+      toast.show(r?.message || "Undone.", "green");
+    } catch (err) {
+      await ask();
+      toast.show(err.message, "crimson");
+    } finally {
+      setUndoing(null);
+    }
+  };
+  const proposalById = createMemo(() => new Map(proposals().map((p) => [p.id, p])));
+  const doneOf = (m) => (m.kind === "done" && m.proposal_id ? proposalById().get(m.proposal_id) : null);
+
   // A button belongs under the first reply shown at or after the step that made it; Claude often
-  // makes the button in a step that has no words of its own.
+  // makes the button in a step that has no words of its own. A change Claude made itself has no
+  // card: its "Done" line, with Undo, says it.
   const cards = createMemo(() => {
     const by = new Map();
     const shown = messages().filter((m) => m.role === "assistant");
     for (const p of proposals()) {
+      if (p.auto) continue;
       const anchor = shown.find((m) => p.message_id != null && m.id >= p.message_id);
       const key = anchor ? anchor.id : "end";
       by.set(key, [...(by.get(key) || []), p]);
     }
     return by;
   });
-  const mayPress = () => !!thread() && thread().status === "open" && (thread().mine || isAdmin());
+  // A campaign's chat is shared: everyone who manages the client may press (the server still checks
+  // the person, as on the Campaigns screen). Any other chat: its owner, or an admin.
+  const mayPress = () => !!thread() && thread().status === "open"
+    && (isCampaign() ? !!thread().can_press : (thread().mine || isAdmin()));
   // How many lines of the checklist still wait for a person before this button can work. The server
   // decides when it is pressed; this only says so beforehand.
   const ticksLeft = (p) => {
@@ -217,7 +254,7 @@ export default function ChatThread(props) {
           </Show>
         </div>
         <Show when={p().status === "open"}>
-          <Show when={mayPress()} fallback={<p class="mt-1 text-xs text-[#8f96ad]">Waiting for {thread()?.user_name || "the campaign manager"} to decide.</p>}>
+          <Show when={mayPress()} fallback={<p class="mt-1 text-xs text-[#8f96ad]">{isCampaign() ? "Waiting for a person who manages this client to decide." : `Waiting for ${thread()?.user_name || "the campaign manager"} to decide.`}</p>}>
             <div class="mt-2 flex flex-wrap items-center gap-2">
               <Button kind="green" disabled={!!pressing() || busy()} onClick={() => decide(p(), true)}>
                 {pressing() === p().id ? "Working…" : "Do it"}
@@ -231,7 +268,7 @@ export default function ChatThread(props) {
             <Show when={!heldFor(p()) && ticksLeft(p()) > 0}>
               <p class="mt-2 rounded-lg border border-[#F2DFB6] bg-[#FBF3E2] px-3 py-2 text-sm text-[#7a5410]">
                 {ticksLeft(p()) === 1 ? "1 line" : `${ticksLeft(p())} lines`} on the
-                {p().kind === "launch_change" ? " “Before this change goes to Meta” " : " “Before launch” "}checklist on this page
+                {p().kind === "launch_change" ? " “Before this change goes to Meta” " : " “Before launch” "}checklist {props.embedded ? "below the chat" : "on this page"}
                 still {ticksLeft(p()) === 1 ? "needs" : "need"} your answer. Tick {ticksLeft(p()) === 1 ? "it" : "them"} first, then press “Do it”.
                 Claude can't tick for you.
               </p>
@@ -261,8 +298,22 @@ export default function ChatThread(props) {
       <Show
         when={m().role !== "note"}
         fallback={
-          <div class={`my-2 mx-auto max-w-xl rounded-lg px-3 py-1.5 text-center text-xs ${["error", "refusal", "max_tokens", "rounds", "capped", "limit", "empty"].includes(m().kind) ? "bg-[#FBF3E2] text-[#7a5410]" : "bg-[#F1F4F9] dark:bg-gray-800 text-[#5d6478] dark:text-gray-400"}`}>
+          <div class={`my-2 mx-auto max-w-xl rounded-lg px-3 py-1.5 text-center text-xs ${["error", "refusal", "max_tokens", "rounds", "capped", "limit", "empty", "auto_failed"].includes(m().kind) ? "bg-[#FBF3E2] text-[#7a5410]" : m().kind === "done" ? "bg-[#E9F7F1] text-[#0f6e4e] dark:bg-green-900/20 dark:text-green-300" : "bg-[#F1F4F9] dark:bg-gray-800 text-[#5d6478] dark:text-gray-400"}`}>
             <span style={TEXT_FONT}>{m().text}</span>
+            <Show when={doneOf(m())?.can_undo}>
+              {" "}<button
+                type="button"
+                class="font-semibold text-[#990010] underline disabled:opacity-50"
+                disabled={!!undoing() || busy()}
+                title="Put back what Meta had before this change"
+                onClick={() => undo(doneOf(m()))}
+              >
+                {undoing() === m().proposal_id ? "Undoing…" : "Undo"}
+              </button>
+            </Show>
+            <Show when={doneOf(m())?.status === "undone"}>
+              <span class="font-semibold"> · Undone{doneOf(m()).undone_by ? ` by ${doneOf(m()).undone_by}` : ""}</span>
+            </Show>
             <Show when={m().kind === "limit" && m().launch_id}>
               {" "}<a class="font-semibold text-[#990010]" href={`/campaigns/launch?launch=${m().launch_id}`}>Open in form →</a>
             </Show>
@@ -301,18 +352,19 @@ export default function ChatThread(props) {
   };
 
   return (
-    <div class="px-4 sm:px-6 lg:px-8 py-6">
+    <div class={props.embedded ? "p-3 sm:p-4" : "px-4 sm:px-6 lg:px-8 py-6"}>
+      <Show when={!props.embedded}>
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div class="min-w-0">
           <button class="text-sm font-semibold text-[#990010]" onClick={() => props.onBack()}>← All chats</button>
           <h1 class="mt-1 text-xl font-extrabold text-[#141826] dark:text-gray-50 truncate">
-            {thread()?.title || (thread()?.kind === "help" ? "About a campaign" : "New campaign")}
+            {thread()?.title || thread()?.campaign_name || (thread()?.kind === "help" ? "About a campaign" : "New campaign")}
           </h1>
           <Show when={thread()}>
             <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#5d6478]">
-              <Badge tone="navy">{thread().kind === "help" ? "About a campaign" : "New campaign"}</Badge>
+              <Badge tone="navy">{thread().kind === "help" ? "About a campaign" : isCampaign() ? "Campaign chat" : "New campaign"}</Badge>
               <Show when={thread().client_name}><span>{thread().client_name}</span></Show>
-              <Show when={!thread().mine}><span>· {thread().user_name}'s chat</span></Show>
+              <Show when={!thread().mine && !isCampaign()}><span>· {thread().user_name}'s chat</span></Show>
               <Show when={thread().status === "closed"}><Badge tone="slate">Closed</Badge></Show>
               {/* What a chat cost is shown to admins only; the server sends it to nobody else. */}
               <Show when={thread().cost_inr != null}>
@@ -322,16 +374,25 @@ export default function ChatThread(props) {
           </Show>
         </div>
       </div>
+      </Show>
       <ErrorNote error={error()} />
       <Show when={thread()} fallback={<Show when={!error()}><Loading /></Show>}>
-        <div class={`grid gap-4 ${side() ? "lg:grid-cols-[minmax(0,1fr)_380px]" : ""}`}>
-          <Card class="flex flex-col h-[calc(100vh-230px)] min-h-[420px]">
+        <Show when={props.embedded && changes().some((c) => c.checks_left > 0)}>
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#F2DFB6] bg-[#FBF3E2] px-3 py-2 text-sm text-[#7a5410]">
+            <span>A change Claude prepared waits for a person to answer its checklist, below the chat.</span>
+            <button type="button" class="font-semibold text-[#990010]" onClick={() => sideEl?.scrollIntoView({ behavior: "smooth", block: "start" })}>Show ↓</button>
+          </div>
+        </Show>
+        <div class={`grid gap-4 ${side() && !props.embedded ? "lg:grid-cols-[minmax(0,1fr)_380px]" : ""}`}>
+          <Card class={`flex flex-col ${props.embedded ? "h-[calc(100dvh-150px)] min-h-[380px]" : "h-[calc(100vh-230px)] min-h-[420px]"}`}>
             <div ref={listEl} class="flex-1 overflow-y-auto px-3 sm:px-4 py-3">
               <Show when={!messages().length}>
                 <p class="py-10 text-center text-sm text-[#8f96ad]">
                   {thread().kind === "help"
                     ? "Ask about this campaign: why the CPL is high, what to change, whether to pause it."
-                    : "Tell Claude about the campaign. It reads the client's past campaigns and builds the draft on the right."}
+                    : isCampaign()
+                      ? "Say what worries you about this campaign. Claude looks at its numbers first, then suggests the smallest change that helps. Everyone who manages this client sees this chat."
+                      : "Tell Claude about the campaign. It reads the client's past campaigns and builds the draft on the right."}
                 </p>
               </Show>
               <For each={messages()}>
@@ -361,10 +422,18 @@ export default function ChatThread(props) {
                 </div>
               </Show>
               <Show when={thread().status === "closed"}>
-                <p class="mb-2 text-sm text-[#5d6478]">This chat is closed. Start a new one from Launch by chat.</p>
+                <p class="mb-2 text-sm text-[#5d6478]">
+                  {isCampaign()
+                    ? "This conversation is full. Your next message starts a fresh one; the messages above stay."
+                    : "This chat is closed. Start a new one from Launch by chat."}
+                </p>
               </Show>
-              <Show when={thread().status !== "closed" && !thread().can_post}>
-                <p class="mb-2 text-sm text-[#5d6478]">You are reading {thread().user_name}'s chat. Only they can write in it.</p>
+              <Show when={!thread().can_post && (isCampaign() || thread().status !== "closed")}>
+                <p class="mb-2 text-sm text-[#5d6478]">
+                  {isCampaign()
+                    ? "Only people who manage this client can write here."
+                    : `You are reading ${thread().user_name}'s chat. Only they can write in it.`}
+                </p>
               </Show>
               <Show when={hint()}><p class="mb-2 text-sm text-[#B07A14]">{hint()}</p></Show>
               <Show when={files().length}>
@@ -403,7 +472,7 @@ export default function ChatThread(props) {
           </Card>
 
           <Show when={side()}>
-            <div class="space-y-4 lg:h-[calc(100vh-230px)] lg:min-h-[420px] lg:overflow-y-auto">
+            <div ref={sideEl} class={`space-y-4 ${props.embedded ? "" : "lg:h-[calc(100vh-230px)] lg:min-h-[420px] lg:overflow-y-auto"}`}>
               <Show when={thread().kind === "launch"}>
                 <DraftPanel draft={draft()} toast={toast} onChanged={ask} />
               </Show>

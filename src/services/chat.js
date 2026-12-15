@@ -2,10 +2,14 @@ import { BASE_URL, api } from "../api/api";
 
 // ─── Campaign chat (backend apps/chat, /api/automation/chat/) ────────────────
 // A campaign manager talks to Claude to build a new campaign, to ask why a live
-// one is doing badly, or to teach it how the team works. Claude never changes
-// Meta: it fills the same draft the launch form edits and offers buttons, and a
-// person presses them. Everything here answers 404 while the server's
-// CAMPAIGN_CHAT_ENABLED switch is off.
+// one is doing badly, or to teach it how the team works. In these chats Claude
+// never changes Meta: it fills the same draft the launch form edits and offers
+// buttons, and a person presses them. Everything here answers 404 while the
+// server's CAMPAIGN_CHAT_ENABLED switch is off.
+//
+// A live campaign also has its own shared chat (B13, at the end of this file),
+// where, if an admin or a Tier 1 manager allows it, Claude makes small changes
+// itself and shows each one with an Undo button.
 
 const B = "/automation/chat";
 
@@ -63,7 +67,7 @@ export const retireGuidance = (id) => post(`${B}/guidance/${id}/retire/`);
 export const aiCosts = (period) => api(`${B}/costs/${qs({ period })}`);
 
 export const PROPOSAL_TONE = {
-  open: "gold", running: "navy", done: "green", declined: "slate", failed: "crimson", stale: "slate",
+  open: "gold", running: "navy", done: "green", declined: "slate", failed: "crimson", stale: "slate", undone: "slate",
 };
 export const PURPOSE_LABEL = {
   campaign_chat: "Campaign chat",
@@ -82,3 +86,33 @@ export const PURPOSE_LABEL = {
 
 // Launch media sits on the API's own address (/media/...), not on this site's.
 export const mediaUrl = (u) => (u && u.startsWith("/") ? BASE_URL.replace(/\/api\/?$/, "") + u : u);
+
+// ─── A campaign's own chat (B13) ─────────────────────────────────────────────
+// One chat per live campaign, shared by everyone who manages its client, opened from
+// the campaign's page ("Chat with Claude"). Claude reads the numbers and suggests
+// changes. Who makes them is a setting: Claude proposes and a person presses (the
+// default), or Claude makes small changes itself, or small changes and budget
+// increases. A change Claude made itself shows as a "Done" line with an Undo button.
+// All of it answers 404 while the server's CHAT_CAMPAIGN_ENABLED switch is off.
+
+// The campaign's chat, made the first time anyone opens it. Same state as getChat.
+export const openCampaignChat = (campaignId) => post(`${B}/campaigns/${campaignId}/thread/`);
+// The AI Insight this person just generated on the page, posted as a line in the chat so they
+// can reply to it. The server posts its own copy of the words for the same dates (none sent =
+// the page's default 14 days), never text from the browser. 409 "no_insight" if there is none.
+export const postInsightToChat = (campaignId, { startDate, endDate } = {}) =>
+  post(`${B}/campaigns/${campaignId}/insight/`, { start_date: startDate, end_date: endDate });
+// Who makes the changes: { mode, set_on, campaign, client, server, can_set, choices }.
+export const getApplyMode = (threadId) => api(`${B}/threads/${threadId}/apply-mode/`);
+// mode "propose" | "small" | "all", or "" to follow the level above. scope "campaign" | "client".
+// Admin and Tier 1 only (403 for anyone else).
+export const setApplyMode = (threadId, mode, scope = "campaign") =>
+  post(`${B}/threads/${threadId}/apply-mode/`, { mode, scope });
+// Put back a change Claude made itself. 409 with a plain sentence when it can't be undone.
+export const undoChange = (proposalId, after) => post(`${B}/proposals/${proposalId}/undo/`, { after });
+
+export const APPLY_MODE_LABEL = {
+  propose: "Claude proposes, a person presses",
+  small: "Claude makes small changes itself",
+  all: "Claude makes small changes and budget increases itself",
+};

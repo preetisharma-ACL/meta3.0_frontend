@@ -22,7 +22,7 @@ const defaultUser = {
   cmProfile: null, // { tier, is_active } | null
   isSuperuser: false, // Django is_superuser — gates the Control Centre
   canUseCplSetup: false, // server's answer for Automation ▸ Set ideal CPLs (see below)
-  chat: null, // server's answer for the campaign chat screens: { launch, help, guidance, costs }
+  chat: null, // server's answer for the campaign chat screens: { launch, help, guidance, costs, campaign, apply_mode }
   // The pilot list (Step 5), staff only: { restricted, ids, nomen_ids, names, unknown, unreadable }.
   // A client login is never sent it, so it stays null for them.
   pilot: null,
@@ -187,6 +187,8 @@ export const canUseCplSetup = () => {
 //   help      "Ask Claude about this campaign" on a campaign's page
 //   guidance  Automation ▸ Guidance for Claude
 //   costs     Automation ▸ AI costs (admin and Tier 1)
+//   campaign  "Chat with Claude" on a campaign's page, and the Chat links (B13)
+//   apply_mode  the small "who makes the changes" selector in that chat (admin and Tier 1)
 // Fails CLOSED: an old session, or /auth/me not back yet, shows no entry. With
 // the switch off the endpoints answer 404 whatever the menu shows.
 const chatFlag = (key) => {
@@ -197,6 +199,8 @@ export const canLaunchByChat = () => chatFlag("launch");
 export const canAskClaude = () => chatFlag("help");
 export const canSeeGuidance = () => chatFlag("guidance");
 export const canSeeAiCosts = () => chatFlag("costs");
+export const canChatOnCampaign = () => chatFlag("campaign");
+export const canSetApplyMode = () => chatFlag("apply_mode");
 
 // ─── Pilot clients (Step 5) ───────────────────────────────────────────────────
 // While the server has a pilot list (PILOT_CLIENT_IDS in its settings), changes
