@@ -168,3 +168,77 @@ export const downloadFundRegister = async (filters) => {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
+
+// ═════════════════════════════════════════════════════════════════════════════
+// ── Checkout (Approvals redesign, Dec 2026) ──────────────────────────────────
+// The two-pane Fund requests screen. The queue, detail, edit, cancel, claim,
+// mark-paid, payers and top-up endpoints above are reused as they are; rows now
+// also carry `opened_by_me_at` (iso | null: I opened Pay in Ads Manager in the
+// last hour) and `can_undo`. What is new:
+//
+//   GET/PUT /cm/fund-requests/my-payer/   → { payer_id, payer_name, display_name, is_default }
+//   POST    /cm/fund-requests/<id>/undo-paid/  → the reopened row; 409 cannot_undo
+//
+// "Set once who is paying" (Alok, 15 Dec): the payer is saved per login on the
+// server, so it follows the person to another computer, and every Pay / Mark
+// paid on this screen carries it without asking again.
+//
+// When APPROVALS_REDESIGN_ENABLED=False on the server, my-payer answers 404 and
+// the tab falls back to the old FundRequests page (see pages/hub/Hubs.jsx).
+
+const PAYER_PATH = `${BASE}/my-payer/`;
+
+// { payer_id, payer_name, display_name, is_default } or null when nothing is saved.
+const readPayer = (d) => {
+  if (!d || typeof d !== "object") return null;
+  const id = d.payer_id ?? null;
+  const name = d.payer_name ?? "";
+  if (id == null && !name) return null;
+  return {
+    payer_id: id,
+    payer_name: name,
+    display_name: d.display_name || name || "",
+    is_default: !!d.is_default,
+  };
+};
+
+export const fetchMyPayer = async () => {
+  const res = await api(PAYER_PATH, { method: "GET" });
+  return readPayer(res?.data);
+};
+
+// PUT { payer_id } or { payer_name }. Answers the saved preference.
+export const saveMyPayer = async (payer) => {
+  const res = await api(PAYER_PATH, { method: "PUT", body: JSON.stringify(payerBody(payer)) });
+  return readPayer(res?.data) ?? readPayer(payer);
+};
+
+// The one place the saved payer becomes a request body: { payer_id } when the
+// payer is a user, { payer_name } when a typed name, {} when nothing is saved
+// (the server then uses its own saved preference, or claims with no payer).
+export const payerBody = (payer) => {
+  if (!payer) return {};
+  if (payer.payer_id != null && payer.payer_id !== "") return { payer_id: payer.payer_id };
+  if (payer.payer_name) return { payer_name: String(payer.payer_name).trim() };
+  return {};
+};
+
+// Claim with the saved payer (or none). 409 already_claimed → someone else
+// opened it; the panel shows "X is paying…" and "Pay anyway" repeats with force.
+export const claimWithSavedPayer = (id, payer, force = false) =>
+  api(`${BASE}/${encodeURIComponent(id)}/claim/`, {
+    method: "POST",
+    body: JSON.stringify({ ...payerBody(payer), ...(force ? { force: true } : {}) }),
+  });
+
+// One click: amount = amount_requested, the saved payer, an optional UTR.
+export const markPaidWithSavedPayer = (id, { amount, payer, reference = "" }) =>
+  api(`${BASE}/${encodeURIComponent(id)}/mark-paid/`, {
+    method: "POST",
+    body: JSON.stringify({ amount, reference: reference ?? "", ...payerBody(payer) }),
+  });
+
+// Allowed only for a hand-marked request, by the same user, within 10 minutes,
+// with no Meta funding event since. Otherwise 409 cannot_undo.
+export const undoFundRequestPaid = (id) =>
+  api(`${BASE}/${encodeURIComponent(id)}/undo-paid/`, { method: "POST", body: "{}" });

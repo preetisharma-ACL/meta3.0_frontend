@@ -320,7 +320,8 @@ export default function Sidebar() {
         action: goToDashboard,
       },
       section("Inbox", D.inbox, [
-        sub("Approvals", "/inbox/approvals", ["admin", "campaign_manager", "accounts"], {
+        // Coordination joined for the Budget Guard risk board (Approvals redesign, Dec 2026).
+        sub("Approvals", "/inbox/approvals", ["admin", "campaign_manager", "accounts", "coordination"], {
           badge: n(automationPending() + budgetGuardPending() + fundRequestsBadge()),
         }),
         sub("Alerts", "/inbox/alerts", [...ALL_STAFF, "client"]),

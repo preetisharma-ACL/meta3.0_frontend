@@ -4,8 +4,13 @@ import { CREATIVE_READ_ROLES, UNTAGGED_ROLES } from "../../services/creatives";
 import { PROPOSAL_ROLES, LIBRARY_ROLES } from "../../services/proposals";
 import ApprovalsPage from "../automation/ApprovalsPage";
 import BudgetGuard from "../budget/BudgetGuard";
+import BudgetGuardBoard from "../budget/BudgetGuardBoard";
 import AllowedBudget from "../budget/AllowedBudget";
 import FundRequests from "../funding/FundRequests";
+import FundRequestsCheckout from "../funding/FundRequestsCheckout";
+import withFallback from "../../components/common/withFallback";
+import { fetchBudgetGuardWatch } from "../../services/budgetGuard";
+import { fetchMyPayer } from "../../services/fundRequests";
 import Notifications from "../Alert";
 import AlertsPanel from "../../components/AlertsPanel";
 import LeadReplacements from "../leads/LeadReplacements";
@@ -49,12 +54,23 @@ const AC = ["admin", "campaign_manager"];
 const ACC = ["admin", "coordination", "campaign_manager"];
 
 // Inbox ▸ Approvals: everything waiting on a person's yes or no.
+//
+// Approvals redesign (Dec 2026): Budget Guard is the risk board and Fund
+// requests the two-pane checkout. Each new screen probes one of its endpoints
+// once; a 404 means the server runs with APPROVALS_REDESIGN_ENABLED=False, and
+// the old page renders instead, unchanged. The Budget Guard tab is open to
+// coordination and campaign managers too (read-only for decisions: only an
+// admin can decide, as before).
+const GuardTab = withFallback(BudgetGuardBoard, BudgetGuard, () => fetchBudgetGuardWatch(), "guard");
+const FundsTab = withFallback(FundRequestsCheckout, FundRequests, () => fetchMyPayer(), "funds");
+
 export const InboxApprovals = () => (
   <TabbedPage
+    variant="pills"
     tabs={[
       { key: "ai", label: "AI actions", roles: AC, component: ApprovalsPage },
-      { key: "guard", label: "Budget Guard", roles: A, component: BudgetGuard },
-      { key: "funds", label: "Fund requests", roles: ["admin", "accounts", "campaign_manager"], component: FundRequests },
+      { key: "guard", label: "Budget Guard", roles: ACC, component: GuardTab },
+      { key: "funds", label: "Fund requests", roles: ["admin", "accounts", "campaign_manager"], component: FundsTab },
     ]}
   />
 );

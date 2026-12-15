@@ -450,3 +450,133 @@ export const approveBudgetGuardEntry = (id, reason) =>
 
 export const rejectBudgetGuardEntry = (id, reason) =>
   decide(id, "reject", reason);
+
+// ═════════════════════════════════════════════════════════════════════════════
+// ── Risk board (Approvals redesign, Dec 2026) ────────────────────────────────
+// The live watch list behind Inbox ▸ Approvals ▸ Budget Guard. Everything the
+// board prints comes off the server in these shapes; the page groups and prints,
+// it never recomputes a rupee. When the server runs with
+// APPROVALS_REDESIGN_ENABLED=False these endpoints answer 404 and the tab falls
+// back to the old BudgetGuard page (see pages/hub/Hubs.jsx).
+//
+// GET /campaigns/budget-guard/watch/?cm=<id>    (admin, coordination, CM)
+// {
+//   refreshed_at, can_decide, can_pause, can_raise_limit,
+//   counts: { decide_now, act_today, keep_an_eye }, no_ideal_count,
+//   stopped: [card], watch: [card], cms: [{ id, name }]
+// }
+// card = {
+//   kind: "stopped" | "watch", event_id, campaign_id, campaign_name,
+//   meta_campaign_id, client, client_id, project, cm,
+//   issue: daily_spend | budget | objective | high_cpl | no_leads | spend_limit,
+//   severity: "decide" | "red" | "amber",
+//   headline: { value: "₹5,053", label: "of ₹5,000 spent", bar_pct: 101|null,
+//               colour: red | amber | green | grey },
+//   why, budget_per_day, spent_today, leads_today,
+//   window: { days, leads, qualified|null, spend, cpl|null, ideal_cpl|null, ratio|null },
+//   actions: { primary: let_it_run | restore | pause | raise_limit | null,
+//              primary_label, secondary: keep_stopped | null },
+//   restore_amount, threshold, trigger, detail, created_at
+// }
+// Columns: Decide now = stopped; Act today = watch with severity red;
+// Keep an eye = watch with severity amber.
+
+const asList = (v) => (Array.isArray(v) ? v : []);
+const asInt = (v, fallback = 0) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+};
+
+// Normalised so the board can read every field without a null check. A card
+// with no headline still renders (as a name and a why line), never crashes.
+const normaliseCard = (c = {}) => ({
+  ...c,
+  kind: c.kind === "stopped" ? "stopped" : "watch",
+  severity: c.severity ?? (c.kind === "stopped" ? "decide" : "amber"),
+  headline: c.headline && typeof c.headline === "object" ? c.headline : {},
+  window: c.window && typeof c.window === "object" ? c.window : {},
+  actions: c.actions && typeof c.actions === "object" ? c.actions : {},
+});
+
+export const fetchBudgetGuardWatch = async ({ cm } = {}) => {
+  const q = cm != null && cm !== "" ? `?cm=${encodeURIComponent(cm)}` : "";
+  const res = await api(`/campaigns/budget-guard/watch/${q}`, { method: "GET" });
+  const body = res?.data ?? res ?? {};
+  const counts = body.counts && typeof body.counts === "object" ? body.counts : {};
+  return {
+    refreshed_at: body.refreshed_at ?? null,
+    can_decide: !!body.can_decide,
+    can_pause: !!body.can_pause,
+    can_raise_limit: !!body.can_raise_limit,
+    counts: {
+      decide_now: asInt(counts.decide_now),
+      act_today: asInt(counts.act_today),
+      keep_an_eye: asInt(counts.keep_an_eye),
+    },
+    no_ideal_count: asInt(body.no_ideal_count),
+    stopped: asList(body.stopped).map(normaliseCard),
+    watch: asList(body.watch).map(normaliseCard),
+    cms: asList(body.cms).filter((m) => m && m.id != null),
+  };
+};
+
+// GET /campaigns/budget-guard/history/?page=&page_size=&from=&to=
+// → { data: [old-style rows], total, page, page_size }. The rows carry the same
+// keys the old "Recent decisions" cards read (campaign_name, trigger, state,
+// decided_by, decided_at, reason, …), so the sentence helpers above apply.
+export const fetchBudgetGuardHistory = async ({ page = 1, pageSize = 25, from = "", to = "" } = {}) => {
+  let q = `?page=${encodeURIComponent(page)}&page_size=${encodeURIComponent(pageSize)}`;
+  if (from) q += `&from=${encodeURIComponent(from)}`;
+  if (to) q += `&to=${encodeURIComponent(to)}`;
+  const res = await api(`/campaigns/budget-guard/history/${q}`, { method: "GET" });
+  // The list can sit at data (envelope with a flat list) or at data.data (the
+  // paged shape the contract names). Read both, prefer the paged one.
+  const body = res?.data ?? res ?? {};
+  const rows = Array.isArray(body) ? body : asList(body.data ?? body.results ?? body.rows);
+  const meta = Array.isArray(body) ? res ?? {} : body;
+  return {
+    rows,
+    total: asInt(meta.total, rows.length),
+    page: asInt(meta.page, page),
+    pageSize: asInt(meta.page_size, pageSize),
+  };
+};
+
+// ── Watch-row actions ────────────────────────────────────────────────────────
+// POST /campaigns/budget-guard/watch/<campaign_id>/pause/        { reason }
+// POST /campaigns/budget-guard/watch/<campaign_id>/raise-limit/  { reason, new_limit? }
+// Both need a reason (it is the audit trail). raise-limit answers 501 when the
+// server has no clean way to pre-approve the spend; the board then shows a
+// ghost "Open ›" instead of the button.
+export const pauseWatchCampaign = (campaignId, reason) =>
+  api(`/campaigns/budget-guard/watch/${encodeURIComponent(campaignId)}/pause/`, {
+    method: "POST",
+    body: JSON.stringify({ reason: String(reason ?? "").trim() }),
+  });
+
+export const raiseWatchLimit = (campaignId, reason, newLimit) => {
+  const body = { reason: String(reason ?? "").trim() };
+  if (newLimit != null && newLimit !== "" && Number.isFinite(Number(newLimit))) body.new_limit = Number(newLimit);
+  return api(`/campaigns/budget-guard/watch/${encodeURIComponent(campaignId)}/raise-limit/`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+};
+
+// One-tap reason chips. Picking one fills the text box, so two taps decide.
+export const REASON_CHIPS = {
+  let_it_run: ["CPL is good", "Client approved the spend", "Planned higher budget"],
+  restore: ["CPL is good", "Client approved the spend", "Planned higher budget"],
+  keep_stopped: ["CPL too high", "Client did not approve", "Wrong setup"],
+  pause: ["CPL too high", "No leads", "Client asked"],
+  raise_limit: ["Client approved the spend", "Planned higher budget", "CPL is good"],
+};
+
+// "9:52 AM" for the eyebrow. The server's refreshed_at is the truth about how
+// fresh the board is; an unreadable value prints as nothing rather than "Invalid Date".
+export const fmtClock = (value) => {
+  if (!value) return "";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true }).toUpperCase();
+};

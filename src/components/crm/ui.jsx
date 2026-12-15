@@ -103,17 +103,28 @@ export const Tile = (props) => (
 
 export function Tabs(props) {
   // props.tabs: [{key,label,count?}], props.value, props.onChange
+  // props.pills: the Approvals mock-up's pill tabs (a white pill with a hairline
+  // and a soft shadow for the open tab, plain text for the rest). Opt-in, so
+  // the other hubs keep their underline tabs.
   return (
-    <div class={`flex flex-wrap gap-1 ${props.flush ? "" : "border-b border-[#e3e5ee] dark:border-gray-700 mb-4"}`}>
+    <div class={`flex flex-wrap gap-1 ${props.flush || props.pills ? "" : "border-b border-[#e3e5ee] dark:border-gray-700 mb-4"}`}>
       <For each={props.tabs}>
         {(t) => (
           <button
             onClick={() => props.onChange(t.key)}
-            class={`px-3.5 py-2 -mb-px text-sm font-semibold border-b-2 transition ${
-              props.value === t.key
-                ? "border-[#990010] text-[#990010] dark:text-red-300"
-                : "border-transparent text-[#5d6478] hover:text-[#141826] dark:text-gray-400 dark:hover:text-gray-100"
-            }`}
+            class={
+              props.pills
+                ? `px-4 py-2 rounded-full text-[14px] font-semibold transition ${
+                    props.value === t.key
+                      ? "bg-white dark:bg-[#121729] text-[#141826] dark:text-gray-50 border border-[#e3e5ee] dark:border-[#232a42] shadow-[0_1px_2px_rgba(20,24,38,0.06),0_4px_12px_rgba(20,24,38,0.05)]"
+                      : "border border-transparent text-[#5d6478] hover:text-[#141826] dark:text-gray-400 dark:hover:text-gray-100"
+                  }`
+                : `px-3.5 py-2 -mb-px text-sm font-semibold border-b-2 transition ${
+                    props.value === t.key
+                      ? "border-[#990010] text-[#990010] dark:text-red-300"
+                      : "border-transparent text-[#5d6478] hover:text-[#141826] dark:text-gray-400 dark:hover:text-gray-100"
+                  }`
+            }
           >
             {t.label}
             <Show when={t.count != null && t.count > 0}>
@@ -254,9 +265,21 @@ export function TabbedPage(props) {
       {/* An optional line under the title, the same on every tab (the Setup pages show the pilot list here). */}
       {props.note}
       <Show when={visible().length > 1}>
-        <div class="px-4 sm:px-6 lg:px-8 pt-4 bg-white/70 dark:bg-transparent border-b border-[#e3e5ee] dark:border-[#232a42]">
-          <Tabs tabs={visible()} value={current()?.key} onChange={(k) => setSp({ section: k })} flush />
-        </div>
+        <Show
+          when={props.variant === "pills"}
+          fallback={
+            <div class="px-4 sm:px-6 lg:px-8 pt-4 bg-white/70 dark:bg-transparent border-b border-[#e3e5ee] dark:border-[#232a42]">
+              <Tabs tabs={visible()} value={current()?.key} onChange={(k) => setSp({ section: k })} flush />
+            </div>
+          }
+        >
+          {/* variant="pills" (Inbox ▸ Approvals only): no bar under the tabs, the
+              page's own header follows straight after. Changing the tab drops
+              every other query param (?view=history belongs to one tab). */}
+          <div class="px-6 lg:px-14 pt-7 bg-gray-50 dark:bg-gray-900">
+            <Tabs tabs={visible()} value={current()?.key} onChange={(k) => setSp({ section: k, view: undefined })} pills />
+          </div>
+        </Show>
       </Show>
       <Show when={current()} keyed fallback={<Empty>You don't have access to this page.</Empty>}>
         {(t) => <t.component />}
