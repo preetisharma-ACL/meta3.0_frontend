@@ -10,6 +10,7 @@ import {
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 import * as XLSX from "xlsx";
+import { safeRow } from "../utils/safeCell";
 import { DateRangeFilter } from "../components/DateRangeFilter";
 import { fetchHierarchyClients } from "../services/cm";
 import {
@@ -680,12 +681,14 @@ export default function CMDailyReport() {
     if (!rows.length) return;
     const esc = (v) => {
       const s = v == null ? "" : String(v);
-      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      // \r too: an unquoted carriage return starts a new row in Excel (SEC-24).
+      return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
     const lines = [
       exportColumns().join(","),
-      ...rows.map((r) => exportRow(r).map(esc).join(",")),
-      exportTotalsRow().map(esc).join(","),
+      // safeRow: a project name starting with = + - @ must not run as a formula (SEC-24).
+      ...rows.map((r) => safeRow(exportRow(r)).map(esc).join(",")),
+      safeRow(exportTotalsRow()).map(esc).join(","),
     ];
     const blob = new Blob(["﻿" + lines.join("\r\n")], {
       type: "text/csv;charset=utf-8;",
@@ -703,12 +706,13 @@ export default function CMDailyReport() {
       ["Generated", new Date().toLocaleString("en-IN")],
       [],
     ];
+    // safeRow on every row, the client name in the heading too (SEC-24).
     const ws = XLSX.utils.aoa_to_sheet([
       ...meta,
       exportColumns(),
       ...rows.map(exportRow),
       exportTotalsRow(),
-    ]);
+    ].map(safeRow));
     ws["!cols"] = exportColumns().map((_, i) => ({ wch: i === 1 ? 28 : 16 }));
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Daily Report");

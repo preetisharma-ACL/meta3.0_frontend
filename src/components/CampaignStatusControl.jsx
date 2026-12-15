@@ -1,5 +1,6 @@
 import { createSignal, Show } from "solid-js";
 import Swal from "sweetalert2";
+import { escapeHtml } from "../utils/escapeHtml";
 import { Pause, Play, Loader2 } from "lucide-solid";
 import {
   previewCampaignStatus,
@@ -33,10 +34,11 @@ import { canWriteCampaigns } from "../stores/currentUser";
 //   size          – "sm" | "md" (default "md")
 //   canWrite      – optional override; defaults to canWriteCampaigns()
 
+// titleText, not title: SweetAlert2 parses `title` as HTML.
 const toast = (icon, title, text) =>
   Swal.fire({
     icon,
-    title,
+    titleText: title,
     text,
     toast: true,
     position: "top-end",
@@ -98,7 +100,7 @@ export default function CampaignStatusControl(props) {
         html: `<div style="text-align:left;font-size:13px;line-height:1.6">
           <b>${escapeHtml(name)}</b><br/>
           This will change its status from
-          <b>${from}</b> → <b>${to}</b> on Meta.
+          <b>${escapeHtml(from)}</b> → <b>${escapeHtml(to)}</b> on Meta.
         </div>`,
         icon: "warning",
         showCancelButton: true,
@@ -217,13 +219,4 @@ export default function CampaignStatusControl(props) {
       </button>
     </Show>
   );
-}
-
-// Minimal HTML escape — campaign names go into Swal's html option.
-function escapeHtml(s) {
-  return String(s)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 }

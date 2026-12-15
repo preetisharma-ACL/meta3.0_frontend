@@ -19,10 +19,12 @@ import ClientPicker from "../../components/crm/ClientPicker";
 // every stage figure about them is guesswork. The server refuses to switch such a client on
 // without a route; this screen says so before anybody gets that far.
 //
-// Who may change what is decided by the server and sent with the settings (`can_edit`): AAJneeti
-// admin and the client's campaign manager set where leads go; only admin switches the paid
-// add-ons and makes the key; a client login reads its own set-up and changes nothing here. The
-// screen greys out what the server would refuse, so nobody meets a red box for pressing a button.
+// Who may change what is decided by the server and sent with the settings (`can_edit`): only
+// AAJneeti admin changes where a client's leads go and the address they are posted to
+// (`can_edit.delivery`, security review SEC-12); the client's campaign manager sets how the
+// statuses come back and can send a test lead; only admin switches the paid add-ons and makes the
+// key; a client login reads its own set-up and changes nothing here. The screen greys out what
+// the server would refuse, so nobody meets a red box for pressing a button.
 
 // The last value is what a MISSING key means. Everything a client gets as part of the service
 // defaults on; an add-on that may be charged for separately defaults off, so nobody is opted in
@@ -169,6 +171,8 @@ export default function ClientCrmSetupPage() {
           {(d) => {
             const can = () => d().can_edit || {};
             const staff = () => !!can().staff_settings;
+            // Where the leads go and the address they are posted to: AAJneeti admin only.
+            const delivery = () => !!can().delivery;
             const adminOnly = (k) => (d().admin_only_features || []).includes(k);
             return (
               <>
@@ -200,12 +204,15 @@ export default function ClientCrmSetupPage() {
                   }>
                     <div class="grid md:grid-cols-3 gap-3">
                       <Field label="Destination">
-                        <select class={inputCls} disabled={busy()}
+                        <select class={inputCls} disabled={busy() || !delivery()}
                           onChange={choose("lead_destination")}>
                           <For each={d().destination_choices}>
                             {(c) => <option value={c.value} selected={c.value === d().lead_destination}>{c.label}</option>}
                           </For>
                         </select>
+                        <Show when={!delivery()}>
+                          <p class="text-xs text-[#8f96ad] mt-1">Only AAJneeti admin can change this.</p>
+                        </Show>
                       </Field>
                       <Field label="Statuses come back">
                         <select class={inputCls} disabled={busy()}
@@ -281,16 +288,23 @@ export default function ClientCrmSetupPage() {
                           <span class="break-all">{e().url}</span>
                           <Show when={e().last_ok_at}><span class="text-[#8f96ad]">Last accepted {day(e().last_ok_at)}</span></Show>
                           <Show when={e().last_error}><span class="text-[#990010]">{e().last_error}</span></Show>
-                          <Show when={staff()}>
+                          <Show when={delivery()}>
                             <Button disabled={busy()} onClick={() => run(() => saveCrmEndpoint({
                               client_id: clientId() || undefined, url: e().url, is_active: !e().is_active,
                               auth_header_name: e().auth_header_name, field_map: e().field_map,
                             }))}>{e().is_active ? "Turn off" : "Turn on"}</Button>
+                          </Show>
+                          <Show when={staff()}>
                             <Button disabled={busy()} onClick={testLead}>Send test lead</Button>
+                          </Show>
+                          <Show when={delivery()}>
                             <Button kind="danger" disabled={busy()}
                               onClick={() => run(() => removeCrmEndpoint(clientId() || undefined), "Removed.")}>
                               Remove
                             </Button>
+                          </Show>
+                          <Show when={staff() && !e().has_signing_secret}>
+                            <Badge tone="crimson">No signing secret: nothing is sent until one is added</Badge>
                           </Show>
                         </div>
                       )}
@@ -300,6 +314,11 @@ export default function ClientCrmSetupPage() {
                         "Send test lead" posts one made-up lead, marked as a test, so their developer can check
                         the shape and the signature. It works only when sending leads to client CRMs is switched on.
                       </p>
+                    </Show>
+                    <Show when={staff() && !delivery()}>
+                      <p class="text-xs text-[#8f96ad]">Only AAJneeti admin can change where this client's leads are posted.</p>
+                    </Show>
+                    <Show when={delivery()}>
                       <div class="grid md:grid-cols-2 gap-3">
                         <Field label="Their URL (https only)">
                           <input class={inputCls} placeholder="https://their-crm.example.com/leads" value={url()}
@@ -311,7 +330,9 @@ export default function ClientCrmSetupPage() {
                         <Field label="Auth value (stored encrypted, never shown again)">
                           <input class={inputCls} type="password" value={auth()} onInput={(e) => setAuth(e.currentTarget.value)} />
                         </Field>
-                        <Field label="Signing secret (stored encrypted)">
+                        <Field label={d().endpoint?.has_signing_secret
+                          ? "Signing secret (stored encrypted; leave empty to keep the one saved)"
+                          : "Signing secret (required, stored encrypted)"}>
                           <input class={inputCls} type="password" value={secret()} onInput={(e) => setSecret(e.currentTarget.value)} />
                         </Field>
                         <Field label='Their field names, if different (e.g. {"phone": "MobileNumber"})'>
@@ -319,7 +340,8 @@ export default function ClientCrmSetupPage() {
                         </Field>
                       </div>
                       <div class="flex justify-end mt-2">
-                        <Button kind="primary" disabled={busy() || !url().trim()}
+                        <Button kind="primary"
+                          disabled={busy() || !url().trim() || (!d().endpoint?.has_signing_secret && !secret().trim())}
                           onClick={() => run(async () => {
                             let map = {};
                             if (fieldMap().trim()) {

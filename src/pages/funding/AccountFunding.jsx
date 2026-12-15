@@ -2,6 +2,7 @@ import PilotBadge from "../../components/common/PilotBadge";
 import { createSignal, createResource, createMemo, For, Show, onCleanup } from "solid-js";
 import Swal from "sweetalert2";
 import * as XLSX from "xlsx";
+import { safeRow } from "../../utils/safeCell";
 import {
   fetchFundingAccounts,
   startFundingRefresh,
@@ -64,10 +65,11 @@ const REFRESH_POLL_TIMEOUT_MS = 90000;
 
 // Small corner toast — reuses the project's sweetalert2 pattern (see
 // CampaignStatusControl) so refresh feedback matches the rest of the app.
+// titleText, not title: SweetAlert2 parses `title` as HTML.
 const refreshToast = (icon, title, text) =>
   Swal.fire({
     icon,
-    title,
+    titleText: title,
     text,
     toast: true,
     position: "top-end",
@@ -796,7 +798,9 @@ export default function AccountFunding() {
       [],
     ];
 
-    const ws = XLSX.utils.aoa_to_sheet([...meta, header, ...body]);
+    // safeRow on every row: an account or client name that starts with = + - @ is
+    // not run as a formula (SEC-24).
+    const ws = XLSX.utils.aoa_to_sheet([...meta, header, ...body].map(safeRow));
     ws["!cols"] = [
       { wch: 24 },
       { wch: 22 },

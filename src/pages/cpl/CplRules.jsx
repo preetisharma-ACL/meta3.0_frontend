@@ -122,8 +122,10 @@ const overPctFmt = (v) => {
   return `${n >= 0 ? "+" : ""}${n.toFixed(0)}%`;
 };
 
+// titleText, not title: the title is sometimes the server's error message, and
+// SweetAlert2 parses `title` as HTML.
 const toast = (icon, title) =>
-  Swal.fire({ icon, title, toast: true, position: "top-end", timer: 3200, showConfirmButton: false });
+  Swal.fire({ icon, titleText: title, toast: true, position: "top-end", timer: 3200, showConfirmButton: false });
 
 // ─── Table layout ─────────────────────────────────────────────────────────────
 const TH = "p-3 text-xs font-bold uppercase text-gray-500 dark:text-gray-400 whitespace-nowrap bg-gray-50 dark:bg-gray-800";

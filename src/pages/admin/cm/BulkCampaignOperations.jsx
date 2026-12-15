@@ -10,6 +10,7 @@ import {
 } from "solid-js";
 import { Dynamic } from "solid-js/web";
 import Swal from "sweetalert2";
+import { escapeHtml } from "../../../utils/escapeHtml";
 import {
   Pause,
   Play,
@@ -172,10 +173,11 @@ const opStatusTone = (s) =>
   OP_STATUS_TONE[String(s).toLowerCase()] ??
   "bg-[#F1F4F9] text-[#8f96ad] dark:bg-gray-800 dark:text-gray-400";
 
+// titleText, not title: SweetAlert2 parses `title` as HTML.
 const toast = (icon, title, text) =>
   Swal.fire({
     icon,
-    title,
+    titleText: title,
     text,
     toast: true,
     position: "top-end",
@@ -433,7 +435,8 @@ function NewOperation(props) {
       return;
     }
     const { isConfirmed } = await Swal.fire({
-      title: `Select ${client.name}'s campaigns?`,
+      // The name is somebody's typing: text, never HTML.
+      titleText: `Select ${client.name}'s campaigns?`,
       html: `<div style="text-align:left;font-size:13px;line-height:1.6">
         This will change <b>${ids.length}</b> campaign${ids.length === 1 ? "" : "s"} for
         <b>${escapeHtml(client.name)}</b>. Proceed?<br/>
@@ -1469,15 +1472,6 @@ function AdAccountQuickSelect(props) {
   );
 }
 
-// Minimal HTML escape — client names go into Swal's html option.
-function escapeHtml(s) {
-  return String(s)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
 // ── Picker row ───────────────────────────────────────────────────────────────
 function PickerRow(props) {
   const c = () => props.campaign;
@@ -1850,7 +1844,7 @@ function DetailModal(props) {
         const { isConfirmed } = await Swal.fire({
           title: "Revert the changed ones too?",
           html: `<div style="text-align:left;font-size:13px;line-height:1.6">
-            <b>${drifted}</b> campaign(s) changed since the operation and were
+            <b>${escapeHtml(drifted)}</b> campaign(s) changed since the operation and were
             skipped to avoid clobbering a deliberate later change. Force-revert
             them as well?</div>`,
           icon: "warning",
@@ -1909,7 +1903,7 @@ function DetailModal(props) {
     const { isConfirmed } = await Swal.fire({
       title: "Revert this operation?",
       html: `<div style="text-align:left;font-size:13px;line-height:1.6">
-        Each campaign is restored to its value <b>before</b> ${opTitle(d).toLowerCase()}.
+        Each campaign is restored to its value <b>before</b> ${escapeHtml(opTitle(d).toLowerCase())}.
         Campaigns changed since are skipped automatically.</div>`,
       icon: "warning",
       showCancelButton: true,
