@@ -71,9 +71,9 @@ export const CHANGE_BADGE = {
 };
 
 // Lookups in Meta (reads only; they work on the preview server too)
-export const metaPages = (acct) => api(`${B}/meta/pages/${qs({ ad_account_id: acct })}`);
+export const metaPages = (acct, clientId) => api(`${B}/meta/pages/${qs({ ad_account_id: acct, client_id: clientId })}`);
 export const metaInstagram = (acct, page) => api(`${B}/meta/instagram/${qs({ ad_account_id: acct, page_id: page })}`);
-export const metaForms = (acct, page) => api(`${B}/meta/forms/${qs({ ad_account_id: acct, page_id: page })}`);
+export const metaForms = (acct, page, clientId) => api(`${B}/meta/forms/${qs({ ad_account_id: acct, page_id: page, client_id: clientId })}`);
 export const metaCities = (acct, q) => api(`${B}/meta/cities/${qs({ ad_account_id: acct, q })}`);
 export const metaInterests = (acct, q) => api(`${B}/meta/interests/${qs({ ad_account_id: acct, q })}`);
 export const metaLibrary = (acct, kind) => api(`${B}/meta/library/${qs({ ad_account_id: acct, kind })}`);
@@ -86,3 +86,38 @@ export const CTA_LABEL = {
   LEARN_MORE: "Learn more", SIGN_UP: "Sign up", APPLY_NOW: "Apply now",
   GET_QUOTE: "Get quote", SUBSCRIBE: "Subscribe", DOWNLOAD: "Download",
 };
+
+// ─── The safety checklist, before Create (backend apps/launch/checks.py) ─────
+// Every launch is read by nineteen checks. A "block" must be answered before the
+// campaign can be made in Meta; a "warning" is only said out loud.
+export const launchChecks = (id) => api(`${B}/${id}/checks/`);
+export const runChecks = (id) => post(`${B}/${id}/checks/`);
+export const answerCheck = (id, key, body) => post(`${B}/${id}/checks/${key}/`, body);
+export const launchHistory = (id) => api(`${B}/${id}/history/`);
+export const runCreativeCheck = (id) => post(`${B}/${id}/creative-check/`);
+
+export const CHECK_TONE = { ok: "green", warn: "gold", block: "crimson", unknown: "slate" };
+export const CHECK_LABEL = {
+  ok: "Fine", warn: "Worth a look", block: "Must be answered", unknown: "Can't tell",
+};
+
+// ─── The approved Meta assets of a client (backend apps/launch/assets.py) ────
+// A client's Page, ad account, lead form and Instagram are typed once by an
+// admin or a Tier 1 CM. After that nobody can pick anything else by accident.
+export const clientAssets = (cid) => api(`${B}/assets/${cid}/`);
+export const addClientAsset = (cid, body) => post(`${B}/assets/${cid}/`, body);
+export const removeClientAsset = (cid, kind, metaId) =>
+  api(`${B}/assets/${cid}/${qs({ kind, meta_id: metaId })}`, { method: "DELETE" });
+export const assetRequests = (state) => api(`${B}/asset-requests/${qs({ state })}`);
+export const requestAsset = (body) => post(`${B}/asset-requests/`, body);
+export const decideAssetRequest = (rid, body) => post(`${B}/asset-requests/${rid}/decide/`, body);
+
+export const ASSET_KIND_LABEL = {
+  page: "Facebook Page", ad_account: "Ad account", lead_form: "Lead form", instagram: "Instagram",
+};
+
+// ─── Ads Meta turned down (backend apps/launch/watch.py §4b) ─────────────────
+// The CM decides whether the client hears about it. "Tell the client" writes a
+// plain-language alert; "I'm fixing it" keeps it inside the team.
+export const rejections = (pending) => api(`${B}/rejections/${qs({ pending: pending ? 1 : "" })}`);
+export const decideRejection = (rid, tell) => post(`${B}/rejections/${rid}/decide/`, { tell });

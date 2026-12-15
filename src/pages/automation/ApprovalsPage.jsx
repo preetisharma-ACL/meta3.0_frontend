@@ -57,6 +57,36 @@ export default function ApprovalsPage() {
                       <Show when={a.launch_id} fallback={<MetricsLine metrics={a.metrics} />}>
                         <a class="text-sm font-semibold text-[#990010]" href={`/campaigns/launch?launch=${a.launch_id}`}>{a.change_id ? "Open the campaign and its changes →" : "Review the campaign: audience, ads and text →"}</a>
                       </Show>
+                      {/* The safety checklist (apps/launch/checks.py): what was found before the
+                          campaign was made in Meta, and who ticked each red line. The approver
+                          reads it here instead of opening the draft. */}
+                      <Show when={a.launch_checks}>
+                        <div class="mt-2 rounded-lg border border-[#e3e5ee] dark:border-gray-600 p-2.5">
+                          <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-xs font-semibold text-[#5d6478] dark:text-gray-400">Checked before launch</span>
+                            <Show when={a.launch_checks.answered.length}><Badge tone="green">{a.launch_checks.answered.length} answered</Badge></Show>
+                            <Show when={a.launch_checks.unanswered.length}><Badge tone="crimson">{a.launch_checks.unanswered.length} still open</Badge></Show>
+                            <Show when={a.launch_checks.worth_a_look.length}><Badge tone="gold">{a.launch_checks.worth_a_look.length} worth a look</Badge></Show>
+                            <Show when={!a.launch_checks.answered.length && !a.launch_checks.unanswered.length && !a.launch_checks.worth_a_look.length}>
+                              <Badge tone="green">Nothing came up</Badge>
+                            </Show>
+                          </div>
+                          <ul class="mt-1.5 space-y-1">
+                            <For each={a.launch_checks.unanswered}>{(c) => (
+                              <li class="text-xs text-[#990010]"><b>{c.title}:</b> {c.message}</li>
+                            )}</For>
+                            <For each={a.launch_checks.answered}>{(c) => (
+                              <li class="text-xs text-[#5d6478] dark:text-gray-400">
+                                <b class="text-[#141826] dark:text-gray-200">{c.title}:</b> {c.message}
+                                <span class="block text-[#8f96ad]">{c.answer?.answer_label} by {c.answer?.who || "someone"}<Show when={c.answer?.note}> — “{c.answer.note}”</Show></span>
+                              </li>
+                            )}</For>
+                            <For each={a.launch_checks.worth_a_look}>{(c) => (
+                              <li class="text-xs text-[#B07A14]">⚠ {c.title}: {c.message}</li>
+                            )}</For>
+                          </ul>
+                        </div>
+                      </Show>
                       <Show when={a.ai_review}>
                         <div class="mt-2 rounded-lg bg-[#f3f4f8] dark:bg-gray-800 p-2.5 text-sm">
                           <Show when={!a.ai_review.unavailable} fallback={<Badge>No AI opinion</Badge>}>

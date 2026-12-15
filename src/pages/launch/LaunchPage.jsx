@@ -4,6 +4,8 @@ import { launchOptions, listLaunches, startLaunch, STATUS_TONE } from "../../ser
 import { Badge, Button, Card, Empty, ErrorNote, Field, Loading, Modal, PageHeader, Table, ago, currentRole, fmtRs, inputCls, useToast } from "../../components/crm/ui";
 import LaunchEditor from "./LaunchEditor";
 import CampaignChat from "./CampaignChat";
+import MetaAssets from "./MetaAssets";
+import Rejections from "./Rejections";
 
 // Campaigns ▸ Launch campaign. A CM builds a new Meta lead campaign here (client,
 // project, budget, audience, Page and lead form, and the three ads), the platform
@@ -11,8 +13,19 @@ import CampaignChat from "./CampaignChat";
 // admin approves it in Inbox ▸ Approvals before it spends.
 export default function LaunchPage() {
   const [sp, setSp] = useSearchParams();
+  const back = () => setSp({ launch: undefined, view: undefined });
   return (
-    <Show when={sp.launch} keyed fallback={<LaunchList onOpen={(id) => setSp({ launch: id })} />}>
+    <Show when={sp.launch} keyed fallback={
+      <Show when={sp.view === "assets"} fallback={
+        <Show when={sp.view === "rejections"} fallback={
+          <LaunchList onOpen={(id) => setSp({ launch: id })} onView={(v) => setSp({ view: v })} />
+        }>
+          <Rejections onBack={back} />
+        </Show>
+      }>
+        <MetaAssets onBack={back} />
+      </Show>
+    }>
       {(id) => <LaunchEditor id={Number(id)} onBack={() => setSp({ launch: undefined })} />}
     </Show>
   );
@@ -59,6 +72,8 @@ function LaunchList(props) {
                   from the best past campaigns. The full form is still one click away for a
                   campaign that needs every field set by hand, so nothing is taken away.
                   Secondary first, primary last, as everywhere else on this page. */}
+              <Button onClick={() => props.onView("rejections")} title="Ads Meta turned down on live campaigns, and whether the client has been told.">Turned down by Meta</Button>
+              <Button onClick={() => props.onView("assets")} title="The Page, ad account, lead form and Instagram account each client may be advertised on.">Approved Meta assets</Button>
               <Button onClick={() => setChat(true)} title="A preview of the campaign chat: scripted replies, nothing sent to Claude or Meta.">Campaign chat</Button>
               <Button onClick={() => setOpen("full")} title="Set every field by hand: project, budget, audience and ads, with nothing suggested.">Full form</Button>
               <Button kind="primary" onClick={() => setOpen("quick")} title="Give the Page, the form and the ad text. The audience and the CPL are suggested from the best past campaigns.">New campaign</Button>

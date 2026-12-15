@@ -2,16 +2,17 @@ import { For, Show, createEffect, createResource, createSignal, on, onCleanup } 
 import { createStore, reconcile } from "solid-js/store";
 import {
   CTA_LABEL, STATUS_TONE, copyFrom, createInMeta, discardLaunch, getLaunch, launchOptions,
-  metaForms, metaInstagram, metaPages, removeCreative, retryLaunch, saveLaunch,
+  metaForms, metaInstagram, metaPages, removeCreative, requestAsset, retryLaunch, saveLaunch,
   setCreative, suggest, uploadCreative,
 } from "../../services/launch";
 import { Badge, Button, Card, ErrorNote, Field, Loading, fmtRs, fmtWhen, inputCls, useToast } from "../../components/crm/ui";
 import CampaignInMeta from "./LaunchChanges";
+import Checklist from "./Checklist";
 import { Audience, LibraryPicker } from "./parts";
 import SuggestionPanel from "./Suggestion";
 
 const FIELDS = [
-  "project_nomen", "ad_account_id", "name_owner", "daily_budget", "start_date", "ad_category", "ideal_cpl",
+  "project_nomen", "ad_account_id", "name_owner", "daily_budget", "start_date", "end_date", "ad_category", "ideal_cpl",
   "page_id", "page_name", "instagram_user_id", "lead_form_id", "lead_form_name", "targeting", "primary_text",
   "headline", "description", "cta_type", "ticket_size_lakh",
 ];
@@ -82,7 +83,7 @@ export default function LaunchEditor(props) {
   const save = async (quiet) => {
     const body = {};
     FIELDS.forEach((k) => {
-      if (!locked(k)) body[k] = f[k] === "" && ["daily_budget", "ideal_cpl", "ad_account_id", "start_date", "ticket_size_lakh"].includes(k) ? null : f[k];
+      if (!locked(k)) body[k] = f[k] === "" && ["daily_budget", "ideal_cpl", "ad_account_id", "start_date", "end_date", "ticket_size_lakh"].includes(k) ? null : f[k];
     });
     setBusy("save");
     try {
@@ -116,12 +117,26 @@ export default function LaunchEditor(props) {
     }
   };
 
+  // Only the Pages this client is allowed on are offered. If the right one is missing,
+  // the CM asks for it here and an admin or a Tier 1 manager decides (never the CM).
+  const askForPage = async () => {
+    const id = (prompt("The Page ID in Meta (from the Page's About section, or Ads Manager):") || "").trim();
+    if (!id) return;
+    const reason = (prompt("Why should this client be advertised on it?") || "").trim();
+    try {
+      const r = await requestAsset({ client_id: l().client_id, kind: "page", meta_id: id, reason });
+      toast.show(r.message || "Asked. An admin will approve it.");
+    } catch (e) {
+      toast.show(e.message, "crimson");
+    }
+  };
+
   // ---------------------------------------------------------------- Meta lookups
   const acct = () => f.ad_account_id || null;
-  const [pages] = createResource(acct, (a) => metaPages(a).catch((e) => ({ error: e.message })));
+  const [pages] = createResource(acct, (a) => metaPages(a, l()?.client_id).catch((e) => ({ error: e.message })));
   const [forms, { refetch: refetchForms }] = createResource(
     () => (acct() && f.page_id ? [acct(), f.page_id] : null),
-    ([a, p]) => metaForms(a, p).catch((e) => ({ error: e.message })),
+    ([a, p]) => metaForms(a, p, l()?.client_id).catch((e) => ({ error: e.message })),
   );
   // No list to pick from (Meta refused, or gave an empty list): the CM types the Page ID instead.
   const typePageId = () => !!pages()?.error || (!pages.loading && !!pages() && !(pages().data || []).length);
@@ -240,6 +255,11 @@ export default function LaunchEditor(props) {
         <input class={inputCls} type="date" disabled={locked("start_date")} value={f.start_date ?? ""}
           onInput={(e) => set("start_date", e.currentTarget.value)} />
       </Field>
+      <Field label="End date">
+        <input class={inputCls} type="date" min={f.start_date || undefined} disabled={locked("end_date")} value={f.end_date ?? ""}
+          onInput={(e) => set("end_date", e.currentTarget.value)} />
+        <span class="block mt-1 text-xs text-[#8f96ad]">Leave it empty to keep running until someone stops it.</span>
+      </Field>
     </>
   );
   const ownerField = () => (
@@ -284,6 +304,11 @@ export default function LaunchEditor(props) {
               </select>
             </Show>
             <p class="text-xs text-[#8f96ad] mt-1">{f.instagram_user_id ? "Also runs on the Page's Instagram account." : "No Instagram account found for this Page: Facebook placements only."}</p>
+            <Show when={editable() && o()?.assets?.locked?.page}>
+              <button type="button" class="mt-1 text-xs font-semibold text-[#990010] underline" onClick={askForPage}>
+                The Page isn't listed?
+              </button>
+            </Show>
           </Field>
           <Field label="Lead form">
             <Show when={f.page_id} fallback={<p class="text-sm text-[#8f96ad] py-2">Choose the Page first.</p>}>
@@ -428,6 +453,12 @@ export default function LaunchEditor(props) {
             <ul class="mt-2 text-xs text-[#B07A14] space-y-0.5"><For each={l().warnings}>{(w) => <li>⚠ {w}</li>}</For></ul>
           </Show>
         </Card>
+
+        {/* ── What META checked before it can be created ───────────────────── */}
+        <Show when={["draft", "failed", "rejected", "waiting_approval"].includes(l().status)}>
+          <Checklist id={props.id} toast={toast} canEdit={editable()}
+            onAnswered={(probs) => probs && setL({ ...l(), problems: probs })} />
+        </Show>
 
         {/* ── The campaign as Meta has it, and changes to it (once it is in Meta) ── */}
         <Show when={["live", "waiting_approval"].includes(l().status)}>
