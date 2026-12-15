@@ -100,6 +100,19 @@ export default function LaunchEditor(props) {
     }
   };
 
+  // "Too many fields? Use Quick launch." (Part A of the chat prompt): the same draft, shown as the
+  // short form. What was typed so far is saved first, so nothing is lost on the way.
+  const useQuick = async () => {
+    if (dirty() && !(await save(true))) return;
+    setBusy("quick");
+    try {
+      const r = await saveLaunch(props.id, { quick: true });
+      apply(r.data);
+      setFullView(false);
+      toast.show("This is the same draft in the short form.");
+    } catch (e) { toast.show(e.message, "crimson"); } finally { setBusy(""); }
+  };
+
   const run = async (what) => {
     if (dirty() && editable() && !(await save(true))) return;
     setBusy(what);
@@ -399,6 +412,11 @@ export default function LaunchEditor(props) {
               <Show when={l().quick && editable()}>
                 <button type="button" class="text-xs font-semibold text-[#990010] underline mt-1" onClick={() => setFullView(!fullView())}>
                   {fullView() ? "Back to the quick form" : "Open the full form (same draft)"}
+                </button>
+              </Show>
+              <Show when={!l().quick && editable()}>
+                <button type="button" class="text-xs font-semibold text-[#990010] underline mt-1 disabled:opacity-50" disabled={!!busy()} onClick={useQuick}>
+                  {busy() === "quick" ? "Switching…" : "Too many fields? Use Quick launch."}
                 </button>
               </Show>
             </div>
