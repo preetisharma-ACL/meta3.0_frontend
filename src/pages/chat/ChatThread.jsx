@@ -19,6 +19,12 @@
 // buttons. A change Claude made itself is not a button: it is a "Done" line with an Undo button.
 // props.onState(state) hears every answer from the server, so the page can reload its status and
 // budget when a change went through; props.poke, when it changes, asks the server for what is new.
+//
+// A chat about several campaigns (B13.7b, kind "group") is this screen too, opened from the
+// Campaigns page ("Analyse with Claude"). It is its person's own (an admin reads it and may press
+// its buttons). Its campaigns are listed under the title. A budget move is one card with two lines:
+// the increase on one campaign, then the decrease on the other, which waits until the increase has
+// gone through. A change made from here also shows in each campaign's own chat, with its Undo.
 import { For, Index, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount } from "solid-js";
 import { Badge, Button, Card, ErrorNote, Loading, fmtRs, fmtWhen, inputCls, useToast } from "../../components/crm/ui";
 import {
@@ -61,6 +67,7 @@ export default function ChatThread(props) {
 
   const busy = () => !!thread()?.busy;
   const isCampaign = () => thread()?.kind === "campaign";
+  const isGroup = () => thread()?.kind === "group";
   const canWrite = () => !!thread()?.can_post && !limit();
   const scrollDown = () => listEl && (listEl.scrollTop = listEl.scrollHeight);
 
@@ -196,7 +203,7 @@ export default function ChatThread(props) {
     if (undoing()) return;
     setUndoing(p.id);
     try {
-      const r = await undoChange(p.id, lastId);
+      const r = await undoChange(p.id, lastId, props.id);
       take(r?.data);
       toast.show(r?.message || "Undone.", "green");
     } catch (err) {
@@ -211,12 +218,13 @@ export default function ChatThread(props) {
 
   // A button belongs under the first reply shown at or after the step that made it; Claude often
   // makes the button in a step that has no words of its own. A change Claude made itself has no
-  // card: its "Done" line, with Undo, says it.
+  // card: its "Done" line, with Undo, says it. The decrease of a budget move is a line on its
+  // increase's card, not a card of its own.
   const cards = createMemo(() => {
     const by = new Map();
     const shown = messages().filter((m) => m.role === "assistant");
     for (const p of proposals()) {
-      if (p.auto) continue;
+      if (p.auto || p.move_half) continue;
       const anchor = shown.find((m) => p.message_id != null && m.id >= p.message_id);
       const key = anchor ? anchor.id : "end";
       by.set(key, [...(by.get(key) || []), p]);
@@ -224,9 +232,10 @@ export default function ChatThread(props) {
     return by;
   });
   // A campaign's chat is shared: everyone who manages the client may press (the server still checks
-  // the person, as on the Campaigns screen). Any other chat: its owner, or an admin.
+  // the person, as on the Campaigns screen). A chat about several campaigns, and any other chat: its
+  // owner, or an admin; the server says which for the first two.
   const mayPress = () => !!thread() && thread().status === "open"
-    && (isCampaign() ? !!thread().can_press : (thread().mine || isAdmin()));
+    && (isCampaign() || isGroup() ? !!thread().can_press : (thread().mine || isAdmin()));
   // How many lines of the checklist still wait for a person before this button can work. The server
   // decides when it is pressed; this only says so beforehand.
   const ticksLeft = (p) => {
@@ -241,6 +250,15 @@ export default function ChatThread(props) {
   ]);
   const heldFor = (p) => (held()[p.id]?.at === gateKey() ? held()[p.id].message : "");
   const side = () => thread()?.kind === "launch" || changes().length > 0;
+  // The second line of a budget move's card: the decrease, which waits for the increase.
+  const lowerWords = (x, up) => {
+    const other = up?.name || "the other campaign";
+    if (x.status === "running") return ` · waits until ${other} has gone up`;
+    if (x.status === "done") return " · done";
+    if (x.status === "declined") return " · not done";
+    if (x.status === "stale" || x.status === "failed") return ` · not done${x.message ? `: ${x.message}` : ""}`;
+    return `, only once ${other} has gone up`;
+  };
 
   const ProposalCard = (pp) => {
     const p = () => pp.p;
@@ -253,6 +271,18 @@ export default function ChatThread(props) {
             <Badge tone={PROPOSAL_TONE[p().status]}>{p().status_label}</Badge>
           </Show>
         </div>
+        <Show when={p().move?.length}>
+          <ul class="mt-1.5 space-y-0.5 text-xs text-[#5d6478] dark:text-gray-400">
+            <For each={p().move}>
+              {(x) => (
+                <li class="break-words" style={TEXT_FONT}>
+                  {x.what === "raise" ? "Raise" : "Then lower"} {x.name}: {fmtRs(x.from)} → {fmtRs(x.to)}
+                  {x.what === "lower" ? lowerWords(x, p().move.find((y) => y.what === "raise")) : ""}
+                </li>
+              )}
+            </For>
+          </ul>
+        </Show>
         <Show when={p().status === "open"}>
           <Show when={mayPress()} fallback={<p class="mt-1 text-xs text-[#8f96ad]">{isCampaign() ? "Waiting for a person who manages this client to decide." : `Waiting for ${thread()?.user_name || "the campaign manager"} to decide.`}</p>}>
             <div class="mt-2 flex flex-wrap items-center gap-2">
@@ -362,7 +392,7 @@ export default function ChatThread(props) {
           </h1>
           <Show when={thread()}>
             <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#5d6478]">
-              <Badge tone="navy">{thread().kind === "help" ? "About a campaign" : isCampaign() ? "Campaign chat" : "New campaign"}</Badge>
+              <Badge tone="navy">{thread().kind === "help" ? "About a campaign" : isCampaign() ? "Campaign chat" : isGroup() ? "Several campaigns" : "New campaign"}</Badge>
               <Show when={thread().client_name}><span>{thread().client_name}</span></Show>
               <Show when={!thread().mine && !isCampaign()}><span>· {thread().user_name}'s chat</span></Show>
               <Show when={thread().status === "closed"}><Badge tone="slate">Closed</Badge></Show>
@@ -371,6 +401,18 @@ export default function ChatThread(props) {
                 <span class="tabular-nums">· Cost so far {fmtRs(thread().cost_inr)} · {thread().model}</span>
               </Show>
             </div>
+            <Show when={isGroup() && thread().campaigns?.length}>
+              <div class="mt-2 flex flex-wrap gap-1.5">
+                <For each={thread().campaigns}>
+                  {(c) => (
+                    <a href={`/campaign/${c.id}`} title={[c.client_name, c.status].filter(Boolean).join(" · ")}
+                       class="max-w-[260px] truncate rounded-full border border-[#e3e5ee] dark:border-gray-600 bg-white dark:bg-gray-900 px-2.5 py-0.5 text-xs text-[#141826] dark:text-gray-100 hover:border-[#990010]">
+                      {c.name}
+                    </a>
+                  )}
+                </For>
+              </div>
+            </Show>
           </Show>
         </div>
       </div>
@@ -392,7 +434,9 @@ export default function ChatThread(props) {
                     ? "Ask about this campaign: why the CPL is high, what to change, whether to pause it."
                     : isCampaign()
                       ? "Say what worries you about this campaign. Claude looks at its numbers first, then suggests the smallest change that helps. Everyone who manages this client sees this chat."
-                      : "Tell Claude about the campaign. It reads the client's past campaigns and builds the draft on the right."}
+                      : isGroup()
+                        ? "Claude reads the campaigns side by side, ranks them, says what the good ones have in common and suggests changes for each."
+                        : "Tell Claude about the campaign. It reads the client's past campaigns and builds the draft on the right."}
                 </p>
               </Show>
               <For each={messages()}>
@@ -425,14 +469,18 @@ export default function ChatThread(props) {
                 <p class="mb-2 text-sm text-[#5d6478]">
                   {isCampaign()
                     ? "This conversation is full. Your next message starts a fresh one; the messages above stay."
-                    : "This chat is closed. Start a new one from Launch by chat."}
+                    : isGroup()
+                      ? "This chat is closed. Tick the campaigns again on the Campaigns page for a fresh one."
+                      : "This chat is closed. Start a new one from Launch by chat."}
                 </p>
               </Show>
               <Show when={!thread().can_post && (isCampaign() || thread().status !== "closed")}>
                 <p class="mb-2 text-sm text-[#5d6478]">
                   {isCampaign()
                     ? "Only people who manage this client can write here."
-                    : `You are reading ${thread().user_name}'s chat. Only they can write in it.`}
+                    : isGroup()
+                      ? `You are reading ${thread().user_name}'s chat about several campaigns. Only they can write in it.`
+                      : `You are reading ${thread().user_name}'s chat. Only they can write in it.`}
                 </p>
               </Show>
               <Show when={hint()}><p class="mb-2 text-sm text-[#B07A14]">{hint()}</p></Show>

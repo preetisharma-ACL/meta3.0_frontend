@@ -2,7 +2,8 @@
 //
 // The start screen: pick the client, type the daily budget, tell Claude about the campaign in your
 // own words, press Start. That creates the chat and sends the first message in one go. Below it are
-// the chats already started; a chat opens at ?thread=<id> (ChatThread.jsx).
+// the chats already started; a chat opens at ?thread=<id> (ChatThread.jsx). A chat about several
+// campaigns (B13.7b) is started from the Campaigns page ("Analyse with Claude") and opens here too.
 //
 // The page shows only while the server's CAMPAIGN_CHAT_ENABLED switch is on (/auth/me says so). With
 // it off every endpoint answers 404, so a stale link lands on a plain "switched off" line.
@@ -115,9 +116,9 @@ function StartScreen(props) {
               rows={chats().data}
               cols={[
                 { key: "title", label: "Chat", render: (r) => <span class="font-semibold">{r.title || "Untitled"}</span> },
-                { key: "kind", label: "About", render: (r) => <Badge tone="navy">{r.kind === "help" ? "A campaign" : "New campaign"}</Badge> },
+                { key: "kind", label: "About", render: (r) => <Badge tone="navy">{r.kind === "help" ? "A campaign" : r.kind === "group" ? "Several campaigns" : "New campaign"}</Badge> },
                 { key: "client_name", label: "Client", render: (r) => (
-                  <span>{r.client_name ?? "—"}<Show when={r.client_id}><PilotBadge clientId={r.client_id} /></Show></span>
+                  <span>{r.client_name ?? (r.kind === "group" ? "Several clients" : "—")}<Show when={r.client_id}><PilotBadge clientId={r.client_id} /></Show></span>
                 ) },
                 ...(isAdmin() ? [{ key: "user_name", label: "By" }] : []),
                 {

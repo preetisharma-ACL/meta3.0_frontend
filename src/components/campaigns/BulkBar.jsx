@@ -1,24 +1,33 @@
-import { For, Show, createSignal, onCleanup } from "solid-js";
+import { For, Show, createEffect, createSignal, on, onCleanup } from "solid-js";
+import { useNavigate } from "@solidjs/router";
 import { Button, Modal, fmtInt, fmtRs, inputCls } from "../crm/ui";
 import {
   BUDGET_MAX, BUDGET_MIN, executeBulk, fetchBulkStatus, previewBulk,
 } from "../../services/bulkCampaignOps";
 import CampaignReassignModal from "../campaignOwnership/CampaignReassignModal";
-import { canReassignCampaigns, canWriteCampaigns } from "../../stores/currentUser";
+import { canChatOnCampaign, canReassignCampaigns, canWriteCampaigns } from "../../stores/currentUser";
 import { markStale } from "../../services/campaignsOverview";
+import { analyseCampaigns } from "../../services/chat";
 
 // The bar over a campaigns table once at least one row is ticked: Pause, Resume, Change budget
-// and Move for the ticked campaigns.
+// and Move for the ticked campaigns, and Analyse with Claude.
 //
 // Nothing here talks to Meta in a new way. Pause, Resume and Change budget go through the
 // existing bulk path (preview → type the count → execute → watch it finish), the same calls the
 // Bulk changes tab makes; Move opens the existing Move box once per ticked campaign. So every
 // change is checked, logged and refused by the server exactly as it is everywhere else.
 //
+// Analyse with Claude (B13.7b) opens one chat about the ticked campaigns (2 to 20), in Launch by
+// chat. It changes nothing by itself: Claude compares them and suggests changes, and each change
+// follows its campaign's own setting, as in that campaign's chat. The server decides who may (every
+// ticked campaign must be one the person can change) and says why not in a plain sentence, shown
+// under the bar. Shown only while the server has the campaign chat switched on.
+//
 // props.rows: the ticked campaigns [{ id, name, status, clientNomenId, clientNomenName }]
 // props.onClear(), props.onChanged() — called after anything was changed.
 
-export const canTickCampaigns = () => canWriteCampaigns() || canReassignCampaigns();
+// A Tier 3 manager can't change campaigns here, but may tick them for Claude to analyse.
+export const canTickCampaigns = () => canWriteCampaigns() || canReassignCampaigns() || canChatOnCampaign();
 
 const WORDS = {
   pause: { title: "Pause campaigns", verb: "pause", done: "paused" },
@@ -45,8 +54,13 @@ export default function BulkBar(props) {
   const [result, setResult] = createSignal(null);       // { succeeded, failed, skipped }
   const [queue, setQueue] = createSignal([]);           // campaigns still to move
   const [moved, setMoved] = createSignal(0);
+  const [analysing, setAnalysing] = createSignal(false);
+  const [refused, setRefused] = createSignal("");       // why the server would not start the chat
+  const navigate = useNavigate();
 
   const ids = () => props.rows.map((r) => r.id);
+  // A sentence about other ticks must not stay under the bar once the ticks change.
+  createEffect(on(() => ids().join(","), () => setRefused(""), { defer: true }));
   const will = () => preview()?.counts?.will_change ?? 0;
   const budgetOk = () => {
     const n = Number(budget());
@@ -133,6 +147,20 @@ export default function BulkBar(props) {
   const anyPaused = () => props.rows.some((r) => r.status === "paused");
   const anyRunning = () => props.rows.some((r) => r.status === "active");
 
+  // One chat about the ticked campaigns; it opens with Claude already reading them.
+  const analyse = async () => {
+    if (analysing() || ids().length < 2) return;
+    setAnalysing(true); setRefused("");
+    try {
+      const r = await analyseCampaigns(ids());
+      navigate(`/campaigns/chat?thread=${r.data.thread.id}`);
+    } catch (e) {
+      setRefused(e?.message || "Claude could not start on these campaigns.");
+    } finally {
+      setAnalysing(false);
+    }
+  };
+
   return (
     <>
       <div class="flex flex-wrap items-center gap-2 rounded-xl bg-[#141826] dark:bg-gray-800 px-3 py-2 mb-3 text-white">
@@ -151,6 +179,14 @@ export default function BulkBar(props) {
             <Show when={canReassignCampaigns()}>
               <Button kind="ghost" onClick={startMove}>Move</Button>
             </Show>
+            <Show when={canChatOnCampaign()}>
+              <Button kind="ghost" disabled={analysing() || props.rows.length < 2} onClick={analyse}
+                      title={props.rows.length < 2
+                        ? "Tick at least two campaigns. One campaign has its own chat, on its page."
+                        : "Claude compares the ticked campaigns (at most 20), ranks them and suggests changes for each. Nothing changes until a person presses, unless the campaign's chat is set to let Claude make small changes itself."}>
+                {analysing() ? "Starting…" : "Analyse with Claude"}
+              </Button>
+            </Show>
           </>
         }>
           <span class="text-[13px]">
@@ -165,6 +201,9 @@ export default function BulkBar(props) {
           Clear ticks
         </button>
       </div>
+      <Show when={refused()}>
+        <p class="-mt-1 mb-3 rounded-lg bg-[#fbe9ea] px-3 py-2 text-[13.5px] font-semibold text-[#990010]">{refused()}</p>
+      </Show>
 
       <CampaignReassignModal
         campaign={queue()[0] ?? null}

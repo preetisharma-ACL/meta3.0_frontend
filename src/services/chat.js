@@ -9,7 +9,8 @@ import { BASE_URL, api } from "../api/api";
 //
 // A live campaign also has its own shared chat (B13, at the end of this file),
 // where, if an admin or a Tier 1 manager allows it, Claude makes small changes
-// itself and shows each one with an Undo button.
+// itself and shows each one with an Undo button. Several live campaigns can be
+// analysed together in one person's chat (B13.7b, the very end of this file).
 
 const B = "/automation/chat";
 
@@ -109,10 +110,25 @@ export const getApplyMode = (threadId) => api(`${B}/threads/${threadId}/apply-mo
 export const setApplyMode = (threadId, mode, scope = "campaign") =>
   post(`${B}/threads/${threadId}/apply-mode/`, { mode, scope });
 // Put back a change Claude made itself. 409 with a plain sentence when it can't be undone.
-export const undoChange = (proposalId, after) => post(`${B}/proposals/${proposalId}/undo/`, { after });
+// threadId: the chat the Undo was pressed in (a change made from a chat about several campaigns
+// shows in each campaign's own chat too); the answer is that chat's state.
+export const undoChange = (proposalId, after, threadId) =>
+  post(`${B}/proposals/${proposalId}/undo/`, { after, thread_id: threadId });
 
 export const APPLY_MODE_LABEL = {
   propose: "Claude proposes, a person presses",
   small: "Claude makes small changes itself",
   all: "Claude makes small changes and budget increases itself",
 };
+
+// ─── Several campaigns at once (B13.7b) ──────────────────────────────────────
+// Tick live campaigns on the Campaigns page and press "Analyse with Claude": one chat, this
+// person's own, about all of them. Its first message is a table of the campaigns side by side;
+// Claude ranks them, says what the good ones share and lists changes for each. A change follows
+// its own campaign's setting and limits, as in that campaign's chat, and is written there too.
+// "Move budget from A to B" is one card with two lines: A comes down only once B has gone up.
+// The server decides who may: at least 2 and at most 20 campaigns (CHAT_GROUP_MAX_CAMPAIGNS), every
+// one of them a campaign this person can change. Refused with a plain sentence: 400 (too few, too
+// many, gone), 403 (one is not theirs, unnamed), 429 (a cost limit). 404 while CHAT_CAMPAIGN_ENABLED
+// is off. Answers 201 with the new chat's state, Claude already reading.
+export const analyseCampaigns = (campaignIds) => post(`${B}/groups/`, { campaign_ids: campaignIds });
