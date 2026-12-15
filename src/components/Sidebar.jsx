@@ -344,7 +344,7 @@ export default function Sidebar() {
         sub("My calls", "/leads/my-calls", CLIENT_SIDE),
         sub("Replacements & disqualified", "/leads/fixes", AC),
         sub("Lead feeding", "/feeded-leads", AC),
-        sub("Lead intake (Pabbly)", "/leads/intake", ["admin"]),
+        sub("LeadsGate", "/leads/intake", ["admin"]),
         sub("Possible brokers", "/leads/brokers", ["admin"]),
         sub("Where leads go", "/leads/client-crm", [...AC, "coordination", "client"]),
         sub("Lead feedback upload", "/leads/feedback-upload", [...AC, "coordination", "client"]),

@@ -194,7 +194,8 @@ export default function LeadDrawer(props) {
                       <p class="text-xs text-[#8f96ad] mt-1">
                         This is only a suggestion. Nothing has been changed on the lead.
                       </p>
-                      <Show when={l().can_work && !b().verdict}>
+                      {/* The client's team, and AAJneeti admin or the client's campaign manager. */}
+                      <Show when={(l().can_review_broker ?? l().can_work) && !b().verdict}>
                         <div class="flex gap-2 mt-3">
                           <Button kind="primary" disabled={busy()}
                             onClick={() => run(() => brokerVerdict(l().id, "broker"))}>Mark as broker</Button>

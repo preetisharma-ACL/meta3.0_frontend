@@ -30,6 +30,15 @@ export const switchedOff = (err) => err?.status === 404;
 export const gateStatus = () => api("/crm/intake/meta/status/");
 export const setGatePage = (id, body) => patch(`/crm/intake/meta/pages/${id}/`, body);
 export const retryGateEvent = (id) => post(`/crm/intake/meta/events/${id}/retry/`);
+// "Connect" beside a Page we hear from and do not know. A check only: the Page arrives switched
+// off and is never subscribed from here.
+export const connectGatePage = (page_id) => post("/crm/intake/meta/pages/connect/", { page_id });
+// Leads from a shared Page that could not be given to a client yet. Ids and counts only.
+export const heldLeads = () => api("/crm/intake/meta/held/");
+export const placeHeldLeads = (body) => post("/crm/intake/meta/held/", body);
+
+// The clients this login may act for, by CLIENT id (the id every /crm/ route takes).
+export const crmClients = () => api("/crm/clients/");
 
 // ─── the broker flag ─────────────────────────────────────────────────────────
 export const brokerVerdict = (leadId, verdict) => post(`/crm/leads/${leadId}/broker/`, { verdict });
@@ -41,7 +50,28 @@ export const removeCrmEndpoint = (client_id) =>
   api(`/crm/feedback/endpoint/${qs({ client_id })}`, { method: "DELETE" });
 export const newFeedbackKey = (client_id) => post("/crm/feedback/key/", { client_id });
 export const feedbackBatches = (client_id) => api(`/crm/feedback/upload/${qs({ client_id })}`);
+// The server reads the client from the upload itself, so staff send nothing with an undo.
 export const undoFeedbackBatch = (id) => post(`/crm/feedback/batches/${id}/undo/`);
+// "Send test lead": one made-up lead to the client's address. Refused (409) while sending
+// leads to client CRMs is switched off on the server.
+export const sendTestLead = (client_id) => post("/crm/feedback/endpoint/test/", { client_id });
+// The client's own words for each stage ("Visit Done" means our "Site Visit Done").
+export const stageMap = (client_id) => api(`/crm/feedback/stage-map/${qs({ client_id })}`);
+export const saveStageMap = (body) => put("/crm/feedback/stage-map/", body);
+export const removeStageMap = (client_id, id) =>
+  api(`/crm/feedback/stage-map/${qs({ client_id, id })}`, { method: "DELETE" });
+// Admin only: leads on their way to clients' own CRMs, and "Resend".
+export const leadDeliveries = (params) => api(`/crm/deliveries/${qs(params)}`);
+export const resendDelivery = (id) => post(`/crm/deliveries/${id}/resend/`);
+
+// What each row of a status file or API call came to, in words for the person who sent it.
+export const FEEDBACK_RESULTS = {
+  applied: ["Changed", "green"],
+  history: ["Kept as history", "slate"],
+  unmatched: ["No such lead", "gold"],
+  unknown_stage: ["Stage not recognised", "gold"],
+  bad_row: ["Could not be applied", "crimson"],
+};
 
 // The file is sent as multipart, so this one does not go through api()'s JSON body.
 export const uploadFeedback = async (file, { client_id, apply } = {}) => {

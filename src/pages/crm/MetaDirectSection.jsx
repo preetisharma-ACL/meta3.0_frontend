@@ -1,6 +1,15 @@
 import { For, Show, createResource, createSignal } from "solid-js";
-import { gateStatus, retryGateEvent, setGatePage, switchedOff } from "../../services/leadGate";
-import { Badge, Button, Card, Empty, ErrorNote, Loading, Table, Tile, ago, fmtInt } from "../../components/crm/ui";
+import {
+  connectGatePage,
+  gateStatus,
+  heldLeads,
+  placeHeldLeads,
+  retryGateEvent,
+  setGatePage,
+  switchedOff,
+} from "../../services/leadGate";
+import { Badge, Button, Card, Empty, ErrorNote, Loading, Modal, Table, Tile, ago, fmtInt, useToast } from "../../components/crm/ui";
+import ClientPicker, { useCrmClients } from "../../components/crm/ClientPicker";
 
 // "Meta direct": leads coming straight from Meta with no Zapier in between.
 //
@@ -8,6 +17,11 @@ import { Badge, Button, Card, Empty, ErrorNote, Loading, Table, Tile, ago, fmtIn
 // subscription does not announce itself - Meta simply stops calling - and the only symptom is
 // that the catch-up poll keeps finding leads the webhook never delivered. If that column is not
 // zero, the subscription needs re-doing.
+//
+// Whose lead is it? A Page can carry several clients' campaigns, so a lead is given to the
+// client of its own campaign. A lead whose campaign is not in META 3.0 yet is held - no client
+// sees it - until the campaign arrives or somebody here says whose it is. A Page is tied to
+// one client only when a person says so, on this screen.
 //
 // The whole section hides itself when the feature is off (the server answers 404), because an
 // empty red error box would say something is broken when nothing is.
@@ -21,24 +35,39 @@ const Switch = (props) => (
 
 export default function MetaDirectSection() {
   const [data, { refetch }] = createResource(() => gateStatus().then((r) => r.data));
+  const [held, { refetch: refetchHeld }] = createResource(() => heldLeads().then((r) => r.data).catch(() => null));
+  // One list of clients for every picker on this screen.
+  const clients = useCrmClients();
   const [busy, setBusy] = createSignal(null);
   const [err, setErr] = createSignal(null);
+  // Which client each waiting group is about to be given to, keyed by the group.
+  const [picked, setPicked] = createSignal({});
+  // The Page whose "one client" setting is being changed, and the client chosen for it.
+  const [pageFor, setPageFor] = createSignal(null);
+  const [pageClient, setPageClient] = createSignal("");
+  const toast = useToast();
 
-  const act = async (key, fn) => {
+  const act = async (key, fn, done) => {
     setErr(null);
     setBusy(key);
     try {
-      await fn();
-      await refetch();
+      const r = await fn();
+      await Promise.all([refetch(), refetchHeld()]);
+      if (done) toast.show(typeof done === "function" ? done(r) : done);
+      return r;
     } catch (e) {
       setErr(e);
+      return null;
     } finally {
       setBusy(null);
     }
   };
 
+  const groupKey = (g) => `${g.page_id}|${g.form_id}|${g.meta_campaign_id}`;
+
   return (
     <Show when={!data.error || !switchedOff(data.error)}>
+      <toast.View />
       <Show when={data()} fallback={data.loading ? <Loading /> : <ErrorNote error={data.error} />}>
         {(d) => (
           <div class="mb-6">
@@ -72,7 +101,7 @@ export default function MetaDirectSection() {
               </Show>
             </Card>
 
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-4">
               <Tile label="Pages connected" value={d().pages.filter((p) => p.is_active).length} />
               <Tile label="Leads direct (24 h)"
                 value={fmtInt(d().pages.reduce((n, p) => n + (p.leads_24h || 0), 0))} />
@@ -82,6 +111,9 @@ export default function MetaDirectSection() {
                 valueClass={d().pages.some((p) => p.poll_only_24h) ? "text-[#B07A14]" : ""} />
               <Tile label="Failed events" value={fmtInt(d().failed_events.length)}
                 valueClass={d().failed_events.length ? "text-[#990010]" : ""} />
+              <Tile label="Waiting to be matched" value={fmtInt(d().held_leads ?? 0)}
+                sub="Leads with no client yet"
+                valueClass={d().held_leads ? "text-[#B07A14]" : ""} />
             </div>
 
             <Card class="mb-4">
@@ -93,7 +125,15 @@ export default function MetaDirectSection() {
                       <div class="text-xs text-[#8f96ad]">{r.page_id}</div>
                     </div>
                   ) },
-                  { key: "client_name", label: "Client", render: (r) => r.client_name ?? "Matched by campaign" },
+                  { key: "client_name", label: "Client", render: (r) => (
+                    <div class="flex items-center gap-2">
+                      <span>{r.client_name ?? "Matched by campaign"}</span>
+                      <button class="text-xs font-semibold text-[#990010] hover:underline"
+                        onClick={() => { setPageClient(r.client_id ?? ""); setPageFor(r); }}>
+                        Change
+                      </button>
+                    </div>
+                  ) },
                   { key: "can_read_leads", label: "Can read leads", render: (r) => (
                     <Badge tone={r.can_read_leads ? "green" : "crimson"}>{r.can_read_leads ? "Yes" : "No"}</Badge>
                   ) },
@@ -115,29 +155,90 @@ export default function MetaDirectSection() {
                         onClick={() => act(`page-${r.id}`, () => setGatePage(r.id, { is_active: !r.is_active }))}>
                         {r.is_active ? "Turn off" : "Turn on"}
                       </Button>
+                      <Button disabled={busy() === `check-${r.id}`}
+                        onClick={() => act(`check-${r.id}`, () => setGatePage(r.id, { recheck: true }), "Checked.")}>
+                        Check again
+                      </Button>
                     </div>
                   ) },
                 ]} />
-                <Show when={d().pages.some((p) => p.last_error)}>
-                  <div class="p-3 text-xs text-[#990010] border-t border-[#E6E9F0] dark:border-gray-700">
+                <Show when={d().pages.some((p) => p.last_error || p.incomplete_note || p.waiting_events)}>
+                  <div class="p-3 text-xs border-t border-[#E6E9F0] dark:border-gray-700 space-y-1">
                     <For each={d().pages.filter((p) => p.last_error)}>
-                      {(p) => <div>{p.page_name || p.page_id}: {p.last_error}</div>}
+                      {(p) => <div class="text-[#990010]">{p.page_name || p.page_id}: {p.last_error}</div>}
+                    </For>
+                    <For each={d().pages.filter((p) => p.incomplete_note)}>
+                      {(p) => (
+                        <div class="text-[#B07A14]">
+                          {p.page_name || p.page_id}: we may not have every lead. {p.incomplete_note}
+                        </div>
+                      )}
+                    </For>
+                    <For each={d().pages.filter((p) => p.waiting_events)}>
+                      {(p) => (
+                        <div class="text-[#B07A14]">
+                          {p.page_name || p.page_id}: {fmtInt(p.waiting_events)} lead(s) are waiting. They are
+                          read when you turn the Page on.
+                        </div>
+                      )}
                     </For>
                   </div>
                 </Show>
               </Show>
             </Card>
 
+            <Show when={held()?.groups?.length}>
+              <Card class="mb-4">
+                <div class="p-3 border-b border-[#E6E9F0] dark:border-gray-700">
+                  <p class="font-semibold">Leads waiting to be matched</p>
+                  <p class="text-xs text-[#8f96ad] mt-0.5">
+                    These leads came from a Page more than one client uses, and we could not tell whose
+                    they are. No client can see them yet. Most are matched by themselves within the hour,
+                    when the campaign is synced. For the rest, choose the client here.
+                  </p>
+                </div>
+                <Table rows={held().groups} cols={[
+                  { key: "page_name", label: "Page", render: (g) => g.page_name || g.page_id },
+                  { key: "meta_campaign_id", label: "Meta campaign id", render: (g) => g.meta_campaign_id || "None" },
+                  { key: "form_id", label: "Form id", render: (g) => g.form_id || "—" },
+                  { key: "leads", label: "Leads", render: (g) => fmtInt(g.leads) },
+                  { key: "oldest", label: "Waiting since", render: (g) => ago(g.oldest) },
+                  { key: "why", label: "Why" },
+                  { key: "pick", label: "Give to", render: (g) => (
+                    <div class="flex items-center gap-2 min-w-[300px]">
+                      <ClientPicker clients={clients} value={picked()[groupKey(g)] ?? ""}
+                        onChange={(v) => setPicked({ ...picked(), [groupKey(g)]: v })} />
+                      <Button kind="primary"
+                        disabled={!picked()[groupKey(g)] || busy() === `held-${groupKey(g)}`}
+                        onClick={() => act(`held-${groupKey(g)}`, () => placeHeldLeads({
+                          page_id: g.page_id, form_id: g.form_id, meta_campaign_id: g.meta_campaign_id,
+                          client_id: picked()[groupKey(g)],
+                        }), (r) => r?.message || "Done.")}>
+                        Give
+                      </Button>
+                    </div>
+                  ) },
+                ]} />
+              </Card>
+            </Show>
+
             <Show when={d().unknown_pages.length}>
               <Card class="p-4 mb-4">
                 <p class="font-semibold mb-1">Pages we are hearing from but do not know</p>
                 <p class="text-xs text-[#8f96ad] mb-2">
-                  Meta is sending leads for these Pages and nothing here is set up to receive them. Run
-                  <code class="mx-1">manage.py meta_lead_pages --discover</code> on the server to connect them.
+                  Meta is sending leads for these Pages and nothing here is set up to receive them. Connect
+                  checks whether we can read the Page's leads. The Page stays off until you turn it on.
                 </p>
                 <For each={d().unknown_pages}>
                   {(p) => (
-                    <div class="text-sm tabular-nums">{p.page_id} — {fmtInt(p.events)} events</div>
+                    <div class="flex items-center gap-3 py-1 text-sm tabular-nums">
+                      <span>{p.page_id} — {fmtInt(p.events)} events</span>
+                      <Button disabled={busy() === `connect-${p.page_id}`}
+                        onClick={() => act(`connect-${p.page_id}`, () => connectGatePage(p.page_id),
+                          (r) => r?.message || "Connected.")}>
+                        Connect
+                      </Button>
+                    </div>
                   )}
                 </For>
               </Card>
@@ -162,6 +263,27 @@ export default function MetaDirectSection() {
           </div>
         )}
       </Show>
+
+      <Modal open={!!pageFor()} title="Whose Page is this?" onClose={() => setPageFor(null)}>
+        <p class="text-sm mb-3">
+          <b>{pageFor()?.page_name || pageFor()?.page_id}</b>. Choose a client only if every campaign on
+          this Page is theirs. Then a lead with no campaign we know goes to them. If two clients use
+          the Page, leave it matched by campaign.
+        </p>
+        <ClientPicker clients={clients} value={pageClient()} onChange={setPageClient} placeholder="Matched by campaign" />
+        <div class="flex justify-end gap-2 mt-4">
+          <Button onClick={() => setPageFor(null)}>Cancel</Button>
+          <Button kind="primary" disabled={busy() === "page-client"}
+            onClick={async () => {
+              const page = pageFor();
+              const r = await act("page-client",
+                () => setGatePage(page.id, { client_id: pageClient() || null }), "Saved.");
+              if (r) setPageFor(null);
+            }}>
+            Save
+          </Button>
+        </div>
+      </Modal>
     </Show>
   );
 }

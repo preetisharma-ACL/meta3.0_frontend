@@ -113,7 +113,7 @@ import MyCallsPage from "./pages/crm/MyCallsPage";
 import SalesTeamPage from "./pages/crm/SalesTeamPage";
 import LeadQualityPage from "./pages/crm/LeadQualityPage";
 import SpeedToCallPage from "./pages/crm/SpeedToCallPage";
-import LeadIntakePage from "./pages/crm/LeadIntakePage";
+import LeadsGatePage from "./pages/crm/LeadsGatePage";
 import LeadDownloadsPage from "./pages/crm/LeadDownloadsPage";
 import ClientCrmSetupPage from "./pages/crm/ClientCrmSetupPage";
 import LeadFeedbackPage from "./pages/crm/LeadFeedbackPage";
@@ -332,7 +332,7 @@ function App() {
               path="/leads/intake"
               component={() => (
                 <AdminRoute roles={["admin"]}>
-                  <LeadIntakePage />
+                  <LeadsGatePage />
                 </AdminRoute>
               )}
             />

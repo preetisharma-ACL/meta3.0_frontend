@@ -3,6 +3,7 @@ import { createIntakeSource, intakeSources, updateIntakeSource } from "../../ser
 import { BASE_URL } from "../../api/api";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Loading, Modal, PageHeader, Table, Tile, ago, fmtInt, inputCls } from "../../components/crm/ui";
 import MetaDirectSection from "./MetaDirectSection";
+import ClientPicker from "../../components/crm/ClientPicker";
 
 // Setup ▸ Lead Intake (admin). Pabbly or Zapier now; Meta's own lead webhook after Meta app review.
 export default function LeadIntakePage() {
@@ -80,13 +81,15 @@ export default function LeadIntakePage() {
             </select>
           </Field>
           <Field label={`Name (e.g. ${kind() === "zapier" ? "Zapier" : "Pabbly"} – all clients)`}><input class={inputCls} value={name()} onInput={(e) => setName(e.currentTarget.value)} /></Field>
-          <Field label="Client id (optional: only if every lead from this source belongs to one client)"><input class={inputCls} value={clientId()} onInput={(e) => setClientId(e.currentTarget.value)} /></Field>
+          <Field label="Client (only if every lead from this source belongs to one client)">
+            <ClientPicker value={clientId()} onChange={setClientId} placeholder="Matched by campaign" />
+          </Field>
           <div class="flex justify-end gap-2">
             <Button onClick={() => setShow(false)}>Cancel</Button>
             <Button kind="primary" disabled={!name().trim()} onClick={async () => {
               setErr(null);
               try {
-                const r = await createIntakeSource({ name: name(), kind: kind(), client_id: clientId().trim() || null });
+                const r = await createIntakeSource({ name: name(), kind: kind(), client_id: clientId() || null });
                 setToken(r.data.token);
                 setName(""); setClientId("");
                 refetch();
