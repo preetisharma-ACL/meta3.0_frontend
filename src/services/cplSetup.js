@@ -15,6 +15,8 @@ const qs = (params = {}) => {
 };
 
 export const nextCard = () => api("/automation/cpl-setup/next/");
+// The counter alone, for the menu badge. Unlike next/ it takes no card away from anybody.
+export const cplProgress = () => api("/automation/cpl-setup/progress/");
 export const getCard = (clientId, projectId) =>
   api(`/automation/cpl-setup/card/${qs({ client_id: clientId, project_id: projectId })}`);
 export const saveIdealCpl = (body) => post("/automation/cpl-setup/save/", body);

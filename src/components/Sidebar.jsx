@@ -17,6 +17,7 @@ import {
   isSuperuser,
   canSeeCampaignAnalysis,
 } from "../stores/currentUser";
+import { cplSetupLeft } from "../stores/cplSetupLeft";
 import {
   budgetGuardPending,
   watchBudgetGuardPending,
@@ -360,7 +361,7 @@ export default function Sidebar() {
         sub("Rules, switches & learning", "/automation", AC),
         // Roles ACC plus the CMs the server lists in CPL_SETUP_USERS, which only
         // /auth/me can answer — hence `when` on top of `roles`.
-        sub("Set ideal CPLs", "/automation/ideal-cpl", ACC, { when: canUseCplSetup }),
+        sub("Set ideal CPLs", "/automation/ideal-cpl", ACC, { when: canUseCplSetup, badge: n(cplSetupLeft()) }),
         sub("CPL alert rules", "/cpl-rules", ACC),
         sub("Budget Guard", "/budget-guard", ["admin"], { badge: n(budgetGuardPending()) }),
       ]),
