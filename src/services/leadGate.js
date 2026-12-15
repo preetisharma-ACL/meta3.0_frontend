@@ -100,8 +100,9 @@ export const AI_TONE = Object.fromEntries(AI_INTENTS.map(([k, , tone]) => [k, to
 export const aiRatingAdmin = () => api("/crm/ai-rating/");
 
 // ---------------------------------------------------------------- broker exclusion audience
-// Admin only. The status per ad account, and "Sync now", which runs the same code the monthly
-// job runs and honours the same four locks (so on the preview it is a dry run).
+// Admin only. The status per ad account, and "Sync now", which queues the same job the monthly
+// run uses and honours the same four locks (so on the preview it is a dry run, answered at once).
+// A queued sync answers { queued: true, message } in data; a refusal or a dry run answers in message.
 export const brokerExclusion = () => api("/crm/brokers/exclusion/");
 export const syncBrokerExclusion = (ad_account, dry_run = false) =>
   post("/crm/brokers/exclusion/", { ad_account, dry_run });

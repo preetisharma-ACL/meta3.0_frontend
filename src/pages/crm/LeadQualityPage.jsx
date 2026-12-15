@@ -13,6 +13,18 @@ const NotAvailable = (props) => (
 const stageCell = (r, value) =>
   (r.stage_metrics === "unavailable" ? <NotAvailable reason={r.stage_metrics_reason} /> : value);
 
+// "2026-11" -> "Nov 2026". Built by hand on purpose: new Date("2026-11") is read as midnight UTC,
+// which a browser west of Greenwich shows as the last evening of the month before.
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const monthLabel = (ym) => {
+  const [y, m] = String(ym).split("-");
+  return `${MONTHS[Number(m) - 1] ?? m} ${y}`;
+};
+// "4 of 10 (40%)", or a dash when nothing was rated that way that month. A dash, not 0%: no
+// leads rated "Hot" is not the same as none of them qualifying.
+const share = (c) =>
+  (c.rated ? `${fmtInt(c.qualified)} of ${fmtInt(c.rated)} (${Math.round((c.qualified / c.rated) * 100)}%)` : "\u2014");
+
 // Performance ▸ Lead Quality. Good % and cost per good lead by client, project, campaign and creative.
 // "Good" = Interested, Site visit scheduled/done, Meeting done, Booked (backend apps/crm/services.GOOD_STATUSES).
 // Admin only: what the AI rating costs and whether it was right. It hides itself when the
@@ -54,8 +66,41 @@ function AiRatingCard() {
               </For>
             </div>
             <p class="text-xs text-[#8f96ad] mt-2">
-              Counted only for leads whose outcome has been collected, 30 days after the rating.
+              Counted only for leads whose outcome has been collected, {a().outcome_days ?? 30} days after the rating.
               If "Cold" qualifies as often as "Hot", the rating is not earning its money.
+            </p>
+          </Show>
+          <Show when={a().accuracy_by_month?.length}>
+            <p class="text-sm font-semibold mt-4 mb-1">Qualified, by the month the lead was rated</p>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="text-left text-xs text-[#8f96ad]">
+                    <th class="py-1 pr-4 font-medium">Month</th>
+                    <For each={a().accuracy_by_month[0].intents}>
+                      {(c) => <th class="py-1 pr-4 font-medium">{c.label}</th>}
+                    </For>
+                    <th class="py-1 font-medium">All rated</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <For each={a().accuracy_by_month}>
+                    {(m) => (
+                      <tr class="border-t border-[#eef0f6]">
+                        <td class="py-1 pr-4 whitespace-nowrap">{monthLabel(m.month)}</td>
+                        <For each={m.intents}>
+                          {(c) => <td class="py-1 pr-4 tabular-nums whitespace-nowrap">{share(c)}</td>}
+                        </For>
+                        <td class="py-1 tabular-nums whitespace-nowrap">{share(m)}</td>
+                      </tr>
+                    )}
+                  </For>
+                </tbody>
+              </table>
+            </div>
+            <p class="text-xs text-[#8f96ad] mt-2">
+              The last twelve months, newest first. One bad month after a change of prompt or model
+              shows here and disappears inside the totals above.
             </p>
           </Show>
         </Card>

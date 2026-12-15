@@ -113,7 +113,9 @@ function ExclusionTab() {
     setBusy(account);
     try {
       const r = await syncBrokerExclusion(account, dryRun);
-      toast.show(r.message || "Done.");
+      // A real sync is handed to a background job: the upload is tens of thousands of numbers
+      // and would time out inside a web request. So the honest answer is "queued", not "done".
+      toast.show(r.data?.queued ? r.data.message : (r.message || "Done."));
       refetch();
     } catch (e) {
       toast.show(e.message, "crimson");
@@ -165,6 +167,7 @@ function ExclusionTab() {
                         <Badge tone={STATE_TONE[r.state] ?? "navy"}>{r.state_label}</Badge>
                         <Show when={!r.in_pilot}><Badge tone="slate">Not in the pilot</Badge></Show>
                         <Show when={r.client_on === false}><Badge tone="gold">Client says no</Badge></Show>
+                        <Show when={r.client_on == null}><Badge tone="gold">No client linked</Badge></Show>
                       </div>
                     ) },
                   { key: "would_send", label: "Would send", render: (r) => fmtInt(r.would_send) },
@@ -191,7 +194,9 @@ function ExclusionTab() {
               </Card>
             </Show>
             <p class="mt-3 text-xs text-[#8f96ad]">
-              "Check" counts what would be sent and writes nothing. A campaign that is already live is
+              "Check" counts what would be sent and writes nothing. "Sync now" queues the upload and
+              the row updates when it has finished. An ad account with no client linked to it is never
+              synced: nobody has agreed on its behalf. A campaign that is already live is
               never changed from here; ad sets keep an exclusion until somebody removes it in Ads Manager.
               Clients never see this screen or the size of the list.
             </p>
