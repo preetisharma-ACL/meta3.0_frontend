@@ -354,6 +354,7 @@ const NEVER_LOADED = [
   ["https://action/", "@solidjs/router's marker for form actions"],
   ["https://wa.me/", "a WhatsApp link: a person clicks it, the page never loads it"],
   ["https://...", "placeholder text in a form field"],
+  ["https://sheetjs.com/", "a link SheetJS 0.20 writes into the string table of a .numbers export (a template value), never fetched"],
 ];
 const neverLoaded = (address) =>
   NEVER_LOADED.find(([p]) => (p.endsWith("/") ? address.startsWith(p) : address === p || /^[/?#]/.test(address.slice(p.length)) && address.startsWith(p)));
@@ -409,7 +410,13 @@ const scanJs = (file, text) => {
     else for (const [directive, a] of loads) checkJsAddress(a.split("${")[0], `${where} <${t} ${attr}>`, directive);
   }
   if (/\bjavascript:/i.test(text.replace(/["']java["']\s*\+/g, ""))) {
-    for (const m of text.matchAll(/["'`=]\s*javascript:[^"'`]{0,40}/gi)) blocked.push(`${where}: a javascript: URL (${m[0].trim()}) needs 'unsafe-inline'`);
+    for (const m of text.matchAll(/["'`=]\s*javascript:[^"'`]{0,40}/gi)) {
+      // A literal the code only COMPARES against (href != "javascript:", as SheetJS 0.20 does to
+      // refuse such links when it reads an HTML table) is never navigated to, so the policy
+      // does not come into it. Anything else that says javascript: would be blocked.
+      if (/[!=]==?\s*$/.test(text.slice(Math.max(0, m.index - 4), m.index))) continue;
+      blocked.push(`${where}: a javascript: URL (${m[0].trim()}) needs 'unsafe-inline'`);
+    }
   }
 };
 
