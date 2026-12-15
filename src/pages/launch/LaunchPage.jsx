@@ -35,9 +35,14 @@ function LaunchList(props) {
   const [filter, setFilter] = createSignal("");
   const [data, { refetch }] = createResource(filter, (f) => listLaunches(f || undefined));
   const [opts] = createResource(() => launchOptions());
-  const [open, setOpen] = createSignal("");          // "" closed · "full" · "quick"
+  // Campaigns ▸ a client ▸ "+ Launch campaign for this client" arrives as ?client=<id>: the New
+  // campaign box opens with that client already chosen.
+  const [arrived] = useSearchParams();
+  const preset = /^\d+$/.test(String(arrived.client ?? "")) ? String(arrived.client) : "";
+  const mayStart = ["admin", "campaign_manager"].includes(currentRole());
+  const [open, setOpen] = createSignal(preset && mayStart ? "quick" : "");   // "" closed · "full" · "quick"
   const [chat, setChat] = createSignal(false);       // Campaign chat, preview only
-  const [client, setClient] = createSignal("");
+  const [client, setClient] = createSignal(preset);
   const [busy, setBusy] = createSignal(false);
   const toast = useToast();
   const canStart = () => ["admin", "campaign_manager"].includes(currentRole());

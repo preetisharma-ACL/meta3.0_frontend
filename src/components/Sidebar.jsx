@@ -351,7 +351,7 @@ export default function Sidebar() {
         sub("Lead downloads", "/leads/downloads", ["admin", "client"]),
       ]),
       section("Campaigns", D.campaigns, [
-        sub("Campaigns", "/hub/campaigns", AC),
+        sub("Campaigns", "/campaigns", AC),
         sub("Launch campaign", "/campaigns/launch", [...AC, "coordination"]),
         sub("Allowed budget", "/allowed-budget", AC),
         sub("Meta ad accounts", "/hub/ad-accounts", ["admin", "campaign_manager", "accounts"]),

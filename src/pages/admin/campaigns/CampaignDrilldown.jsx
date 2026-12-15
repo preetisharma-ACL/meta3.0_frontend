@@ -1,38 +1,42 @@
-import { For, Show, createEffect, createMemo, createResource, createSignal } from "solid-js";
-import { useNavigate, useParams, useSearchParams } from "@solidjs/router";
+import { For, Show, children, createEffect, createMemo, createResource, createSignal, on } from "solid-js";
+import { A, useNavigate, useParams, useSearchParams } from "@solidjs/router";
+import { Badge, Card, Empty, ErrorNote, Loading, fmtInt, fmtPct, fmtRs } from "../../../components/crm/ui";
 import {
-  Badge, Button, Card, Empty, ErrorNote, Loading, fmtInt, fmtPct, fmtRs,
-} from "../../../components/crm/ui";
-import {
-  isSwitchedOff, overviewClient, overviewProjectCampaigns,
+  dayLabel, isSwitchedOff, markStale, overviewClient, overviewProjectCampaigns, rangeOf,
+  rangeQuery,
 } from "../../../services/campaignsOverview";
-import { CplBar, CplPill, RangeChips, shortRs } from "./CampaignsOverview";
+import {
+  BalanceCell, CplBar, CplPill, QualityBadge, RangeChips, shortRs,
+} from "../../../components/campaigns/bits";
+import BulkBar, { canTickCampaigns } from "../../../components/campaigns/BulkBar";
+import CampaignStatusControl from "../../../components/CampaignStatusControl";
+import CampaignOwnershipControl from "../../../components/campaignOwnership/CampaignOwnershipControl";
+import { scopeKey } from "../../../stores/cmScope";
 
 // Campaigns ▸ one client, or one project. Mock-up 2: a client header, a card per project, and
-// the selected project's campaigns underneath. The project route is the same page with the
-// client header hidden and one card selected.
+// the picked project's campaigns underneath with tick boxes, Pause/Resume, Move and History.
+// The project route (/campaigns/project/:id) is the same table without the client header; it
+// works with or without ?client=, and lists every client's campaigns when none is named.
 //
-// Everything here is a read. Pause/Resume and the bulk actions stay on the All campaigns page
-// until that code is lifted out of it — a half-moved action is worse than one place to find it.
+// Every action here is the existing one: the Pause/Resume button, the Move and History boxes
+// and the bulk calls are the same components and endpoints the old list uses.
 
-const dateish = (iso) => {
-  if (!iso) return null;
-  const d = new Date(iso);
-  return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-};
+const PAGE = 100;
 
 function Crumbs(props) {
+  const link = "hover:text-[#990010] font-semibold";
   return (
     <nav class="flex flex-wrap items-center gap-1.5 text-[13px] text-[#5d6478] dark:text-gray-400 mb-3">
-      <button class="hover:text-[#990010] font-semibold" onClick={() => props.navigate("/campaigns")}>
-        Campaigns
-      </button>
+      <A class={link} href={`/campaigns${rangeQuery(props.sp)}`}>Campaigns</A>
       <Show when={props.client}>
         <span>›</span>
-        <button class="hover:text-[#990010] font-semibold"
-                onClick={() => props.navigate(`/campaigns/client/${props.client.client_nomen_id}`)}>
-          {props.client.name || "Client"}
-        </button>
+        <Show when={props.project} fallback={
+          <span class="text-[#141826] dark:text-gray-100 font-semibold">{props.client.name}</span>
+        }>
+          <A class={link} href={`/campaigns/client/${props.client.client_nomen_id}${rangeQuery(props.sp)}`}>
+            {props.client.name}
+          </A>
+        </Show>
       </Show>
       <Show when={props.project}>
         <span>›</span>
@@ -41,6 +45,21 @@ function Crumbs(props) {
     </nav>
   );
 }
+
+function Stat(props) {
+  const inner = children(() => props.children);
+  return (
+    <div>
+      <p class="text-[12px] font-medium text-[#8f96ad]">{props.label}</p>
+      <Show when={inner()} fallback={
+        <p class="text-[17px] font-bold tabular-nums text-[#141826] dark:text-gray-50">{props.value}</p>
+      }>{inner()}</Show>
+      <Show when={props.sub}><p class="text-[12px] text-[#8f96ad]">{props.sub}</p></Show>
+    </div>
+  );
+}
+
+const BILLING = { cpl: "CPL", hybrid: "Hybrid", retainer: "Retainer" };
 
 function ClientHeader(props) {
   const c = () => props.client;
@@ -54,29 +73,24 @@ function ClientHeader(props) {
           <h2 class="text-[20px] font-bold text-[#141826] dark:text-gray-50 truncate">{c().name}</h2>
           <p class="text-[13px] text-[#5d6478] dark:text-gray-400">
             {c().cms?.length ? `CM: ${c().cms.join(", ")}` : "No CM assigned"}
-            {" · "}{c().billing_model || "—"}
+            {" · "}{BILLING[c().billing_model] ?? c().billing_model ?? "—"}
             {" · "}{fmtInt(c().projects)} projects
             {" · "}{fmtInt(c().running)} running, {fmtInt(c().paused)} paused
           </p>
         </div>
-        <div class="flex flex-wrap gap-5">
+        <div class="flex flex-wrap gap-6">
           <Stat label="Leads" value={fmtInt(c().leads)} sub={`${c().leads_per_day ?? 0}/day`} />
           <Stat label="Spend" value={shortRs(c().spend)} />
-          <Stat label="CPL vs ideal" node={<><CplPill colour={c().colour} cpl={c().cpl} x={c().x} />
-            <CplBar colour={c().colour} x={c().x} /></>} />
-          <Stat label="Quality"
-                node={c().quality
-                  ? <Badge tone={c().quality.qualified_pct >= 50 ? "green" : "gold"}>
-                      {fmtPct(c().quality.qualified_pct)} qualified</Badge>
-                  : <Badge tone="slate">No feedback</Badge>} />
-          <Stat label="Balance" value={shortRs(c().balance)}
-                sub={c().leads_left != null
-                  ? `≈ ${fmtInt(c().leads_left)} leads · ${c().days_left ?? "—"} days`
-                  : "balance only"} />
+          <Stat label="CPL vs ideal">
+            <CplPill colour={c().colour} cpl={c().cpl} x={c().x} noIdeal={!c().ideal_cpl} />
+            <CplBar colour={c().colour} x={c().x} />
+          </Stat>
+          <Stat label="Quality"><QualityBadge quality={c().quality} /></Stat>
+          <Stat label="Balance"><BalanceCell b={c()} /></Stat>
         </div>
       </div>
       <Show when={c().attention}>
-        <p class="mt-3 rounded-lg bg-[#fbe9ea] px-3 py-2 text-[13px] font-semibold text-[#990010]">
+        <p class="mt-3 rounded-lg bg-[#fbe9ea] dark:bg-red-900/30 px-3 py-2 text-[13px] font-semibold text-[#990010] dark:text-red-300">
           ⚠️ {c().attention}
         </p>
       </Show>
@@ -84,14 +98,11 @@ function ClientHeader(props) {
   );
 }
 
-function Stat(props) {
+function Mini(props) {
   return (
     <div>
-      <p class="text-[12px] font-medium text-[#8f96ad]">{props.label}</p>
-      <Show when={props.node} fallback={
-        <p class="text-[17px] font-bold tabular-nums text-[#141826] dark:text-gray-50">{props.value}</p>
-      }>{props.node}</Show>
-      <Show when={props.sub}><p class="text-[12px] text-[#8f96ad]">{props.sub}</p></Show>
+      <p class="text-[11.5px] text-[#8f96ad]">{props.label}</p>
+      <p class="text-[14px] font-bold tabular-nums text-[#141826] dark:text-gray-100">{props.value}</p>
     </div>
   );
 }
@@ -107,75 +118,132 @@ function ProjectCard(props) {
           : "border-[#e3e5ee] dark:border-gray-700 bg-white dark:bg-gray-900 hover:shadow-md"
       }`}
     >
-      <p class="text-[14.5px] font-bold text-[#141826] dark:text-gray-100 truncate">{p().name}</p>
-      <p class="text-[12.5px] text-[#5d6478] dark:text-gray-400 tabular-nums">
-        {fmtInt(p().running)} running · {fmtInt(p().leads)} leads · {shortRs(p().spend)}
-      </p>
-      <div class="mt-1.5 flex items-center gap-2">
-        <CplPill colour={p().colour} cpl={p().cpl} x={p().x} />
-        <Show when={p().quality}>
-          <span class="text-[12px] text-[#5d6478]">{fmtPct(p().quality.qualified_pct)} qualified</span>
-        </Show>
+      <div class="flex items-start justify-between gap-2">
+        <p class="text-[14.5px] font-bold text-[#141826] dark:text-gray-100 truncate">{p().name}</p>
+        <CplPill colour={p().colour} cpl={p().cpl} x={p().x} noIdeal={!p().ideal_cpl} />
       </div>
-      <Show when={!p().ideal_cpl}>
-        <p class="mt-1 text-[12px] font-semibold text-[#990010]">No ideal CPL set</p>
+      <div class="mt-2 grid grid-cols-3 gap-x-3 gap-y-1.5">
+        <Mini label="Running" value={fmtInt(p().running)} />
+        <Mini label="Leads" value={fmtInt(p().leads)} />
+        <Mini label="Spend" value={shortRs(p().spend)} />
+        <Mini label="Qualified" value={p().quality ? fmtPct(p().quality.qualified_pct) : "No feedback"} />
+        <Mini label="Ideal CPL" value={p().ideal_cpl ? fmtRs(p().ideal_cpl) : "Not set"} />
+        <Mini label="Paused" value={fmtInt(p().paused)} />
+      </div>
+      <Show when={p().attention}>
+        <p class="mt-2 text-[12px] font-semibold text-[#990010]">⚠️ {p().attention}</p>
       </Show>
     </button>
   );
 }
 
 function CampaignsTable(props) {
-  const navigate = props.navigate;
+  const tickable = (r) => props.canTick && !r.moved_away;
+  const allTicked = () => {
+    const rows = props.rows.filter(tickable);
+    return rows.length > 0 && rows.every((r) => props.ticked().has(r.id));
+  };
+  const th = "px-3 py-2.5 font-bold";
   return (
     <div class="overflow-x-auto">
       <table class="min-w-full text-[14px]">
         <thead>
           <tr class="text-left text-[11.5px] uppercase tracking-wide text-[#8f96ad] border-b border-[#e3e5ee] dark:border-gray-700">
-            <th class="px-3 py-2.5 font-bold">Campaign</th>
-            <th class="px-3 py-2.5 font-bold">Status</th>
-            <th class="px-3 py-2.5 font-bold text-right">Budget/day</th>
-            <th class="px-3 py-2.5 font-bold text-right">Spend</th>
-            <th class="px-3 py-2.5 font-bold text-right">Leads</th>
-            <th class="px-3 py-2.5 font-bold">CPL vs ideal</th>
-            <th class="px-3 py-2.5 font-bold">Qualified</th>
-            <th class="px-3 py-2.5 font-bold">Best ad</th>
+            <Show when={props.canTick}>
+              <th class="pl-3 py-2.5 w-8">
+                <input type="checkbox" aria-label="Tick every campaign shown" checked={allTicked()}
+                       onChange={(e) => props.onTickAll(e.currentTarget.checked)} />
+              </th>
+            </Show>
+            <th class={th}>Campaign</th>
+            <Show when={props.showClient}><th class={th}>Client</th></Show>
+            <th class={th}>Status</th>
+            <th class={`${th} text-right`}>Budget/day</th>
+            <th class={`${th} text-right`}>Spend</th>
+            <th class={`${th} text-right`}>Leads</th>
+            <th class={th}>CPL vs ideal</th>
+            <th class={th}>Qualified</th>
+            <th class={th}>Best ad</th>
+            <th class={th}>Actions</th>
           </tr>
         </thead>
         <tbody>
           <For each={props.rows}>
             {(r) => (
-              <tr class={`border-b border-[#F0F3F8] dark:border-gray-800 ${
-                r.is_top ? "bg-[#F2FBF7] dark:bg-emerald-900/10" : ""}`}>
-                <td class="px-3 py-2.5">
-                  <button class="text-left font-semibold text-[#141826] dark:text-gray-100 hover:text-[#990010]"
-                          onClick={() => navigate(`/campaigns/${r.id}`)}>
-                    <Show when={r.is_top}><span class="mr-1">🏆</span></Show>{r.name}
-                  </button>
+              <tr class={`border-b border-[#F0F3F8] dark:border-gray-800 align-top ${
+                r.is_top ? "bg-[#F2FBF7] dark:bg-emerald-900/10" : ""} ${r.moved_away ? "opacity-70" : ""}`}>
+                <Show when={props.canTick}>
+                  <td class="pl-3 py-3">
+                    <Show when={tickable(r)}>
+                      <input type="checkbox" aria-label={`Tick ${r.name}`} checked={props.ticked().has(r.id)}
+                             onChange={(e) => props.onTick(r.id, e.currentTarget.checked)} />
+                    </Show>
+                  </td>
+                </Show>
+                <td class="px-3 py-2.5 max-w-[340px]">
+                  <Show when={!r.moved_away} fallback={
+                    <span class="font-semibold text-[#5d6478] dark:text-gray-400">{r.name}</span>
+                  }>
+                    <A class="font-semibold text-[#141826] dark:text-gray-100 hover:text-[#990010] break-words"
+                       href={`/campaign/${r.id}`}>
+                      <Show when={r.is_top}><span class="mr-1" title="Top performer">🏆</span></Show>{r.name}
+                    </A>
+                  </Show>
                   <p class="text-[12px] text-[#8f96ad]">
                     {r.meta_campaign_id}
-                    <Show when={r.paused_at} fallback={
-                      <Show when={r.start_date}> · started {dateish(r.start_date)}</Show>
-                    }> · paused {dateish(r.paused_at)}</Show>
+                    <Show when={r.moved_away} fallback={
+                      <Show when={r.paused_at} fallback={
+                        <Show when={r.start_date}> · started {dayLabel(r.start_date)}</Show>
+                      }> · paused {dayLabel(r.paused_at)}</Show>
+                    }>
+                      {" · "}moved to {r.moved_to ?? "another client"} — these are the days it ran here
+                    </Show>
                   </p>
+                  <Show when={r.attention}>
+                    <p class="text-[12px] font-semibold text-[#990010]">⚠️ {r.attention}</p>
+                  </Show>
                 </td>
+                <Show when={props.showClient}>
+                  <td class="px-3 py-2.5 text-[13px] text-[#5d6478] dark:text-gray-400">{r.client_name}</td>
+                </Show>
                 <td class="px-3 py-2.5">
-                  <Badge tone={r.status === "active" ? "green" : "slate"}>{r.status}</Badge>
+                  <Show when={!r.moved_away} fallback={<span class="text-[#8f96ad]">—</span>}>
+                    <Badge tone={r.status === "active" ? "green" : "slate"}>
+                      {r.status === "active" ? "Running" : r.status === "paused" ? "Paused" : r.status}
+                    </Badge>
+                  </Show>
                 </td>
-                <td class="px-3 py-2.5 text-right tabular-nums">{fmtRs(r.daily_budget)}</td>
+                <td class="px-3 py-2.5 text-right tabular-nums">{r.moved_away ? "—" : fmtRs(r.daily_budget)}</td>
                 <td class="px-3 py-2.5 text-right tabular-nums font-semibold">{shortRs(r.spend)}</td>
                 <td class="px-3 py-2.5 text-right tabular-nums font-semibold">{fmtInt(r.leads)}</td>
-                <td class="px-3 py-2.5"><CplPill colour={r.colour} cpl={r.cpl} x={r.x} /></td>
                 <td class="px-3 py-2.5">
-                  <Show when={r.quality} fallback={<span class="text-[#8f96ad]">—</span>}>
+                  <CplPill colour={r.colour} cpl={r.cpl} x={r.colour === "too_early" ? null : r.x}
+                           noIdeal={!r.ideal_cpl && r.colour !== "too_early"} />
+                </td>
+                <td class="px-3 py-2.5 tabular-nums">
+                  <Show when={r.quality} fallback={<span class="text-[#8f96ad]" title="No feedback from the client yet">—</span>}>
                     {fmtPct(r.quality.qualified_pct)}
                   </Show>
                 </td>
-                <td class="px-3 py-2.5">
+                <td class="px-3 py-2.5 max-w-[200px]">
                   <Show when={r.best_ad} fallback={<span class="text-[#8f96ad]">—</span>}>
-                    <span class="text-[13px]">{r.best_ad.name}</span>
+                    <span class="text-[13px] break-words">{r.best_ad.name}</span>
                     <p class="text-[12px] text-[#8f96ad] tabular-nums">
                       {fmtRs(r.best_ad.cpl)} · {fmtInt(r.best_ad.leads)} leads
                     </p>
+                  </Show>
+                </td>
+                <td class="px-3 py-2.5">
+                  <Show when={!r.moved_away}>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <CampaignStatusControl campaignId={r.id} campaignName={r.name} status={r.status}
+                                             size="sm" onChanged={(s) => props.onStatus(r.id, s)} />
+                      <CampaignOwnershipControl
+                        size="sm"
+                        campaign={{ id: r.id, name: r.name, clientNomenId: r.client_nomen_id, clientNomenName: r.client_name }}
+                        onReassigned={() => props.onMoved()}
+                      />
+                    </div>
                   </Show>
                 </td>
               </tr>
@@ -193,13 +261,15 @@ export default function CampaignDrilldown(props) {
   const navigate = useNavigate();
   const [offline, setOffline] = createSignal(false);
   const [picked, setPicked] = createSignal(null);
+  const [nonce, setNonce] = createSignal(0);            // bumped after an action, to read again
+  const [more, setMore] = createSignal([]);             // pages after the first
+  const [loadingMore, setLoadingMore] = createSignal(false);
+  const [patches, setPatches] = createSignal({});       // optimistic status changes by id
+  const [ticked, setTicked] = createSignal(new Set());
 
   const isProjectRoute = () => props.mode === "project";
   const nomenId = () => (isProjectRoute() ? sp.client : params.clientNomenId);
-  const range = createMemo(() => ({
-    range: sp.from || sp.to ? undefined : (sp.range || "30d"),
-    from: sp.from, to: sp.to,
-  }));
+  const range = createMemo(() => rangeOf(sp));
 
   const guard = (fn) => async (a) => {
     try { return await fn(a); } catch (e) {
@@ -209,77 +279,137 @@ export default function CampaignDrilldown(props) {
   };
 
   const [client] = createResource(
-    () => (nomenId() ? { id: nomenId(), ...range() } : null),
-    guard(({ id, ...p }) => overviewClient(id, p)));
+    () => (nomenId() ? { id: nomenId(), ...range(), _k: `${scopeKey()}|${nonce()}` } : null),
+    guard(({ id, _k, ...p }) => overviewClient(id, p)));
 
-  // The first card is selected by default, and the cards arrive sorted by spend.
+  // The first card is picked by default, and the cards arrive sorted by spend.
   createEffect(() => {
     if (isProjectRoute()) { setPicked(Number(params.projectId)); return; }
-    const first = client()?.data?.projects?.[0]?.project_id;
-    if (picked() == null && first != null) setPicked(first);
+    const cards = client()?.data?.projects ?? [];
+    if (!cards.some((c) => c.project_id === picked())) setPicked(cards[0]?.project_id ?? null);
   });
 
-  const [campaigns] = createResource(
-    () => (picked() == null ? null : { id: picked(), client: nomenId(), ...range() }),
-    guard(({ id, ...p }) => overviewProjectCampaigns(id, p)));
+  const tableKey = () => (picked() == null ? null
+    : { id: picked(), client: nomenId(), ...range(), _k: `${scopeKey()}|${nonce()}` });
+  const [campaigns] = createResource(tableKey,
+    guard(({ id, _k, ...p }) => overviewProjectCampaigns(id, { ...p, page_size: PAGE })));
+  createEffect(on(tableKey, () => { setMore([]); setPatches({}); setTicked(new Set()); }));
+
+  const rows = () => [...(campaigns()?.data ?? []), ...more()]
+    .map((r) => (patches()[r.id] ? { ...r, ...patches()[r.id] } : r));
+  const total = () => campaigns()?.meta?.count ?? rows().length;
+
+  const loadMore = async () => {
+    setLoadingMore(true);
+    try {
+      const page = Math.floor(rows().length / PAGE) + 1;
+      const { _k, id, ...p } = tableKey();
+      const got = await overviewProjectCampaigns(id, { ...p, page_size: PAGE, page });
+      setMore((prev) => [...prev, ...(got?.data ?? [])]);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const projects = () => client()?.data?.projects ?? [];
-  const selected = () => projects().find((p) => p.project_id === picked());
+  const projectInfo = () => campaigns()?.meta?.project
+    ?? projects().find((p) => p.project_id === picked());
+  const sharedBy = () => campaigns()?.meta?.project?.clients ?? [];
+  const tickedRows = () => rows().filter((r) => ticked().has(r.id)).map((r) => ({
+    id: r.id, name: r.name, status: r.status,
+    clientNomenId: r.client_nomen_id, clientNomenName: r.client_name,
+  }));
+  const reload = () => { markStale(); setNonce(nonce() + 1); };
+
+  const onTick = (id, yes) => {
+    const next = new Set(ticked());
+    if (yes) next.add(id); else next.delete(id);
+    setTicked(next);
+  };
+  const onTickAll = (yes) =>
+    setTicked(yes ? new Set(rows().filter((r) => !r.moved_away).map((r) => r.id)) : new Set());
 
   return (
     <Show when={!offline()} fallback={
       <div class="p-6 text-[14px] text-[#5d6478]">
-        The campaigns dashboard is switched off. <a class="text-[#990010] font-semibold" href="/campaigns">Open the campaigns list →</a>
+        The campaigns dashboard is switched off. <A class="text-[#990010] font-semibold" href="/campaigns">Open the campaigns list →</A>
       </div>
     }>
       <div class="p-4 md:p-6 max-w-[1500px] mx-auto">
-        <Crumbs navigate={navigate} client={client()?.data?.client} project={selected()} />
+        <Crumbs sp={sp} client={client()?.data?.client}
+                project={isProjectRoute() || projects().length > 1 ? projectInfo() : null} />
 
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h1 class="text-[22px] font-bold text-[#141826] dark:text-gray-50">
-            <Show when={isProjectRoute()} fallback={client()?.data?.client?.name || "Client"}>
-              {selected()?.name || "Project"}
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+          <div>
+            <h1 class="text-[22px] font-bold text-[#141826] dark:text-gray-50">
+              <Show when={isProjectRoute()} fallback={client()?.data?.client?.name || "Client"}>
+                {projectInfo()?.name || "Project"}
+              </Show>
+            </h1>
+            <Show when={isProjectRoute() && !nomenId() && sharedBy().length > 1}>
+              <p class="text-[13px] text-[#5d6478] dark:text-gray-400">
+                Shared by {sharedBy().map((c) => c.name).join(", ")}. Each campaign shows its own client.
+              </p>
             </Show>
-          </h1>
-          <RangeChips value={sp.from || sp.to ? "custom" : (sp.range || "30d")}
-                      onPick={(k) => setSp({ ...sp, range: k, from: undefined, to: undefined })} />
+          </div>
+          <RangeChips sp={sp} onRange={(patch) => setSp({ ...sp, ...patch })} />
         </div>
 
         <ErrorNote error={client.error || campaigns.error} />
 
-        <Show when={client()} fallback={<Loading />}>
-          <Show when={!isProjectRoute() && client().data?.client}>
-            <ClientHeader client={client().data.client} />
-          </Show>
-
-          <Show when={projects().length} fallback={
-            <Empty>No campaigns ran in this period. Try 90 days or All time.</Empty>
-          }>
-            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 mb-5">
-              <For each={projects()}>
-                {(p) => (
-                  <ProjectCard project={p} selected={p.project_id === picked()}
-                               onPick={(id) => setPicked(id)} />
-                )}
-              </For>
-              <button
-                class="rounded-xl border border-dashed border-[#F3CBD1] px-4 py-3 text-left hover:bg-[#fbe9ea] transition"
-                onClick={() => navigate(`/campaigns/launch?client=${client().data.client.client_id ?? ""}`)}
-              >
-                <p class="text-[14.5px] font-bold text-[#990010]">+ Launch campaign for this client</p>
-                <p class="text-[12.5px] text-[#5d6478]">Opens Campaigns ▸ Launch campaign</p>
-              </button>
-            </div>
+        <Show when={nomenId()}>
+          <Show when={client()} fallback={<Show when={!client.error}><Loading /></Show>}>
+            <Show when={!isProjectRoute() && client().data?.client}>
+              <ClientHeader client={client().data.client} />
+              <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 mb-5">
+                <For each={projects()}>
+                  {(p) => (
+                    <ProjectCard project={p} selected={p.project_id === picked()}
+                                 onPick={(id) => setPicked(id)} />
+                  )}
+                </For>
+                <button
+                  class="rounded-xl border border-dashed border-[#F3CBD1] px-4 py-3 text-left hover:bg-[#fbe9ea] dark:hover:bg-red-900/20 transition"
+                  onClick={() => navigate(`/campaigns/launch?client=${client().data.client.client_id ?? ""}`)}
+                >
+                  <p class="text-[14.5px] font-bold text-[#990010]">+ Launch campaign for this client</p>
+                  <p class="text-[12.5px] text-[#5d6478]">Opens Launch campaign with this client chosen</p>
+                </button>
+              </div>
+              <Show when={!projects().length}>
+                <Empty>No campaigns ran for this client in this period. Try 90 days or All time.</Empty>
+              </Show>
+            </Show>
           </Show>
         </Show>
 
         <Show when={picked() != null}>
           <Card class="p-3">
-            <Show when={campaigns()} fallback={<Loading />}>
-              <Show when={campaigns().data?.length} fallback={
-                <Empty>No campaigns ran for this project in this period.</Empty>
+            <Show when={tickedRows().length}>
+              <BulkBar rows={tickedRows()} onClear={() => setTicked(new Set())}
+                       onChanged={() => { setTicked(new Set()); reload(); }} />
+            </Show>
+            <Show when={campaigns()} fallback={<Show when={!campaigns.error}><Loading /></Show>}>
+              <Show when={rows().length} fallback={
+                <Empty>No campaigns ran for this project in this period. Try 90 days or All time.</Empty>
               }>
-                <CampaignsTable rows={campaigns().data} navigate={navigate} />
+                <CampaignsTable
+                  rows={rows()} canTick={canTickCampaigns()} ticked={ticked}
+                  showClient={!nomenId() && sharedBy().length > 1}
+                  onTick={onTick} onTickAll={onTickAll}
+                  onStatus={(id, status) => { markStale(); setPatches({ ...patches(), [id]: { status } }); }}
+                  onMoved={reload}
+                />
+                <p class="px-3 pt-3 text-[12.5px] text-[#8f96ad] tabular-nums">
+                  Showing {fmtInt(rows().length)} of {fmtInt(total())} campaigns
+                  <Show when={rows().length < total()}>
+                    {" · "}
+                    <button class="font-semibold text-[#990010] hover:underline" disabled={loadingMore()}
+                            onClick={loadMore}>
+                      {loadingMore() ? "Loading…" : "Show more"}
+                    </button>
+                  </Show>
+                </p>
               </Show>
             </Show>
           </Card>

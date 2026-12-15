@@ -18,8 +18,7 @@ import ProposalsList from "../proposals/ProposalsList";
 import ProposalLibrary from "../proposals/ProposalLibrary";
 import SalesManagers from "../admin/sales/SalesManagers";
 import SalesLeaderboard from "../admin/sales/SalesLeaderboard";
-import Campaigns from "../admin/campaigns/Campaigns";
-import BulkCampaignOperations from "../admin/cm/BulkCampaignOperations";
+import { Navigate, useSearchParams } from "@solidjs/router";
 import Clients from "../admin/client/Clients";
 import ClientStatusBoard from "../clients/ClientStatusBoard";
 import DeadClients from "../clients/DeadClients";
@@ -95,14 +94,13 @@ export const AdAccountsHub = () => (
   />
 );
 
-export const CampaignsHub = () => (
-  <TabbedPage
-    tabs={[
-      { key: "all", label: "All campaigns", roles: AC, component: Campaigns },
-      { key: "bulk", label: "Bulk changes", roles: AC, component: BulkCampaignOperations },
-    ]}
-  />
-);
+// The Campaigns dashboard took this page over (Dec 2026): the flat list is its "All campaigns"
+// tab and Bulk changes is a tab beside it. Old links and bookmarks to /hub/campaigns still land
+// on the thing they pointed at.
+export const CampaignsHub = () => {
+  const [sp] = useSearchParams();
+  return <Navigate href={sp.section === "bulk" ? "/campaigns?view=bulk" : "/campaigns?view=all"} />;
+};
 
 export const ProposalsHub = () => (
   <TabbedPage
