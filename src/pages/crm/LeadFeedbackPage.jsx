@@ -106,7 +106,7 @@ export default function LeadFeedbackPage() {
             </Field>
           </Show>
           <Field label={isClient ? "Your file (.csv or .xlsx, up to 20,000 rows)" : "Their file (.csv or .xlsx, up to 20,000 rows)"}>
-            <input type="file" class={inputCls} accept=".csv,.xlsx,.xlsm"
+            <input type="file" class={inputCls} accept=".csv,.xlsx"
               onChange={(e) => { setFile(e.currentTarget.files?.[0] || null); setPreview(null); }} />
           </Field>
         </div>
