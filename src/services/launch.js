@@ -14,7 +14,8 @@ const qs = (params = {}) => {
 };
 
 export const launchOptions = (clientId) => api(`${B}/options/${qs({ client_id: clientId })}`);
-export const listLaunches = (status) => api(`${B}/${qs({ status })}`);
+// mine: only the launches I started (B14.4 "My campaigns"). Live rows carry their last 7 days in `results`.
+export const listLaunches = (status, mine = false) => api(`${B}/${qs({ status, mine: mine ? 1 : undefined })}`);
 export const getLaunch = (id) => api(`${B}/${id}/`);
 export const startLaunch = (clientId, quick = false) => post(`${B}/`, { client_id: clientId, ...(quick ? { quick: true } : {}) });
 export const saveLaunch = (id, body) => api(`${B}/${id}/`, { method: "PATCH", body: JSON.stringify(body) });
@@ -41,7 +42,16 @@ export const suggest = (id, body) => post(`${B}/${id}/suggest/`, body);
 export const confirmCpl = (id, idealCpl) => post(`${B}/${id}/confirm-cpl/`, { ideal_cpl: idealCpl });
 export const CPL_SOURCE_LABEL = {
   history: "from past campaigns", ai: "AI estimate", both: "past campaigns and AI", manual: "typed by the CM",
+  project: "the project's ideal CPL",
 };
+
+// ─── Create new campaign (backend apps/launch/create.py, B14) ────────────────
+// One page: the form on the left and Claude on the right, both editing the same draft. Each section is
+// typed, described in words (Claude fills it) or left to Claude. Only while campaign chat is on.
+export const startCreatePage = (clientId) => post(`${B}/create-page/`, { client_id: clientId });
+export const setSectionMode = (id, section, mode, text) =>
+  post(`${B}/${id}/modes/`, { section, mode, ...(text != null ? { text } : {}) });
+export const removeChip = (id, chip) => post(`${B}/${id}/chips/`, chip);   // { section, kind, key }
 
 // ─── Editing a campaign that is already in Meta (backend apps/launch/changes.py) ───
 // Four kinds of change: add_ad, edit_audience, edit_text, add_adset. A new ad set is

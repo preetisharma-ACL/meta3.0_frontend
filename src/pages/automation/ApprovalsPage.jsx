@@ -65,6 +65,31 @@ export default function ApprovalsPage() {
                       <Show when={a.launch_id} fallback={<MetricsLine metrics={a.metrics} />}>
                         <a class="text-sm font-semibold text-[#990010]" href={`/campaigns/launch?launch=${a.launch_id}`}>{a.change_id ? "Open the campaign and its changes →" : "Review the campaign: audience, ads and text →"}</a>
                       </Show>
+                      {/* B14.2: the plan the campaign manager and Claude agreed before it was created, with the
+                          points they disagreed on; and B14.3, whether Meta was asked for a cost cap. */}
+                      <Show when={a.launch_plan}>
+                        <div class="mt-2 rounded-lg border border-[#e3e5ee] dark:border-gray-600 p-2.5 text-sm">
+                          <Show when={a.launch_plan.lines?.length}>
+                            <p class="text-xs font-semibold text-[#5d6478] dark:text-gray-400">Plan we agreed (the campaign manager and Claude)</p>
+                            <ul class="mt-1 list-disc pl-5 space-y-0.5"><For each={a.launch_plan.lines}>{(x) => <li>{x}</li>}</For></ul>
+                            <Show when={a.launch_plan.disagreed?.length}>
+                              <p class="mt-1.5 text-xs font-semibold text-[#B07A14]">Points we disagreed on</p>
+                              <ul class="list-disc pl-5 text-xs text-[#7a5410] space-y-0.5"><For each={a.launch_plan.disagreed}>{(x) => <li>{x}</li>}</For></ul>
+                            </Show>
+                            <Show when={a.launch_plan.ideal_cpl}>
+                              <p class="mt-1.5 text-xs text-[#5d6478] dark:text-gray-400">Ideal CPL {fmtRs(a.launch_plan.ideal_cpl)}: {a.launch_plan.cpl_basis}</p>
+                            </Show>
+                            <Show when={a.launch_plan.changed_since}>
+                              <p class="mt-1 text-xs font-semibold text-[#990010]">The draft was changed after this plan was agreed. Review the campaign before you approve.</p>
+                            </Show>
+                          </Show>
+                          <Show when={a.launch_plan.cost_cap}>
+                            <p class="mt-1.5 text-xs text-[#5d6478] dark:text-gray-400">
+                              Optimise for this CPL in Meta: the campaign asks Meta for a cost cap of {fmtRs(a.launch_plan.cost_cap_rupees)} a lead. Meta may spend less or bring fewer leads if that is too low.
+                            </p>
+                          </Show>
+                        </div>
+                      </Show>
                       {/* The safety checklist (apps/launch/checks.py): what was found before the
                           campaign was made in Meta, and who ticked each red line. The approver
                           reads it here instead of opening the draft. */}
@@ -116,9 +141,12 @@ export default function ApprovalsPage() {
                       <div class="flex flex-col gap-2 w-full sm:w-64">
                         <Show when={a.launch_cpl}>
                           <div class="rounded-lg border border-[#e3e5ee] dark:border-gray-600 p-2.5">
-                            <label class="block text-xs font-semibold text-[#5d6478] mb-1">Ideal CPL (₹): confirm or change</label>
-                            <input class={inputCls} type="number" min="1" value={cplOf(a)}
+                            <label class="block text-xs font-semibold text-[#5d6478] mb-1">{a.launch_plan?.cost_cap ? "Ideal CPL (₹): confirm" : "Ideal CPL (₹): confirm or change"}</label>
+                            <input class={inputCls} type="number" min="1" value={cplOf(a)} disabled={!!a.launch_plan?.cost_cap}
                               onInput={(e) => setCpls({ ...cpls(), [a.id]: e.currentTarget.value })} />
+                            <Show when={a.launch_plan?.cost_cap}>
+                              <p class="text-xs text-[#5d6478] mt-1">Meta's cost cap is set at this number on every ad set, so it can't be changed here. For another CPL, turn it down: the campaign manager makes a new launch.</p>
+                            </Show>
                             <Show when={a.launch_cpl.suggested}>
                               <p class="text-xs text-[#5d6478] mt-1">
                                 Suggested {fmtRs(a.launch_cpl.suggested.low)} to {fmtRs(a.launch_cpl.suggested.high)}, likely {fmtRs(a.launch_cpl.suggested.likely)} ({CPL_SOURCE_LABEL[a.launch_cpl.suggested.source] || a.launch_cpl.suggested.source}).

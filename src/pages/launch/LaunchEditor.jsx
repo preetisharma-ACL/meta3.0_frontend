@@ -18,7 +18,8 @@ const FIELDS = [
   "page_id", "page_name", "instagram_user_id", "lead_form_id", "lead_form_name", "targeting", "primary_text",
   "headline", "description", "cta_type", "ticket_size_lakh",
 ];
-const SLOTS = [
+// The three ad slots. Shared with the Create new campaign page (CreatePage.jsx).
+export const SLOTS = [
   { slot: "founder", label: "Founder video", kind: "video", hint: "The builder or founder speaking to camera." },
   { slot: "project", label: "Project video", kind: "video", hint: "Walkthrough, drone or project film." },
   { slot: "static", label: "Static image", kind: "image", hint: "One square or 4:5 creative." },
@@ -352,6 +353,10 @@ export default function LaunchEditor(props) {
           <input class={inputCls} type="number" min="1" disabled={!editable()} value={f.ideal_cpl ?? ""}
             onInput={(e) => set("ideal_cpl", e.currentTarget.value)} placeholder="Saved when approved" />
         </Show>
+        {/* B14.3: ticked on the Create new campaign page; it is changed there, not here */}
+        <Show when={l().cost_cap?.ticked}>
+          <span class="block mt-1 text-xs text-[#5d6478]">Optimise for this CPL in Meta: on (Meta's cost cap at the ideal CPL).</span>
+        </Show>
       </Field>
     </>
   );
@@ -508,8 +513,16 @@ export default function LaunchEditor(props) {
                 <Show when={l().quick}><Badge tone="navy">Quick launch</Badge></Show>
                 <span class="text-xs text-[#8f96ad]">{l().client_name} · started by {l().created_by}</span>
               </div>
-              <p class="font-mono text-[15px] font-semibold text-[#141826] dark:text-gray-50 break-all">{l().campaign_name}</p>
-              <p class="text-xs text-[#8f96ad] mt-0.5">Campaign name, made from the parts below in AAJneeti's style.</p>
+              <p class="font-mono text-[15px] font-semibold text-[#141826] dark:text-gray-50 break-all">{l().campaign_name || l().display_name}</p>
+              <p class="text-xs text-[#8f96ad] mt-0.5">
+                {l().campaign_name ? "Campaign name, made from the parts below in AAJneeti's style." : "The campaign gets its name once the project and the budget are set."}
+              </p>
+              {/* B14: a draft started on the Create new campaign page goes back there, with its chat */}
+              <Show when={l().create_page && props.onCreatePage && editable()}>
+                <button type="button" class="text-xs font-semibold text-[#990010] underline mt-1 mr-3" onClick={() => props.onCreatePage(props.id)}>
+                  Back to Create new campaign (with Claude)
+                </button>
+              </Show>
               <Show when={l().quick && editable()}>
                 <button type="button" class="text-xs font-semibold text-[#990010] underline mt-1" onClick={() => setFullView(!fullView())}>
                   {fullView() ? "Back to the quick form" : "Open the full form (same draft)"}
@@ -735,7 +748,8 @@ function BudgetLine(p) {
   );
 }
 
-function AdSlot(p) {
+// One ad slot: upload, choose from the library, or remove. Shared with CreatePage.jsx.
+export function AdSlot(p) {
   const c = () => (p.l.creatives || []).find((x) => x.slot === p.s.slot);
   const [busy, setBusy] = createSignal(false);
   const [lib, setLib] = createSignal(false);
