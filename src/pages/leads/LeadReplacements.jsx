@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { createSignal, createMemo, createEffect, on, onMount, For, Show } from "solid-js";
 import { scopeKey } from "../../stores/cmScope";
 import {
@@ -506,6 +507,7 @@ export default function LeadReplacements() {
                               <div class="min-w-0">
                                 <div class="font-medium text-[#141826] dark:text-gray-100">
                                   {r.clientName ?? "—"}
+                                  <Show when={r.clientName}><PilotBadge name={r.clientName} /></Show>
                                 </div>
                                 <Show when={r.clientEmail}>
                                   <div class="text-xs text-[#8f96ad] truncate">

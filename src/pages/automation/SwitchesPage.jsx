@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { For, Show, createResource, createSignal } from "solid-js";
 import { deleteOverride, getSwitches, setGlobalSwitches, setOverride } from "../../services/automation";
 import { refreshAutomationPending } from "../../stores/automationPending";
@@ -143,7 +144,12 @@ export default function SwitchesPage() {
               rows={d().overrides}
               cols={[
                 { label: "Level", render: (r) => (r.scope === "client" ? "Client" : "Campaign") },
-                { label: "Name", render: (r) => r.campaign_name || r.client_name },
+                { label: "Name", render: (r) => (
+                  <span>
+                    {r.campaign_name || r.client_name}
+                    <Show when={r.scope === "client"}><PilotBadge name={r.client_name} /></Show>
+                  </span>
+                ) },
                 { label: "Pause", render: (r) => modeLabel(d().modes, r.pause_mode) },
                 { label: "Budget increase", render: (r) => modeLabel(d().modes, r.scale_mode) },
                 { label: "Highest volume", render: (r) => (r.high_volume === true ? <Badge tone="green">On</Badge> : r.high_volume === false ? "Off" : "—") },

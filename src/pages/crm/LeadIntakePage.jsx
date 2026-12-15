@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { Show, createResource, createSignal } from "solid-js";
 import { createIntakeSource, intakeSources, updateIntakeSource } from "../../services/crm";
 import { BASE_URL } from "../../api/api";
@@ -48,7 +49,9 @@ export default function LeadIntakePage() {
             <Table rows={data().sources} cols={[
               { key: "name", label: "Source" },
               { key: "kind_label", label: "Comes through", render: (r) => r.kind_label ?? r.kind },
-              { key: "client_name", label: "Fixed client", render: (r) => r.client_name ?? "Matched by campaign" },
+              { key: "client_name", label: "Fixed client", render: (r) => (
+                <span>{r.client_name ?? "Matched by campaign"}<Show when={r.client_id}><PilotBadge clientId={r.client_id} /></Show></span>
+              ) },
               { key: "token_hint", label: "Token ends" },
               { key: "received_count", label: "Received", render: (r) => fmtInt(r.received_count) },
               { key: "leads_24h", label: "Last 24 h" },

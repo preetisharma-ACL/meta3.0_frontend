@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { createResource, createSignal, createMemo, For, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import { fetchSalesClients, selectSalesClient } from "../../services/sales";
@@ -334,6 +335,7 @@ export default function SalesClients() {
                             <span class="font-semibold text-blue-900 dark:text-gray-100 group-hover:text-[#990010] dark:group-hover:text-red-300 transition">
                               {client.client_nomen_name}
                             </span>
+                            <PilotBadge clientId={client.id} nomenId={client.client_nomen} name={client.client_nomen_name} class="flex-none" />
                           </div>
                         </td>
                         <td class="px-4 py-3 text-center">
@@ -386,6 +388,7 @@ export default function SalesClients() {
                         <Avatar name={client.client_nomen_name} />
                         <h3 class="text-base font-bold text-[#141826] dark:text-white group-hover:text-[#990010] dark:group-hover:text-red-300 transition line-clamp-2">
                           {client.client_nomen_name}
+                          <PilotBadge clientId={client.id} nomenId={client.client_nomen} name={client.client_nomen_name} />
                         </h3>
                       </div>
                       <Show when={client.client_type}>

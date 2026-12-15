@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { For, Index, Show, createResource, createSignal } from "solid-js";
 import { createRule, deleteRule, listRules, simulateRule, updateRule } from "../../services/automation";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Loading, Modal, PageHeader, Table, currentRole, fmtInt, fmtRs, inputCls, useToast } from "../../components/crm/ui";
@@ -109,7 +110,7 @@ export default function RulesPage() {
             empty="No rules yet."
             cols={[
               { label: "Rule", render: (r) => <div><p class="font-semibold">{r.name}</p><Show when={r.source !== "user"}><span class="text-xs text-[#8f96ad]">{r.source === "learned" ? "Learned" : "Built in"}</span></Show></div> },
-              { label: "Applies to", render: (r) => <span>{SCOPE_LABEL[r.scope]}{r.client_name ? `: ${r.client_name}` : ""}{r.campaign_name ? `: ${r.campaign_name}` : ""}</span> },
+              { label: "Applies to", render: (r) => <span>{SCOPE_LABEL[r.scope]}{r.client_name ? `: ${r.client_name}` : ""}<Show when={r.client_name}><PilotBadge name={r.client_name} /></Show>{r.campaign_name ? `: ${r.campaign_name}` : ""}</span> },
               { label: "When", render: (r) => <ConditionsText conditions={r.conditions} metrics={d().metrics} /> },
               { label: "Then", render: (r) => <span>{actionLabel(r.action)}{r.action === "scale" ? ` +${r.scale_pct}%` : ""}</span> },
               { label: "Mode", render: (r) => <span class="text-sm">{MODES.find((m) => m.value === r.mode)?.label}</span> },

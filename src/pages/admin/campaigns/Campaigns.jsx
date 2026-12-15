@@ -1,3 +1,4 @@
+import PilotBadge from "../../../components/common/PilotBadge";
 import { createSignal, createMemo, onMount, For, Show } from "solid-js";
 import { A } from "@solidjs/router";
 import { fetchCampaigns, resolveDateRange } from "../services/campaigns";
@@ -842,6 +843,7 @@ export default function Campaigns() {
                       </td>
                       <td class="p-3 text-gray-600 dark:text-gray-400 whitespace-nowrap">
                         {c.client_nomen_name ?? "—"}
+                        <PilotBadge nomenId={c.client_nomen} name={c.client_nomen_name} />
                       </td>
                       <td class="p-3 text-gray-600 dark:text-gray-400 whitespace-nowrap">
                         {c.project_name ?? "—"}

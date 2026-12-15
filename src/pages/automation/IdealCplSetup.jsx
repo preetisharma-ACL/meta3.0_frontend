@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { For, Show, createEffect, createSignal, onCleanup, onMount } from "solid-js";
 import {
   getCard, listPairs, nextCard, pairHistory, saveIdealCpl, skipPair,
@@ -580,7 +581,10 @@ function AllProjects(props) {
                   <For each={data()?.data}>
                     {(r) => (
                       <tr class="border-t border-[#e3e5ee] dark:border-gray-700">
-                        <td class={td}>{r.client_name}</td>
+                        <td class={td}>
+                          {r.client_name}
+                          <PilotBadge clientId={r.client_id} name={r.client_name} />
+                        </td>
                         <td class={td}>
                           <p class="font-semibold">{r.project_name}</p>
                           <p class={MUTED}>

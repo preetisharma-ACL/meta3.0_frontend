@@ -1,3 +1,4 @@
+import PilotBadge from "../components/common/PilotBadge";
 import {
   createSignal,
   createResource,
@@ -904,6 +905,7 @@ export default function CMDailyReport() {
                           }
                         >
                           <span class="truncate">{c.client_name}</span>
+                          <PilotBadge nomenId={c.client_nomen_id} name={c.client_name} class="ml-auto shrink-0" />
                           <Show when={c.client_type}>
                             <span
                               class={`flex-none text-[10px] font-semibold px-2 py-0.5 rounded-full capitalize ${TYPE_CHIP[(c.client_type || "").toLowerCase()] ?? TYPE_CHIP.retainer}`}

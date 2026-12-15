@@ -1,3 +1,4 @@
+import PilotBadge from "../../../components/common/PilotBadge";
 import {
   createResource,
   createMemo,
@@ -1090,8 +1091,11 @@ function ManagerCard(props) {
         <For each={shown()}>
           {(c) => (
             <div class="flex items-center justify-between gap-3 px-5 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors">
-              <span class="text-[13.5px] font-medium text-gray-800 dark:text-gray-100 truncate">
-                {c.name}
+              <span class="min-w-0 flex items-center">
+                <span class="text-[13.5px] font-medium text-gray-800 dark:text-gray-100 truncate">
+                  {c.name}
+                </span>
+                <PilotBadge clientId={c.pk} nomenId={c.id} name={c.name} class="ml-1.5 flex-none" />
               </span>
               <div class="flex items-center gap-2 flex-shrink-0">
                 {/* Engagement status — click to change, reason required */}

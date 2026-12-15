@@ -1,3 +1,4 @@
+import PilotBadge from "../common/PilotBadge";
 import { For, Show, createResource } from "solid-js";
 import { A } from "@solidjs/router";
 import { crmQueues } from "../../services/crm";
@@ -16,7 +17,10 @@ export default function CrmQueuesCard() {
         <For each={p.rows.slice(0, 8)}>
           {(r) => (
             <div class="flex justify-between text-sm py-1 border-b border-[#F0F3F8] dark:border-gray-800">
-              <span>{r.client_name}</span>
+              <span>
+                {r.client_name}
+                <PilotBadge clientId={r.client_id} name={r.client_name} />
+              </span>
               <span class="font-semibold text-[#990010] tabular-nums">{r.count}</span>
             </div>
           )}

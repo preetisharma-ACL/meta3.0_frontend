@@ -1,3 +1,4 @@
+import PilotBadge from "../../../components/common/PilotBadge";
 import { createSignal, createMemo, createEffect, For, Show } from "solid-js";
 import Avatar from "../../../components/common/Avatar";
 import RowsPerPageSelect from "../../../components/common/RowsPerPageSelect";
@@ -339,6 +340,7 @@ export default function ClientNomen() {
                         <span class="text-purple-700 dark:text-gray-300 font-medium">
                           {nomen.name}
                         </span>
+                        <PilotBadge nomenId={nomen.id} name={nomen.name} class="" />
                       </div>
                     </td>
 

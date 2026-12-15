@@ -1,3 +1,4 @@
+import PilotBadge from "../common/PilotBadge";
 import { For, Show, createSignal, createMemo, createEffect, on } from "solid-js";
 import {
   fmtMoney,
@@ -366,6 +367,7 @@ export function PaymentsTable(props) {
                       <div class="min-w-0">
                         <div class="font-semibold text-blue-900 dark:text-gray-100 truncate">
                           {c.client_nomen || "—"}
+                          <Show when={c.client_nomen}><PilotBadge name={c.client_nomen} /></Show>
                         </div>
                         <Show when={c.client_email}>
                           <div class="text-xs text-[#8f96ad] dark:text-gray-400 truncate">

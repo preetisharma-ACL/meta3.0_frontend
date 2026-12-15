@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { createSignal, createResource, createMemo, createEffect, For, Show } from "solid-js";
 import { ChevronRight } from "lucide-solid";
 import {
@@ -765,6 +766,7 @@ function ClientRollup() {
                               </Show>
                               <Avatar name={c.client} />
                               <span class="block text-[#1B2437] dark:text-gray-100 font-semibold truncate" title={c.client}>{c.client}</span>
+                              <PilotBadge clientId={c.client_id} class="flex-none" />
                             </div>
                           </td>
                           <td class="p-4 text-right align-middle text-[#4B5568] dark:text-gray-300 font-semibold tabular-nums border-b border-[#EEF1F6] dark:border-gray-800">{num(c.projects)}</td>
@@ -823,6 +825,7 @@ function ClientRollup() {
                     </Show>
                     <Avatar name={c.client} size="w-9 h-9" />
                     <span class="font-semibold text-[#1B2437] dark:text-gray-100 truncate flex-1">{c.client}</span>
+                    <PilotBadge clientId={c.client_id} class="flex-none" />
                     <CplCell client={c} />
                   </div>
                   <div class="mt-3 pt-3 border-t border-[#e3e5ee] dark:border-gray-700 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">

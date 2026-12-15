@@ -6,12 +6,13 @@
 //
 // The page shows only while the server's CAMPAIGN_CHAT_ENABLED switch is on (/auth/me says so). With
 // it off every endpoint answers 404, so a stale link lands on a plain "switched off" line.
+import PilotBadge from "../../components/common/PilotBadge";
 import { For, Show, createResource, createSignal, onMount } from "solid-js";
 import { useSearchParams } from "@solidjs/router";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Loading, PageHeader, Table, ago, fmtRs, inputCls, useToast } from "../../components/crm/ui";
 import { launchOptions } from "../../services/launch";
 import { listChats, safe, startChat } from "../../services/chat";
-import { canLaunchByChat, currentUser, isAdmin, loadCurrentUser } from "../../stores/currentUser";
+import { canLaunchByChat, currentUser, isAdmin, loadCurrentUser, isPilotClient } from "../../stores/currentUser";
 import ChatThread from "./ChatThread";
 
 export const ChatOff = () => (
@@ -80,7 +81,7 @@ function StartScreen(props) {
             <Field label="Client">
               <select class={inputCls} value={client()} onChange={(e) => setClient(e.currentTarget.value)}>
                 <option value="">Choose a client</option>
-                <For each={opts()?.data?.clients || []}>{(c) => <option value={c.id}>{c.name}</option>}</For>
+                <For each={opts()?.data?.clients || []}>{(c) => <option value={c.id}>{c.name}{isPilotClient({ clientId: c.id }) ? " · Pilot" : ""}</option>}</For>
               </select>
             </Field>
             <Field label="Daily budget (₹)">
@@ -115,7 +116,9 @@ function StartScreen(props) {
               cols={[
                 { key: "title", label: "Chat", render: (r) => <span class="font-semibold">{r.title || "Untitled"}</span> },
                 { key: "kind", label: "About", render: (r) => <Badge tone="navy">{r.kind === "help" ? "A campaign" : "New campaign"}</Badge> },
-                { key: "client_name", label: "Client" },
+                { key: "client_name", label: "Client", render: (r) => (
+                  <span>{r.client_name ?? "—"}<Show when={r.client_id}><PilotBadge clientId={r.client_id} /></Show></span>
+                ) },
                 ...(isAdmin() ? [{ key: "user_name", label: "By" }] : []),
                 {
                   key: "status", label: "Status",

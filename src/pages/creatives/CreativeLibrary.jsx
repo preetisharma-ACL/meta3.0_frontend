@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { createSignal, createResource, createEffect, createMemo, createUniqueId, on, onCleanup, For, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import {
@@ -278,6 +279,7 @@ export default function CreativeLibrary() {
                   <Show when={c.client_nomen} fallback="—">
                     <Avatar name={c.client_nomen} size="w-7 h-7" textSize="text-[10px]" />
                     <span class="truncate" title={c.client_nomen}>{c.client_nomen}</span>
+                    <PilotBadge name={c.client_nomen} class="flex-none" />
                   </Show>
                 </div>
               </td>

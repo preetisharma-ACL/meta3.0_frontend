@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import {
   createSignal,
   createMemo,
@@ -560,6 +561,7 @@ export default function Assignments() {
                             <span class="flex items-start justify-between gap-2">
                               <span class="block text-sm font-semibold text-[#141826] dark:text-gray-100 truncate">
                                 {clientLabel(c)}
+                                <PilotBadge clientId={c.clientId} name={c.nomen} />
                               </span>
                               <CountChip count={c.cmCount} label="CM" />
                             </span>
@@ -776,6 +778,7 @@ export default function Assignments() {
                             <span class="min-w-0 flex-1">
                               <span class="block text-sm font-medium text-[#141826] dark:text-gray-100 truncate">
                                 {clientLabel(c)}
+                                <PilotBadge clientId={c.clientId} name={c.nomen} />
                               </span>
                               {/* Email first, badges after: the address is what
                                   identifies the row, so it keeps the left edge
@@ -851,6 +854,7 @@ export default function Assignments() {
                             <span class="min-w-0 flex-1">
                               <span class="block text-sm font-medium text-[#141826] dark:text-gray-100 truncate">
                                 {clientLabel(c)}
+                                <PilotBadge clientId={c.clientId} name={c.nomen} />
                               </span>
                               <span class="flex items-center gap-1.5 mt-0.5 min-w-0">
                                 <span class="text-xs text-[#8f96ad] truncate">

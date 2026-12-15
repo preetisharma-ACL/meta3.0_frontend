@@ -251,6 +251,8 @@ export function TabbedPage(props) {
       <Show when={props.title}>
         <h1 class="px-4 sm:px-6 lg:px-8 pt-6 text-[clamp(24px,3vw,30px)] font-extrabold text-[#141826] dark:text-gray-50 tracking-tight">{props.title}</h1>
       </Show>
+      {/* An optional line under the title, the same on every tab (the Setup pages show the pilot list here). */}
+      {props.note}
       <Show when={visible().length > 1}>
         <div class="px-4 sm:px-6 lg:px-8 pt-4 bg-white/70 dark:bg-transparent border-b border-[#e3e5ee] dark:border-[#232a42]">
           <Tabs tabs={visible()} value={current()?.key} onChange={(k) => setSp({ section: k })} flush />

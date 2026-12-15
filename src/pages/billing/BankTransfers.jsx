@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { createSignal, createResource, For, Show } from "solid-js";
 import { A } from "@solidjs/router";
 import { showToast } from "../../components/common/SuccessToast";
@@ -228,6 +229,7 @@ export default function BankTransfers() {
                         <tr class="hover:bg-[#F8FAFC] dark:hover:bg-gray-700/40 transition-colors">
                           <td class={`${TD} font-semibold`}>
                             {row.client || "—"}
+                            <Show when={row.client}><PilotBadge name={row.client} /></Show>
                             <Show when={String(row.note ?? "").trim()}>
                               <span
                                 class="block mt-0.5 text-xs font-normal text-[#8f96ad] dark:text-gray-400 max-w-[14rem] truncate"

@@ -1,4 +1,5 @@
 import { TabbedPage, currentRole } from "../../components/crm/ui";
+import PilotListLine from "../../components/common/PilotListLine";
 import { CREATIVE_READ_ROLES, UNTAGGED_ROLES } from "../../services/creatives";
 import { PROPOSAL_ROLES, LIBRARY_ROLES } from "../../services/proposals";
 import ApprovalsPage from "../automation/ApprovalsPage";
@@ -152,9 +153,11 @@ export const SalesTeamHub = () => (
   />
 );
 
+// Setup ▸ Rates and Setup ▸ Names show the pilot list (read-only) under the title.
 export const RatesHub = () => (
   <TabbedPage
     title="Rates & CPL promises"
+    note={<PilotListLine />}
     tabs={[
       { key: "display", label: "Project rates", roles: AC, component: ProjectDisplayConfig },
       { key: "promise", label: "CPL promises", roles: ACC, component: CplPromiseBackfill },
@@ -165,6 +168,7 @@ export const RatesHub = () => (
 export const NamesHub = () => (
   <TabbedPage
     title="Names"
+    note={<PilotListLine />}
     tabs={[
       { key: "projects", label: "Projects", roles: ACC, component: Projects },
       { key: "clients", label: "Client names", roles: AC, component: ClientNomen },

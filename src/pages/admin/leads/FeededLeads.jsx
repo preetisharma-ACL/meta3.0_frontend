@@ -1,3 +1,4 @@
+import PilotBadge from "../../../components/common/PilotBadge";
 import {
   createSignal,
   createMemo,
@@ -970,6 +971,7 @@ export default function ManualBatches() {
                           >
                             <div class="font-medium">
                               {client.client_nomen_name}
+                              <PilotBadge name={client.client_nomen_name} />
                             </div>
 
                             <div class="text-xs text-gray-500">

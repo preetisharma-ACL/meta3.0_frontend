@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { createSignal, createResource, createMemo, For, Show } from "solid-js";
 import { fetchBudgetHistory } from "../../services/budgetHistory";
 import Avatar from "../../components/common/Avatar";
@@ -527,9 +528,12 @@ export default function BudgetHistory(props) {
                         <Show
                           when={groupBy() === "manager"}
                           fallback={
-                            <span class="font-bold text-[#141826] dark:text-gray-100 truncate max-w-[280px]" title={label()}>
-                              {r.client_nomen_name ?? `#${r.client_nomen}`}
-                            </span>
+                            <>
+                              <span class="font-bold text-[#141826] dark:text-gray-100 truncate max-w-[280px]" title={label()}>
+                                {r.client_nomen_name ?? `#${r.client_nomen}`}
+                              </span>
+                              <PilotBadge nomenId={r.client_nomen} name={r.client_nomen_name} class="" />
+                            </>
                           }
                         >
                           <Show

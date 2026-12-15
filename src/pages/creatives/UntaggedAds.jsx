@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { createSignal, createResource, For, Show } from "solid-js";
 import { isSwitched, scopeKey } from "../../stores/cmScope";
 import {
@@ -91,7 +92,7 @@ export default function UntaggedAds() {
     return (
       <tr class={ROW}>
         <td class="font-medium max-w-[24rem] break-words">{r.ad_name ?? "—"}</td>
-        <td class="whitespace-nowrap">{r.client_nomen ?? "—"}</td>
+        <td class="whitespace-nowrap">{r.client_nomen ?? "—"}<Show when={r.client_nomen}><PilotBadge name={r.client_nomen} /></Show></td>
         <td class="max-w-[18rem]">{r.campaign ?? "—"}</td>
         <td class="whitespace-nowrap">{r.ad_account ?? "—"}</td>
         <td class={NUM}>{fmtMoney(r.spend)}</td>
@@ -201,7 +202,7 @@ export default function UntaggedAds() {
                 {r.code ?? "—"}
               </td>
               <td class="font-medium max-w-[24rem] break-words">{r.ad_name ?? "—"}</td>
-              <td class="whitespace-nowrap">{r.client_nomen ?? "—"}</td>
+              <td class="whitespace-nowrap">{r.client_nomen ?? "—"}<Show when={r.client_nomen}><PilotBadge name={r.client_nomen} /></Show></td>
               <td class="max-w-[18rem]">{r.campaign ?? "—"}</td>
               <td class="whitespace-nowrap">{r.ad_account ?? "—"}</td>
               <td class={NUM}>{fmtMoney(r.spend)}</td>

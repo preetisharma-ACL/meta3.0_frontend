@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { createSignal, onMount, onCleanup, For, Show } from "solid-js";
 import CrmQueuesCard from "../../components/crm/CrmQueuesCard";
 import { useNavigate } from "@solidjs/router";
@@ -185,7 +186,10 @@ export default function CoordinationHome() {
     document.getElementById(`coord-${key}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   const ClientCell = (p) => (
-    <span class="font-medium text-[#141826] dark:text-gray-100">{p.r.client_nomen || DASH}</span>
+    <span class="font-medium text-[#141826] dark:text-gray-100">
+      {p.r.client_nomen || DASH}
+      <PilotBadge clientId={p.r.client_id} nomenId={p.r.nomen_id} name={p.r.client_nomen} />
+    </span>
   );
 
   return (

@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { Show, createResource, createSignal } from "solid-js";
 import { leadDownloads } from "../../services/crm";
 import { Badge, Button, Card, Empty, ErrorNote, Loading, PageHeader, Table, currentRole, fmtWhen } from "../../components/crm/ui";
@@ -18,7 +19,9 @@ export default function LeadDownloadsPage() {
             <Table rows={data().data} cols={[
               { label: "When", render: (r) => fmtWhen(r.at) },
               { label: "Who", render: (r) => <div><p class="font-semibold">{r.user?.name ?? "—"}</p><p class="text-xs text-[#8f96ad]">{r.role}</p></div> },
-              { label: "Client", render: (r) => r.client_name || "All in scope" },
+              { label: "Client", render: (r) => (
+                <span>{r.client_name || "All in scope"}<Show when={r.client_name}><PilotBadge name={r.client_name} /></Show></span>
+              ) },
               { label: "Rows", key: "rows" },
               { label: "Contacts", render: (r) => <Badge tone={r.masked ? "slate" : "gold"}>{r.masked ? "Masked" : "Full"}</Badge> },
               { label: "Filters", render: (r) => <span class="text-xs">{Object.entries(r.filters || {}).map(([k, v]) => `${k}: ${v}`).join(", ") || "—"}</span> },

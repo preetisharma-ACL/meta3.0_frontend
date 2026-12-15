@@ -1,3 +1,4 @@
+import PilotBadge from "./common/PilotBadge";
 import { createSignal, createEffect, on, For, Show } from "solid-js";
 import { A } from "@solidjs/router";
 import {
@@ -369,6 +370,7 @@ export default function CMHierarchy(props) {
                     <div class="min-w-0">
                       <div class="flex items-center gap-2 flex-wrap">
                         <span class="font-semibold text-gray-800 dark:text-gray-100 truncate">{client.client_name}</span>
+                        <PilotBadge nomenId={client.client_nomen_id} name={client.client_name} class="" />
                         {/* Owning campaign manager — shown in the admin Full-team
                             view so clients from different CMs are distinguishable. */}
                         <Show when={!ownScope() && lookupManager(client.client_nomen_id)} keyed>

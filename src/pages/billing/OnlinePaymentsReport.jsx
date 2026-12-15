@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import {
   createSignal,
   createResource,
@@ -484,6 +485,7 @@ export default function OnlinePaymentsReport() {
                           </td>
                           <td class={`${TD} font-semibold`}>
                             {row.client || "—"}
+                            <Show when={row.client}><PilotBadge name={row.client} /></Show>
                           </td>
                           {/* The two HDFC join keys, monospace so a digit can
                               be matched against their export by eye. */}

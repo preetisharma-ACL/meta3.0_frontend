@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { createSignal, createResource, createMemo, For, Show } from "solid-js";
 import { A } from "@solidjs/router";
 import { fetchSpendSegregation, fetchSpendSegregationClients } from "../../services/spendSegregation";
@@ -210,6 +211,7 @@ function ClientRow(props) {
         </svg>
         <Avatar name={c().name} size="w-8 h-8" />
         <span class="flex-1 min-w-0 font-semibold text-blue-900 dark:text-gray-100 truncate" title={c().name}>{c().name}</span>
+        <PilotBadge nomenId={c().client_nomen_id} name={c().name} class="flex-none" />
         <span class="hidden sm:block text-right text-[13px] font-semibold text-[#5d6478] dark:text-gray-300 w-24 tabular-nums">{money2(c().spend_today)}</span>
         <span class="hidden md:block text-right text-[13px] font-semibold text-[#5d6478] dark:text-gray-300 w-24 tabular-nums">{money2(props.yesterday) ?? "—"}</span>
         <span class="hidden lg:block text-right text-[13px] font-semibold text-[#5d6478] dark:text-gray-300 w-24 tabular-nums">{money2(props.last3) ?? "—"}</span>

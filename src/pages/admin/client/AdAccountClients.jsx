@@ -1,3 +1,4 @@
+import PilotBadge from "../../../components/common/PilotBadge";
 import { createSignal, createMemo, onMount, For, Show } from "solid-js";
 import { A } from "@solidjs/router";
 import { fetchAdAccounts } from "../services/adAccount";
@@ -316,6 +317,7 @@ function AccountCard(props) {
                 <span class="text-[13.5px] font-medium text-gray-800 dark:text-gray-100 truncate">
                   {name}
                 </span>
+                <PilotBadge name={name} class="flex-none" />
               </div>
             )}
           </For>

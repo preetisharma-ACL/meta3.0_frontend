@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { For, Show, createResource, createSignal } from "solid-js";
 import {
   connectGatePage,
@@ -127,7 +128,7 @@ export default function MetaDirectSection() {
                   ) },
                   { key: "client_name", label: "Client", render: (r) => (
                     <div class="flex items-center gap-2">
-                      <span>{r.client_name ?? "Matched by campaign"}</span>
+                      <span>{r.client_name ?? "Matched by campaign"}<Show when={r.client_id}><PilotBadge clientId={r.client_id} /></Show></span>
                       <button class="text-xs font-semibold text-[#990010] hover:underline"
                         onClick={() => { setPageClient(r.client_id ?? ""); setPageFor(r); }}>
                         Change

@@ -1,3 +1,4 @@
+import PilotBadge from "../../../components/common/PilotBadge";
 import {
   createSignal,
   createMemo,
@@ -596,6 +597,7 @@ export default function EditClients() {
                       <div class="flex items-center gap-2.5">
                         <Avatar name={clientLabel(c)} />
                         <span class="font-medium">{clientLabel(c)}</span>
+                        <PilotBadge clientId={c.id} class="" />
                       </div>
                     </td>
                     <td class="px-4 py-3 text-gray-600 dark:text-gray-300">

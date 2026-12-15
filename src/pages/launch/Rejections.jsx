@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { For, Show, createResource, createSignal } from "solid-js";
 import { decideRejection, rejections } from "../../services/launch";
 import {
@@ -69,6 +70,7 @@ export default function Rejections(props) {
                     <div class="flex items-center gap-2 flex-wrap">
                       <span class="text-sm font-bold text-[#141826] dark:text-gray-50">{r.campaign_name}</span>
                       <Badge tone="navy">{r.client_name}</Badge>
+                      <PilotBadge name={r.client_name} class="" />
                       <Badge tone="crimson">{r.effective_status === "WITH_ISSUES" ? "Has a problem" : "Turned down"}</Badge>
                       <Show when={r.client_told_at} fallback={
                         <Show when={r.cm_decision !== "pending"}>

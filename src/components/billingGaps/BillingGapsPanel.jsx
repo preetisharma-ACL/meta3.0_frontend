@@ -1,3 +1,4 @@
+import PilotBadge from "../common/PilotBadge";
 import { createSignal, createMemo, onMount, For, Show } from "solid-js";
 import { fetchCoordinationHome } from "../../services/coordinationHome";
 import { inr, count, DASH } from "../../services/commandRules";
@@ -206,6 +207,7 @@ export default function BillingGapsPanel(props) {
                             >
                               {r.client_nomen || DASH}
                             </span>
+                            <PilotBadge clientId={r.client_id} nomenId={r.nomen_id} name={r.client_nomen} class="flex-none" />
                           </div>
                         </td>
                         <td class={`${TD} text-gray-700 dark:text-gray-300`}>

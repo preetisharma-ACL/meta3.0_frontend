@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { Show, createResource, createSignal } from "solid-js";
 import { speedToCall } from "../../services/crm";
 import { Card, DateRange, Empty, ErrorNote, Loading, PageHeader, Table, daysAgo, fmtPct, isoDay } from "../../components/crm/ui";
@@ -14,7 +15,7 @@ export default function SpeedToCallPage() {
         <Show when={data()} fallback={<Loading />}>
           <Show when={data().length} fallback={<Empty>No leads in this period.</Empty>}>
             <Table rows={data()} cols={[
-              { key: "label", label: "Client" },
+              { key: "label", label: "Client", render: (r) => <span>{r.label}<PilotBadge clientId={r.key} /></span> },
               { key: "leads", label: "Leads" },
               { key: "called", label: "Called" },
               { key: "not_called", label: "Not called", render: (r) => <span class={r.not_called ? "text-[#990010] font-semibold" : ""}>{r.not_called}</span> },

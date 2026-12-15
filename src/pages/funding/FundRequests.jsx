@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import {
   createSignal,
   createMemo,
@@ -157,6 +158,23 @@ const clientNames = (list) =>
     .map((c) => (typeof c === "string" ? c : c?.client ?? c?.name ?? ""))
     .filter(Boolean)
     .join(", ");
+
+// The same names as clientNames(), each followed by the Pilot badge when that
+// client is in the META 3.0 pilot (staff only; nothing shows while no list is set).
+const ClientNames = (props) => (
+  <For each={(Array.isArray(props.list) ? props.list : []).filter((c) => (typeof c === "string" ? c : c?.client ?? c?.name))}>
+    {(c, i) => {
+      const name = typeof c === "string" ? c : c?.client ?? c?.name ?? "";
+      return (
+        <>
+          {i() > 0 ? ", " : ""}
+          {name}
+          <PilotBadge clientId={c?.client_id} nomenId={c?.client_nomen_id} name={name} />
+        </>
+      );
+    }}
+  </For>
+);
 
 const joinList = (v) =>
   Array.isArray(v)
@@ -1196,7 +1214,7 @@ function RaiseModal(props) {
                           <TeamChip row={a} show={props.showTeamChip?.()} />
                           <Show when={clientNames(a.clients)}>
                             <div class="text-xs text-gray-500 dark:text-gray-400 truncate">
-                              {clientNames(a.clients)}
+                              <ClientNames list={a.clients} />
                             </div>
                           </Show>
                         </div>
@@ -2269,7 +2287,9 @@ export default function FundRequests() {
                       </td>
                       <td class={`${TD} text-xs text-gray-700 dark:text-gray-300 min-w-[180px] max-w-[240px]`}>
                         <span class="flex items-start gap-1">
-                          <span class="min-w-0 [overflow-wrap:anywhere]">{clientNames(r.clients) || "—"}</span>
+                          <span class="min-w-0 [overflow-wrap:anywhere]">
+                            <Show when={clientNames(r.clients)} fallback="—"><ClientNames list={r.clients} /></Show>
+                          </span>
                           <Show when={warns().length}>
                             <span
                               class="flex-none cursor-help text-[#B07A14]"

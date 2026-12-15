@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { createResource, createSignal, For, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import {
@@ -146,6 +147,7 @@ export default function DriveAdmin() {
                             >
                               {r.client_nomen}
                             </button>
+                            <PilotBadge nomenId={r.nomen_id} name={r.client_nomen} />
                           </td>
                           <td class={TD}>
                             <Show when={r.status} fallback={<Missing />}>
@@ -230,7 +232,10 @@ export default function DriveAdmin() {
                         <td class={`${TD} text-gray-700 dark:text-gray-300`}>
                           {r.user_email || <Missing />}
                         </td>
-                        <td class={`${TD} font-medium text-gray-700 dark:text-gray-300`}>{r.nomen_name || <Missing />}</td>
+                        <td class={`${TD} font-medium text-gray-700 dark:text-gray-300`}>
+                          {r.nomen_name || <Missing />}
+                          <Show when={r.nomen_name}><PilotBadge name={r.nomen_name} /></Show>
+                        </td>
                         <td class={`${TD} whitespace-nowrap text-gray-700 dark:text-gray-300`}>
                           {r.action ? actionLabel(r.action) : <Missing />}
                         </td>

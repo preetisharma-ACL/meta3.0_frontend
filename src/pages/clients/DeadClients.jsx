@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import {
   createResource,
   createSignal,
@@ -360,6 +361,7 @@ export default function DeadClients() {
                         <div class="min-w-0">
                           <p class="max-w-[200px] truncate font-medium text-gray-800 dark:text-gray-100">
                             {r.client || DASH}
+                            <PilotBadge clientId={r.client_id} nomenId={r.client_nomen_id} name={r.client} />
                           </p>
                           <p class="max-w-[200px] truncate text-xs text-gray-500 dark:text-gray-400">
                             {r.email || DASH}

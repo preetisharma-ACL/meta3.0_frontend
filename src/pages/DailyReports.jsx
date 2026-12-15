@@ -1,3 +1,4 @@
+import PilotBadge from "../components/common/PilotBadge";
 import { For, Show, createSignal, createMemo, createEffect, batch } from "solid-js";
 import { DateRangeFilter } from "../components/DateRangeFilter";
 import {
@@ -1115,6 +1116,7 @@ export default function DailyReports() {
                         <span class="truncate">
                           {c.client_nomen_name || c.organization_name || "—"}
                         </span>
+                        <PilotBadge nomenId={c.client_nomen} name={c.client_nomen_name} class="ml-auto shrink-0" />
                         <Show when={c.client_type}>
                           <span class="flex-none text-[10px] font-semibold px-2 py-0.5 rounded-full capitalize bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300">
                             {c.client_type}

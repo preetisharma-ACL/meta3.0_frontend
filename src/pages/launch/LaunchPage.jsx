@@ -1,8 +1,9 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { For, Show, createResource, createSignal } from "solid-js";
 import { useNavigate, useSearchParams } from "@solidjs/router";
 import { launchOptions, listLaunches, startLaunch, STATUS_TONE } from "../../services/launch";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Loading, Modal, PageHeader, Table, ago, currentRole, fmtRs, inputCls, useToast } from "../../components/crm/ui";
-import { canLaunchByChat } from "../../stores/currentUser";
+import { canLaunchByChat, isPilotClient } from "../../stores/currentUser";
 import LaunchEditor from "./LaunchEditor";
 import MetaAssets from "./MetaAssets";
 import Rejections from "./Rejections";
@@ -119,7 +120,9 @@ function LaunchList(props) {
               rows={data().data}
               cols={[
                 { key: "campaign_name", label: "Campaign", render: (r) => <span class="font-semibold">{r.campaign_name}<Show when={r.quick}> <Badge tone="navy">Quick</Badge></Show></span> },
-                { key: "client_name", label: "Client" },
+                { key: "client_name", label: "Client", render: (r) => (
+                  <span>{r.client_name}<PilotBadge clientId={r.client_id} name={r.client_name} /></span>
+                ) },
                 { key: "daily_budget", label: "Per day", class: "tabular-nums", render: (r) => fmtRs(r.daily_budget) },
                 { key: "status", label: "Status", render: (r) => <Badge tone={STATUS_TONE[r.status]}>{r.status_label}</Badge> },
                 { key: "created_by", label: "By" },
@@ -133,7 +136,7 @@ function LaunchList(props) {
         <Field label="Client">
           <select class={inputCls} value={client()} onChange={(e) => setClient(e.currentTarget.value)}>
             <option value="">Choose a client</option>
-            <For each={opts()?.data?.clients || []}>{(c) => <option value={c.id}>{c.name}</option>}</For>
+            <For each={opts()?.data?.clients || []}>{(c) => <option value={c.id}>{c.name}{isPilotClient({ clientId: c.id }) ? " · Pilot" : ""}</option>}</For>
           </select>
         </Field>
         <p class="text-xs text-[#5d6478] mb-4">

@@ -6,11 +6,12 @@
 // longer holds is retired, never deleted.
 //
 // Active notes are read by Claude in the chat and shown under "Team notes" in Quick launch.
+import PilotBadge from "../../components/common/PilotBadge";
 import { For, Show, createMemo, createResource, createSignal, onMount } from "solid-js";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Loading, Modal, PageHeader, Tabs, fmtWhen, inputCls, useToast } from "../../components/crm/ui";
 import { launchOptions } from "../../services/launch";
 import { activateGuidance, addGuidance, listGuidance, retireGuidance, safe } from "../../services/chat";
-import { canSeeGuidance, currentUser, loadCurrentUser } from "../../stores/currentUser";
+import { canSeeGuidance, currentUser, loadCurrentUser, isPilotClient } from "../../stores/currentUser";
 import { ChatOff } from "./ChatPage";
 
 const TONE = { active: "green", pending: "gold", retired: "slate" };
@@ -112,6 +113,7 @@ function Notes() {
                             : n.scope === "project" ? `Project: ${n.project_name || "—"}${n.client_name ? ` · ${n.client_name}` : ""}`
                             : `Client: ${n.client_name || "—"}`}
                         </Badge>
+                        <Show when={n.scope !== "global" && n.client_id}><PilotBadge clientId={n.client_id} class="" /></Show>
                         <Badge tone={TONE[n.status]}>{n.status_label}</Badge>
                         <span class="text-xs text-[#8f96ad]">
                           {n.author} · {fmtWhen(n.created_at)}{n.from_chat ? " · told to Claude in a chat" : " · typed here"}
@@ -157,7 +159,7 @@ function Notes() {
           <Field label="Client">
             <select class={inputCls} value={client()} onChange={(e) => setClient(e.currentTarget.value)}>
               <option value="">Choose a client</option>
-              <For each={opts()?.data?.clients || []}>{(c) => <option value={c.id}>{c.name}</option>}</For>
+              <For each={opts()?.data?.clients || []}>{(c) => <option value={c.id}>{c.name}{isPilotClient({ clientId: c.id }) ? " · Pilot" : ""}</option>}</For>
             </select>
           </Field>
         </Show>

@@ -15,7 +15,8 @@
     "verify:cm-hierarchy": "node scripts/verify-cm-hierarchy-keys.mjs",
     "verify:cpl-setup": "node scripts/verify-cpl-setup.mjs",
     "verify:campaigns-list": "node scripts/verify-campaigns-list.mjs",
-    "verify": "npm run verify:ledger && npm run verify:org-client && npm run verify:command && npm run verify:totals && npm run verify:online-pay && npm run verify:cm-hierarchy && npm run verify:cpl-setup && npm run verify:campaigns-list"
+    "verify:pilot": "node scripts/verify-pilot.mjs",
+    "verify": "npm run verify:ledger && npm run verify:org-client && npm run verify:command && npm run verify:totals && npm run verify:online-pay && npm run verify:cm-hierarchy && npm run verify:cpl-setup && npm run verify:campaigns-list && npm run verify:pilot"
   },
   "dependencies": {
     "@dicebear/collection": "^9.4.2",

@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { For, Show, createResource, createSignal } from "solid-js";
 import { BROKER_REASONS, brokerAdmin, brokerExclusion, switchedOff, syncBrokerExclusion } from "../../services/leadGate";
 import { Badge, Button, Card, Empty, ErrorNote, Loading, PageHeader, Table, Tabs, Tile, ago, fmtInt, useToast } from "../../components/crm/ui";
@@ -67,7 +68,9 @@ export default function BrokerListPage() {
               <Show when={d().flagged.length} fallback={<Empty>Nothing flagged yet.</Empty>}>
                 <Table rows={d().flagged} cols={[
                   { key: "lead_id", label: "Lead" },
-                  { key: "client_name", label: "Client", render: (r) => r.client_name ?? "—" },
+                  { key: "client_name", label: "Client", render: (r) => (
+                    <span>{r.client_name ?? "—"}<Show when={r.client_name}><PilotBadge name={r.client_name} /></Show></span>
+                  ) },
                   { key: "score", label: "Score", render: (r) => fmtInt(r.score) },
                   { key: "reasons", label: "Why", render: (r) => (
                     <span class="text-xs">{(r.reasons || []).map((x) => REASONS[x] ?? x).join(" · ")}</span>
@@ -161,7 +164,15 @@ function ExclusionTab() {
                         <p class="text-xs text-[#8f96ad]">{r.ad_account_name}</p>
                       </div>
                     ) },
-                  { key: "client_name", label: "Client", render: (r) => r.client_name ?? "\u2014" },
+                  { key: "client_name", label: "Client", render: (r) => (
+                    <Show when={r.client_name} fallback={"\u2014"}>
+                      <span>
+                        <For each={String(r.client_name).split(", ")}>
+                          {(name, i) => <>{i() > 0 ? ", " : ""}{name}<PilotBadge name={name} /></>}
+                        </For>
+                      </span>
+                    </Show>
+                  ) },
                   { key: "state", label: "State", render: (r) => (
                       <div class="flex items-center gap-1">
                         <Badge tone={STATE_TONE[r.state] ?? "navy"}>{r.state_label}</Badge>

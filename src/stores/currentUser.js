@@ -1,6 +1,7 @@
 import { createStore } from "solid-js/store";
 import { fetchUser } from "../services/userProfile";
 import { isSeniorTierValue } from "../utils/cmTiers";
+import { pilotMatches } from "../utils/pilot";
 
 // ─── Current user identity store ──────────────────────────────────────────────
 // Fetched once per session from GET /auth/me. The whole CM UI gates on the
@@ -22,6 +23,9 @@ const defaultUser = {
   isSuperuser: false, // Django is_superuser — gates the Control Centre
   canUseCplSetup: false, // server's answer for Automation ▸ Set ideal CPLs (see below)
   chat: null, // server's answer for the campaign chat screens: { launch, help, guidance, costs }
+  // The pilot list (Step 5), staff only: { restricted, ids, nomen_ids, names, unknown, unreadable }.
+  // A client login is never sent it, so it stays null for them.
+  pilot: null,
   raw: null, // the /auth/me body as sent, for screens that show profile fields
 };
 
@@ -193,6 +197,20 @@ export const canLaunchByChat = () => chatFlag("launch");
 export const canAskClaude = () => chatFlag("help");
 export const canSeeGuidance = () => chatFlag("guidance");
 export const canSeeAiCosts = () => chatFlag("costs");
+
+// ─── Pilot clients (Step 5) ───────────────────────────────────────────────────
+// While the server has a pilot list (PILOT_CLIENT_IDS in its settings), changes
+// to Meta, automation, alerts and pushes happen only for the clients on it.
+// Everyone else's data is still read and shown as before. /auth/me tells STAFF
+// who is on the list; a client login is never told, so it never sees a badge.
+// The list is changed only on the server, never from a screen.
+//
+// Fails CLOSED: no answer yet (or an old session) means no badge and no line.
+export const pilotInfo = () => (currentUser.loaded ? currentUser.pilot : null);
+
+// A row on a screen carries the client's id, its nomenclature id, or only its
+// name. Any one of them is enough (see utils/pilot.js).
+export const isPilotClient = (row = {}) => pilotMatches(pilotInfo(), row);
 
 // ─── Control Centre gate ──────────────────────────────────────────────────────
 // Django is_superuser from /auth/me — independent of role. Fails closed: an
@@ -466,6 +484,7 @@ export const loadCurrentUser = async (force = false) => {
         isSuperuser: u.is_superuser === true,
         canUseCplSetup: u.can_use_cpl_setup === true,
         chat: u.chat ?? null,
+        pilot: u.pilot ?? null,
         raw: u,
       });
 

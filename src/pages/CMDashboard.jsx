@@ -1,3 +1,4 @@
+import PilotBadge from "../components/common/PilotBadge";
 import { createSignal, createResource, createMemo, createEffect, on, For, Show } from "solid-js";
 import { A } from "@solidjs/router";
 import { nomenIssuesOpen, refreshNomenIssuesCount } from "../stores/nomenIssuesCount";
@@ -1487,6 +1488,7 @@ export default function CMDashboard() {
                       </td>
                       <td class="px-3 py-2.5 text-left text-[#5d6478] dark:text-gray-400 whitespace-nowrap">
                         {p.client || "—"}
+                        <PilotBadge nomenId={p.clientNomenId} />
                       </td>
                       <td class="px-3 py-2.5 text-center text-[#5d6478] dark:text-gray-400">
                         {p.campaigns}

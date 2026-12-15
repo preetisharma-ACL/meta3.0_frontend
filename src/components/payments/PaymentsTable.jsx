@@ -1,3 +1,4 @@
+import PilotBadge from "../common/PilotBadge";
 import { For, Show, createSignal, createMemo } from "solid-js";
 import RowsPerPageSelect from "../common/RowsPerPageSelect";
 import Avatar from "../common/Avatar";
@@ -297,6 +298,7 @@ export default function PaymentsTable(props) {
                             title={clientLabel ?? undefined}
                           >
                             {clientLabel ?? "—"}
+                            <Show when={p.clientName}><PilotBadge nomenId={p.clientNomen} name={p.clientName} /></Show>
                           </span>
                           {/* The organization moved out to its own column —
                               printing it here too would just be the same string

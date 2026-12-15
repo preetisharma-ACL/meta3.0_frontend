@@ -1,3 +1,4 @@
+import PilotBadge from "../../../components/common/PilotBadge";
 import {
   For, Show, createEffect, createMemo, createResource, createSignal, on, onCleanup, untrack,
 } from "solid-js";
@@ -267,10 +268,16 @@ function RowList(props) {
                  onClick={() => props.navigate(href(r))}>
               <span class="hidden sm:block shrink-0"><Initials>{r.initials}</Initials></span>
               <div class={COL.name}>
-                <p class="text-[15px] font-bold text-[#141826] dark:text-gray-100 truncate" title={r.name}>{r.name}</p>
+                <p class="flex items-center min-w-0 text-[15px] font-bold text-[#141826] dark:text-gray-100" title={r.name}>
+                  <span class="truncate">{r.name}</span>
+                  <Show when={!isProject()}>
+                    <PilotBadge nomenId={r.client_nomen_id} name={r.name} class="ml-1.5 shrink-0" />
+                  </Show>
+                </p>
                 <p class="text-[12.5px] text-[#5d6478] dark:text-gray-400 truncate">
                   <Show when={isProject()} fallback={r.cms?.length ? `CM: ${r.cms.join(", ")}` : "No CM assigned"}>
                     {r.client_name}
+                    <PilotBadge nomenId={r.client_nomen_id} name={r.client_name} />
                   </Show>
                 </p>
                 <Show when={r.attention}>

@@ -1,3 +1,4 @@
+import PilotBadge from "../../../components/common/PilotBadge";
 import { createSignal, createMemo, onMount, For, Show } from "solid-js";
 import { A } from "@solidjs/router";
 import Avatar from "../../../components/common/Avatar";
@@ -301,6 +302,7 @@ export default function CplPromiseBackfill() {
                           </span>
                           <span class="block truncate font-medium text-gray-800 dark:text-gray-200" title={r.client_nomen ?? ""}>
                             {r.client_nomen ?? `Client #${r.client_id}`}
+                            <PilotBadge clientId={r.client_id} name={r.client_nomen} />
                           </span>
                         </div>
                       </td>

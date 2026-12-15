@@ -1,3 +1,5 @@
+import { isPilotClient } from "../../stores/currentUser";
+import PilotBadge from "../../components/common/PilotBadge";
 import { For, Show, createResource, createSignal } from "solid-js";
 import { createStore } from "solid-js/store";
 import {
@@ -229,7 +231,7 @@ export default function MetaAssets(props) {
                 <div class="flex items-start justify-between gap-3 flex-wrap">
                   <div class="min-w-0">
                     <p class="text-sm font-semibold text-[#141826] dark:text-gray-100">
-                      {r.client_name} · {r.kind_label} · {r.name || r.meta_id}
+                      {r.client_name}<PilotBadge clientId={r.client_id} name={r.client_name} /> · {r.kind_label} · {r.name || r.meta_id}
                     </p>
                     <p class="text-xs text-[#8f96ad] tabular-nums">{r.meta_id}<Show when={r.page_id}> · on Page {r.page_id}</Show></p>
                     <p class="text-xs text-[#8f96ad]">Asked by {r.requested_by || "someone"} · {fmtWhen(r.requested_at)}</p>
@@ -250,7 +252,7 @@ export default function MetaAssets(props) {
         <Field label="Client">
           <select class={inputCls} value={client()} onChange={(e) => { setClient(e.currentTarget.value); setFound(null); }}>
             <option value="">Choose a client</option>
-            <For each={opts()?.data?.clients || []}>{(c) => <option value={c.id}>{c.name}</option>}</For>
+            <For each={opts()?.data?.clients || []}>{(c) => <option value={c.id}>{c.name}{isPilotClient({ clientId: c.id }) ? " · Pilot" : ""}</option>}</For>
           </select>
         </Field>
         <p class="text-xs text-[#8f96ad]">

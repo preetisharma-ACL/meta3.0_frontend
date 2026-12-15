@@ -1,3 +1,4 @@
+import PilotBadge from "../../../components/common/PilotBadge";
 import { For, Show, children, createEffect, createMemo, createResource, createSignal, on } from "solid-js";
 import { A, useNavigate, useParams, useSearchParams } from "@solidjs/router";
 import { Badge, Card, Empty, ErrorNote, Loading, fmtInt, fmtPct, fmtRs } from "../../../components/crm/ui";
@@ -199,7 +200,10 @@ function CampaignsTable(props) {
                   </Show>
                 </td>
                 <Show when={props.showClient}>
-                  <td class="px-3 py-2.5 text-[13px] text-[#5d6478] dark:text-gray-400">{r.client_name}</td>
+                  <td class="px-3 py-2.5 text-[13px] text-[#5d6478] dark:text-gray-400">
+                    {r.client_name}
+                    <PilotBadge nomenId={r.client_nomen_id} name={r.client_name} />
+                  </td>
                 </Show>
                 <td class="px-3 py-2.5">
                   <Show when={!r.moved_away} fallback={<span class="text-[#8f96ad]">—</span>}>

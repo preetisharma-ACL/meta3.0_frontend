@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { createResource, createSignal, createMemo, For, Show } from "solid-js";
 import DeadToggle from "../../components/common/DeadToggle";
 import {
@@ -474,6 +475,7 @@ export default function ValueTierBoard() {
                           <div class="min-w-0">
                             <p class="font-medium text-gray-800 dark:text-gray-100 truncate">
                               {c.client_nomen || "—"}
+                              <PilotBadge clientId={c.client_id} name={c.client_nomen} />
                             </p>
                             <p class="text-xs text-gray-500 dark:text-gray-400 truncate">
                               {c.client_email || "—"}

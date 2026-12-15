@@ -1,3 +1,4 @@
+import PilotBadge from "../../../components/common/PilotBadge";
 import { For, Show, createEffect, createMemo, createResource, createSignal, on, onCleanup } from "solid-js";
 import { A } from "@solidjs/router";
 import { Badge, Empty, ErrorNote, Loading, fmtInt, fmtRs, inputCls } from "../../../components/crm/ui";
@@ -265,7 +266,10 @@ export default function AllCampaigns(props) {
                           <A class="font-semibold text-[#141826] dark:text-gray-100 hover:text-[#990010] break-words"
                              href={`/campaign/${c.id}`}>{c.name}</A>
                         </td>
-                        <td class={`${cell} whitespace-nowrap`}>{c.client_nomen_name ?? "—"}</td>
+                        <td class={`${cell} whitespace-nowrap`}>
+                          {c.client_nomen_name ?? "—"}
+                          <PilotBadge nomenId={c.client_nomen} name={c.client_nomen_name} />
+                        </td>
                         <td class={`${cell} whitespace-nowrap`}>{c.project_name ?? "—"}</td>
                         <td class={`${cell} whitespace-nowrap text-[13px] text-[#5d6478] dark:text-gray-400`}>{c.ad_account_name ?? "—"}</td>
                         <td class={cell}>

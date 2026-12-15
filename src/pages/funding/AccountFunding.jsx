@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { createSignal, createResource, createMemo, For, Show, onCleanup } from "solid-js";
 import Swal from "sweetalert2";
 import * as XLSX from "xlsx";
@@ -373,6 +374,7 @@ function ClientBreakdown(props) {
                   <div class="flex items-center gap-2 min-w-0">
                     <span class="w-1.5 h-1.5 rounded-full bg-[#3E6FB0] flex-none" />
                     <span class="font-semibold text-[#1A2B45] dark:text-gray-200 truncate" title={b.client}>{b.client}</span>
+                    <PilotBadge nomenId={b.client_nomen_id} name={b.client} class="flex-none" />
                     <Show when={b.client_type}>
                       <span class={`flex-none text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase ${TYPE_CHIP[b.client_type] ?? TYPE_CHIP.retainer}`}>
                         {TYPE_LABEL[b.client_type] ?? b.client_type}

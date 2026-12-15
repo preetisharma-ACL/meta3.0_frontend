@@ -1,3 +1,4 @@
+import PilotBadge from "../../../components/common/PilotBadge";
 import {
   createSignal,
   createMemo,
@@ -1304,6 +1305,7 @@ export default function Clients() {
                     <td class="p-3 text-gray-700 dark:text-gray-300 font-medium">
                       <div class="flex items-center gap-2">
                         <span>{client.client_nomen_name}</span>
+                        <PilotBadge nomenId={client.client_nomen} name={client.client_nomen_name} class="" />
                         {/* Answered null = no folder yet: a grey, inert icon.
                             Not answered yet = nothing. */}
                         <Show when={driveLinkFor(client) === null}>

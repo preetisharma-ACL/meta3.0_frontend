@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { createSignal, createResource, createMemo, For, Show, onMount } from "solid-js";
 import Swal from "sweetalert2";
 import * as XLSX from "xlsx";
@@ -1304,6 +1305,7 @@ export default function AllowedBudget() {
                       <div class="min-w-0">
                         <div class="flex items-center gap-2 flex-wrap">
                           <span class="text-blue-900 dark:text-gray-100 font-semibold truncate" title={c.name}>{c.name}</span>
+                          <PilotBadge clientId={c.client_id} name={c.name} class="" />
                           <Show when={c.client_type}>
                             <span class={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${TYPE_CHIP[c.client_type] ?? TYPE_CHIP.retainer}`}>{c.client_type}</span>
                           </Show>
@@ -1457,6 +1459,7 @@ export default function AllowedBudget() {
                           <span class="absolute -left-5 top-1/2 -translate-y-1/2 w-[3px] h-8 rounded-r-full bg-transparent group-hover:bg-[#990010] transition-colors" />
                           <Avatar name={r.name} size="w-9 h-9" textSize="text-[11px]" class="ring-2 ring-white dark:ring-gray-900 shadow-sm" />
                           <span class="font-bold text-[#141826] dark:text-gray-100 truncate max-w-[230px] group-hover:text-[#990010] dark:group-hover:text-red-300 transition-colors" title={r.name}>{r.name}</span>
+                          <PilotBadge clientId={r.client_id} name={r.name} class="flex-none" />
                         </div>
                       </td>
                       {/* Kind */}

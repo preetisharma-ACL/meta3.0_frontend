@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { For, Show, createResource, createSignal } from "solid-js";
 import { leadDeliveries, resendDelivery } from "../../services/leadGate";
 import { Badge, Button, Card, Empty, ErrorNote, Loading, Table, Tile, ago, fmtInt, fmtWhen, inputCls, useToast } from "../../components/crm/ui";
@@ -92,7 +93,9 @@ export default function LeadDeliveriesPage() {
                 <Empty>{state() === "failed" ? "Every lead was delivered." : "Nothing here."}</Empty>
               }>
                 <Table rows={d().rows} cols={[
-                  { key: "client_name", label: "Client" },
+                  { key: "client_name", label: "Client", render: (r) => (
+                    <span>{r.client_name ?? "—"}<PilotBadge clientId={r.client_id} name={r.client_name} /></span>
+                  ) },
                   { key: "lead_id", label: "Lead", render: (r) => `#${r.lead_id}` },
                   { key: "state", label: "", render: (r) => (
                     <Badge tone={TONE[r.state] ?? "slate"}>

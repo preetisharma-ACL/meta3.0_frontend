@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import {
   createResource,
   createSignal,
@@ -1214,6 +1215,7 @@ export default function CommandBoard() {
                                     >
                                       <span class="truncate font-medium text-gray-400 dark:text-gray-500 cursor-default">
                                         {r.client || DASH}
+                                        <PilotBadge nomenId={r.client_nomen_id} name={r.client} />
                                       </span>
                                       <Show when={viewOnly()}>
                                         <span class="flex-none text-[9px] font-bold uppercase tracking-wider px-1.5 py-[1px] rounded bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500">
@@ -1238,6 +1240,7 @@ export default function CommandBoard() {
                                     }`}
                                   >
                                     {r.client}
+                                    <PilotBadge nomenId={r.client_nomen_id} name={r.client} />
                                   </button>
                                 </Show>
                                 <p class="max-w-[200px] truncate text-xs text-gray-500 dark:text-gray-400">

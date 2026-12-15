@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { For, Show, createResource, createSignal } from "solid-js";
 import { decideSuggestion, listSuggestions } from "../../services/automation";
 import { refreshAutomationPending } from "../../stores/automationPending";
@@ -50,7 +51,13 @@ export default function LearningPage() {
                     <div class="min-w-0">
                       <div class="flex items-center gap-2 mb-1">
                         <Badge tone="navy">{s.rule_name}</Badge>
-                        <span class="text-xs text-[#8f96ad]">{s.client_name ? `for ${s.client_name}` : "for everyone"} · {fmtWhen(s.created_at)}</span>
+                        <span class="text-xs text-[#8f96ad]">
+                          {s.client_name ? `for ${s.client_name}` : "for everyone"}
+                          <Show when={s.client_name}>
+                            <PilotBadge clientId={s.client_id} name={s.client_name} class="ml-1 mr-0.5" />
+                          </Show>
+                          {" "}· {fmtWhen(s.created_at)}
+                        </span>
                       </div>
                       <p class="text-sm">{s.reason}</p>
                       <p class="text-sm mt-1"><b>Suggested:</b> {fmtChange(s.change)}</p>

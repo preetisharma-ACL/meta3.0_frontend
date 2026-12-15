@@ -1,3 +1,4 @@
+import { isPilotClient } from "../../stores/currentUser";
 import { For, createResource } from "solid-js";
 import { crmClients } from "../../services/leadGate";
 import { inputCls } from "./ui";
@@ -30,7 +31,7 @@ export default function ClientPicker(props) {
       <For each={clients.error ? [] : clients() ?? []}>
         {(c) => (
           <option value={c.id} selected={String(c.id) === String(props.value ?? "")}>
-            {c.name}{c.is_active ? "" : " (not active)"}
+            {c.name}{c.is_active ? "" : " (not active)"}{isPilotClient({ clientId: c.id }) ? " · Pilot" : ""}
           </option>
         )}
       </For>

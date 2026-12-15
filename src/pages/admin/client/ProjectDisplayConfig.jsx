@@ -1,3 +1,4 @@
+import PilotBadge from "../../../components/common/PilotBadge";
 import { createSignal, createMemo, onMount, For, Show } from "solid-js";
 import { useSearchParams } from "@solidjs/router";
 import {
@@ -1267,6 +1268,7 @@ export default function ProjectDisplayConfig() {
                         </td>
                         <td class="px-4 py-2 text-gray-800 dark:text-gray-200">
                           {m.client_nomen ?? "—"}
+                          <Show when={m.client_nomen}><PilotBadge name={m.client_nomen} /></Show>
                         </td>
                         <td class="px-4 py-2 text-gray-800 dark:text-gray-200">
                           {m.project_name ?? "—"}

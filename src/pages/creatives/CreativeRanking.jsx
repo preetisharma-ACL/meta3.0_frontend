@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { createSignal, createResource, createEffect, For, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import {
@@ -135,6 +136,7 @@ export default function CreativeRanking() {
     <td class="max-w-[12rem]">
       <span class="block truncate" title={props.text ?? ""}>
         {props.text ?? "—"}
+        <Show when={props.pilot && props.text}><PilotBadge name={props.text} /></Show>
       </span>
     </td>
   );
@@ -151,7 +153,7 @@ export default function CreativeRanking() {
         </td>
         <td class="font-medium max-w-[16rem]">{r.title || "—"}</td>
         <td class="whitespace-nowrap">{kindLabel(r.kind)}</td>
-        <Clip text={r.client_nomen} />
+        <Clip text={r.client_nomen} pilot />
         <Clip text={r.project} />
         <td class={NUM + " font-semibold"}>{fmtInt(r.leads)}</td>
         <td class={NUM}>{fmtMoney(r.spend)}</td>

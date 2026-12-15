@@ -1,3 +1,4 @@
+import PilotBadge from "../../../components/common/PilotBadge";
 import {
   createSignal,
   createMemo,
@@ -1264,6 +1265,7 @@ function ClientQuickSelect(props) {
                     <span class="text-[12.5px] font-medium text-gray-800 dark:text-gray-100 truncate flex-1">
                       {c.name}
                     </span>
+                    <PilotBadge nomenId={c.id} name={c.name} class="flex-none" />
                     <span class="text-[10.5px] font-bold tabular-nums text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 rounded-full px-2 py-[2px]">
                       {c.count}
                     </span>
@@ -1501,6 +1503,7 @@ function PickerRow(props) {
           {[c().client_nomen_name || c().project_name, c().ad_account_name]
             .filter(Boolean)
             .join(" · ") || "—"}
+          <PilotBadge nomenId={c().client_nomen} />
         </div>
         <Show when={fmtMetaAccountId(c().ad_account_id)}>
           <div class="text-[11px] text-gray-400 font-mono tabular-nums break-all">

@@ -1,3 +1,4 @@
+import PilotBadge from "../../../components/common/PilotBadge";
 import { createSignal, createResource, createMemo, For, Show } from "solid-js";
 import { useNavigate, useSearchParams } from "@solidjs/router";
 import Avatar from "../../../components/common/Avatar";
@@ -280,6 +281,7 @@ export default function SalesManagers() {
                   <div class="flex items-start justify-between gap-3">
                     <h3 class="text-base font-bold text-[#141826] dark:text-white group-hover:text-[#990010] dark:group-hover:text-red-300 transition line-clamp-2">
                       {client.client_nomen_name}
+                      <PilotBadge name={client.client_nomen_name} />
                     </h3>
                     <Show when={client.client_type}>
                       <span class={`flex-none inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wide ${typeBadge(client.client_type)}`}>

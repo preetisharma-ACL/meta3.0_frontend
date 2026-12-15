@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { For, Show, createResource, createSignal } from "solid-js";
 import { decideAction, listApprovals } from "../../services/automation";
 import { refreshAutomationPending } from "../../stores/automationPending";
@@ -54,7 +55,11 @@ export default function ApprovalsPage() {
                         <span class="text-xs text-[#8f96ad]">{ago(a.created_at)}</span>
                       </div>
                       <p class="font-semibold text-[#141826] dark:text-gray-100 truncate">{a.campaign_name}</p>
-                      <p class="text-sm text-[#5d6478]">{a.client_name} · {a.project_name}</p>
+                      <p class="text-sm text-[#5d6478]">
+                        {a.client_name}
+                        <PilotBadge clientId={a.client_id} name={a.client_name} class="ml-1 mr-0.5" />
+                        {" "}· {a.project_name}
+                      </p>
                       <p class="text-sm mt-1">{a.reason}</p>
                       <Show when={a.guard_note}><p class="text-xs text-[#B07A14] mt-0.5">{a.guard_note}</p></Show>
                       <Show when={a.launch_id} fallback={<MetricsLine metrics={a.metrics} />}>

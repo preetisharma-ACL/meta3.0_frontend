@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { createSignal, createResource, createMemo, createEffect, on, onCleanup, For, Show } from "solid-js";
 import Swal from "sweetalert2";
 import html2canvas from "html2canvas";
@@ -1161,7 +1162,10 @@ export default function CplRules() {
                         <div class="flex items-center gap-2.5 min-w-0">
                           <Avatar name={c.client} />
                           <div class="min-w-0">
-                            <span class="block text-[13px] font-medium text-gray-800 dark:text-gray-200 truncate" title={c.client}>{c.client || "—"}</span>
+                            <span class="block text-[13px] font-medium text-gray-800 dark:text-gray-200 truncate" title={c.client}>
+                              {c.client || "—"}
+                              <PilotBadge clientId={c.client_id} nomenId={c.client_nomen_id} name={c.client} />
+                            </span>
                             <span class="block text-[11px] text-gray-500 dark:text-gray-400 truncate" title={c.project}>{c.project}</span>
                           </div>
                         </div>

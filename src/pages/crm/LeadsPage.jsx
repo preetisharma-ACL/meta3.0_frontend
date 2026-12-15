@@ -1,3 +1,4 @@
+import PilotBadge from "../../components/common/PilotBadge";
 import { For, Show, createEffect, createResource, createSignal, on } from "solid-js";
 import { useSearchParams } from "@solidjs/router";
 import { bulkAssign, crmMeta, downloadLeads, listLeads, listTeam } from "../../services/crm";
@@ -84,7 +85,9 @@ export default function LeadsPage() {
           <p class="text-xs text-[#8f96ad] tabular-nums">{r.phone}</p>
         </div>
       ) },
-    ...(isClient || isRep ? [] : [{ key: "client_name", label: "Client" }]),
+    ...(isClient || isRep ? [] : [{ key: "client_name", label: "Client", render: (r) => (
+      <span>{r.client_name ?? "—"}<Show when={r.client_id}><PilotBadge clientId={r.client_id} /></Show></span>
+    ) }]),
     { key: "campaign_name", label: "Campaign", class: "max-w-[260px] truncate" },
     { key: "status", label: "Status", render: (r) => (
         <div class="flex items-center gap-1">

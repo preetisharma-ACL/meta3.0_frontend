@@ -5,6 +5,7 @@
 // and how much of what Claude read came from its cache (the higher, the cheaper each message is).
 //
 // Rupees are dollars × the server's AI_USD_INR rate. The limits shown are the server's settings.
+import PilotBadge from "../../components/common/PilotBadge";
 import { For, Show, createResource, createSignal, onMount } from "solid-js";
 import { Card, Empty, ErrorNote, Loading, PageHeader, Table, Tabs, Tile, fmtInt, fmtWhen } from "../../components/crm/ui";
 import { PURPOSE_LABEL, aiCosts, safe } from "../../services/chat";
@@ -45,7 +46,9 @@ function Costs() {
     { key: "title", label: "Chat", render: (r) => (isAdmin()
       ? <a class="font-semibold text-[#990010]" href={`/campaigns/chat?thread=${r.id}`}>{r.title || "Untitled"}</a>
       : <span class="font-semibold">{r.title || "Untitled"}</span>) },
-    { key: "client", label: "Client" },
+    { key: "client", label: "Client", render: (r) => (
+      <span>{r.client || "—"}<Show when={r.client}><PilotBadge name={r.client} /></Show></span>
+    ) },
     { key: "user", label: "By" },
     { key: "turns", label: "Messages", class: "tabular-nums" },
     { key: "calls", label: "Calls to Claude", class: "tabular-nums" },

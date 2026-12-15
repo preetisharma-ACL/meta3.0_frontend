@@ -8,6 +8,7 @@
 //                and is sent back without one; the server knows whose it is.
 //   MonitorCard  what the monitor found on a live campaign the last time it looked, with a
 //                Pause button on the findings that deserve one. A person presses it.
+import PilotBadge from "../../components/common/PilotBadge";
 import { For, Show, createSignal } from "solid-js";
 import { createStore } from "solid-js/store";
 import { agreeSplit, metaCities, proposeSplit } from "../../services/launch";
@@ -129,7 +130,7 @@ export function SplitCard(p) {
           <ul class="text-sm space-y-1 mb-2">
             <For each={card().other.campaigns}>{(c) => (
               <li>
-                <b>{c.client}</b> · {c.campaign}
+                <b>{c.client}</b><PilotBadge name={c.client} /> · {c.campaign}
                 <span class="text-[#5d6478]">
                   {" "}· {c.area_known ? [places(c) || "no place read", ages(c)].filter(Boolean).join(" · ") : "area not known (not launched from META 3.0)"}
                   <Show when={c.daily_budget}> · {fmtRs(c.daily_budget)}/day</Show>
