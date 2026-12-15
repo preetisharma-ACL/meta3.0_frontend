@@ -10,6 +10,7 @@ import CampaignInMeta from "./LaunchChanges";
 import Checklist from "./Checklist";
 import { Audience, LibraryPicker } from "./parts";
 import { MonitorCard, SplitCard } from "./SafetyCards";
+import GrowthOptions from "./GrowthOptions";
 import SuggestionPanel from "./Suggestion";
 
 const FIELDS = [
@@ -587,6 +588,9 @@ export default function LaunchEditor(props) {
 
         {/* ── Another AAJneeti client on the same project: where it runs, and the split ── */}
         <SplitCard l={l()} acct={acct()} toast={toast} editable={editable()} onChange={took} />
+
+        {/* ── Growth: "Optimise for" and the buyer lookalike ad set (both off on the server) ── */}
+        <GrowthOptions l={l()} toast={toast} editable={editable()} source={source()} onChange={took} />
 
         {/* ── What the monitor found on the live campaign ─────────────────── */}
         <Show when={l().status === "live"}>

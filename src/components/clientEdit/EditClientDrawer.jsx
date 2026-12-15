@@ -10,6 +10,8 @@ import {
 import { fetchOnboardingOptions } from "../../services/onboarding";
 import { X } from "lucide-solid";
 import Avatar from "../common/Avatar";
+import { currentRole } from "../crm/ui";
+import GrowthFeaturesCard from "./GrowthFeaturesCard";
 import {
   fieldsFromSchema,
   fieldsFromRecord,
@@ -1206,6 +1208,12 @@ export default function EditClientDrawer(props) {
                   </For>
                 </dl>
               </div>
+            </Show>
+
+            {/* Growth features: which Growth extras are on for this client. Admins only (the
+                server refuses anybody else), and saved by its own button, not by this form. */}
+            <Show when={currentRole() === "admin" && props.clientId != null}>
+              <GrowthFeaturesCard clientId={props.clientId} />
             </Show>
           </div>
 

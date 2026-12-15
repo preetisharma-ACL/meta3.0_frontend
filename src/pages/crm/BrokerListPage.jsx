@@ -141,7 +141,7 @@ function ExclusionTab() {
                 <span>Share marks between clients: <Badge tone={d().switches.share_across_clients ? "gold" : "slate"}>{d().switches.share_across_clients ? "On" : "Off"}</Badge></span>
               </div>
               <p class="text-xs text-[#8f96ad] mt-2">
-                Ad accounts in the pilot: {d().switches.pilot_accounts.join(", ") || "none yet"}.
+                Ad accounts this is switched on for: {d().switches.pilot_accounts.join(", ") || "none yet"}.
                 {d().switches.skipped_accounts.length
                   ? ` Always skipped (AAJneeti's own broker campaigns): ${d().switches.skipped_accounts.join(", ")}.`
                   : ""}
@@ -156,7 +156,7 @@ function ExclusionTab() {
             </Card>
 
             <Card>
-              <Show when={d().accounts.length} fallback={<Empty>No ad account is in the pilot list yet.</Empty>}>
+              <Show when={d().accounts.length} fallback={<Empty>No ad account has this switched on yet.</Empty>}>
                 <Table rows={d().accounts} cols={[
                   { key: "ad_account", label: "Ad account", render: (r) => (
                       <div>
@@ -176,7 +176,7 @@ function ExclusionTab() {
                   { key: "state", label: "State", render: (r) => (
                       <div class="flex items-center gap-1">
                         <Badge tone={STATE_TONE[r.state] ?? "navy"}>{r.state_label}</Badge>
-                        <Show when={!r.in_pilot}><Badge tone="slate">Not in the pilot</Badge></Show>
+                        <Show when={!r.in_pilot}><Badge tone="slate">Not switched on</Badge></Show>
                         <Show when={r.client_on === false}><Badge tone="gold">Client says no</Badge></Show>
                         <Show when={r.client_on == null}><Badge tone="gold">No client linked</Badge></Show>
                       </div>
