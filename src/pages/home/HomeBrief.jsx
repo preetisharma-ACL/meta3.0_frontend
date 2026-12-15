@@ -7,6 +7,9 @@ import {
   notifiedLine,
   greetingWord,
   eyebrowDate,
+  overspendRows,
+  myOverspends,
+  budgetControlLink,
 } from "../../services/home";
 import { fetchFundQueue } from "../../services/fundRequests";
 import { currentRole } from "../../components/crm/ui";
@@ -31,9 +34,17 @@ import { loadErrorMessage } from "../../utils/apiErrors";
 // note ›, Chase top-up ›). Client roles never reach this page (RoleHome).
 //
 // Refreshes every 60 s while the tab is visible. No tables, KPI boxes or charts.
+//
+// Budget control (Step 2g) adds, in the right rail: "Overspends this month" for
+// admin and coordination (one line per CM: events, ₹ over, auto-cuts, a red dot
+// at 3+ in the last 7 days; click opens the Budget control log filtered to that
+// CM; hidden when empty) and, for a campaign manager, one line under Today so
+// far: "You went over budget N times this month" (hidden at 0). Its new Fix now /
+// Do today rows arrive as ordinary items and need nothing here.
 
 const REFRESH_MS = 60_000;
 const STAFF_WITH_RAIL_CARD = new Set(["admin", "coordination", "accounts"]);
+const OVERSPEND_CARD_ROLES = new Set(["admin", "coordination"]);
 
 // ── palette (same tokens as the Budget Guard risk board) ──────────────────────
 const EYEBROW = "text-[11px] font-bold uppercase tracking-[0.12em] text-[#8f96ad] dark:text-gray-500";
@@ -175,6 +186,8 @@ function Rail(props) {
     return Math.max(0, Math.min(100, Math.round(((total - missing) / total) * 100)));
   };
   const idealHref = () => (canUseCplSetup() ? "/automation/ideal-cpl" : "/cpl-rules");
+  const overspends = () => (Array.isArray(props.overspends) ? props.overspends : []);
+  const mine = () => props.mine ?? null;
   return (
     <aside class="min-w-0">
       <p class={`${EYEBROW} mb-3 px-1`}>
@@ -198,7 +211,44 @@ function Rail(props) {
           value={fmtBig(t().live_campaigns ?? 0)}
           sub={t().clients != null ? `${fmtBig(t().clients)} ${num(t().clients) === 1 ? "client" : "clients"}` : ""}
         />
+        {/* A campaign manager's own overspend count this month (Budget control). Hidden at 0. */}
+        <Show when={props.cmView && mine()}>
+          <A href={budgetControlLink()} class="block px-5 py-3.5 hover:bg-[#f8f9fb] dark:hover:bg-[#161c30] transition-colors rounded-b-[18px]">
+            <p class={`text-[13px] font-semibold ${INK}`}>
+              <span class="inline-block w-2 h-2 rounded-full bg-[#e8352e] mr-2 align-middle" aria-hidden="true" />
+              You went over budget {fmtBig(mine().events)} {mine().events === 1 ? "time" : "times"} this month
+            </p>
+            <p class={`mt-0.5 text-xs ${FAINT}`}>
+              <Show when={mine().over_total != null}>{fmtMoneyShort(mine().over_total)} over in all · </Show>
+              What was cut ›
+            </p>
+          </A>
+        </Show>
       </div>
+
+      {/* Overspends this month (Budget control): one line per CM, highest count
+          first, a red dot at 3+ in the last 7 days. Hidden when nobody went over. */}
+      <Show when={props.showOverspends && overspends().length}>
+        <p class={`${EYEBROW} mt-8 mb-3 px-1`}>Overspends this month</p>
+        <div class={`${CARD} divide-y divide-[#e3e5ee] dark:divide-[#232a42]`}>
+          <For each={overspends()}>
+            {(r) => (
+              <A href={budgetControlLink(r.cm_id)} class="flex items-center gap-3 px-5 py-3 hover:bg-[#f8f9fb] dark:hover:bg-[#161c30] transition-colors first:rounded-t-[18px] last:rounded-b-[18px]">
+                <span class={`w-2 h-2 rounded-full flex-none ${r.red ? "bg-[#e8352e]" : "bg-[#c3c8d4] dark:bg-gray-600"}`} aria-hidden="true" title={r.red ? "3 or more in the last 7 days" : ""} />
+                <div class="min-w-0 flex-1">
+                  <p class={`text-[14px] font-bold truncate ${INK}`}>{text(r.cm) || `CM #${r.cm_id}`}</p>
+                  <p class={`text-xs ${FAINT} tabular-nums`}>
+                    {fmtBig(r.events)} {Number(r.events) === 1 ? "event" : "events"}
+                    <Show when={r.over_total != null}> · {fmtMoneyShort(r.over_total)} over</Show>
+                    <Show when={r.auto_cuts != null}> · {fmtBig(r.auto_cuts)} auto-{Number(r.auto_cuts) === 1 ? "cut" : "cuts"}</Show>
+                  </p>
+                </div>
+                <span class={`text-[22px] leading-none font-extrabold tabular-nums flex-none ${r.red ? "text-[#990010] dark:text-[#E4566A]" : INK}`}>{fmtBig(r.events)}</span>
+              </A>
+            )}
+          </For>
+        </div>
+      </Show>
 
       {/* The ideal-CPL gap blocks every automatic judgement. An admin sees it
           here; a CM gets it as a Do today row from the server instead. */}
@@ -398,7 +448,15 @@ export default function HomeBrief(props) {
             </p>
           </div>
 
-          <Rail today={d().today} idealGap={d().ideal_cpl_gap} cmView={cmView} showIdealCard={STAFF_WITH_RAIL_CARD.has(role)} />
+          <Rail
+            today={d().today}
+            idealGap={d().ideal_cpl_gap}
+            cmView={cmView}
+            showIdealCard={STAFF_WITH_RAIL_CARD.has(role)}
+            showOverspends={OVERSPEND_CARD_ROLES.has(role)}
+            overspends={overspendRows(d())}
+            mine={cmView ? myOverspends(d()) : null}
+          />
         </div>
       </Show>
     </div>

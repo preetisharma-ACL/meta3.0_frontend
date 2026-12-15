@@ -4,10 +4,82 @@ import { useNavigate, useSearchParams, A } from "@solidjs/router";
 import { fetchAdAccounts } from "../services/adAccount";
 import { fetchAllAdminCampaigns, normAccountId } from "../services/campaigns";
 import Avatar from "../../../components/common/Avatar";
+import { patchAdAccountBudgetControl, rupees, isNum, hhmm, validHHMM } from "../../../services/budgetControl";
+import { isAdmin } from "../../../stores/currentUser";
+import { showNotice } from "../../../components/common/NoticeToast";
+import { errorMessage } from "../../../utils/apiErrors";
+import { Modal } from "../../../components/crm/ui";
 
 // Meta's account_status codes: 1 = Active, anything else = Disabled/Suspended
 // (2 disabled, 3 unsettled, 7/8/9/100/101/… all unusable). Treat it as a binary.
 const isActive = (a) => Number(a?.account_status) === 1;
+
+// Budget control (Step 2g). Each row also carries auto_adjust_budgets (bool),
+// next_topup_time ("HH:MM" | null, empty = the server's default 10:00),
+// available_balance, is_prepay_account, balance_synced_at and live_daily_budget.
+// Admins switch auto-adjust and set the top-up time here (PATCH
+// /campaigns/admin/ad-accounts/<id>/budget-control/); switching OFF needs a
+// one-line reason. Everyone else reads the values. When the job sees a
+// switched-off account it changes nothing and leaves an Apply button on the
+// task instead.
+const REASON_MIN = 5;
+const syncedAgo = (iso) => {
+  if (!iso) return "";
+  const t = new Date(iso).getTime();
+  if (!Number.isFinite(t)) return "";
+  const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+  if (m < 1) return "synced just now";
+  if (m < 60) return `synced ${m} min ago`;
+  const h = Math.floor(m / 60);
+  return h < 48 ? `synced ${h} h ago` : `synced ${Math.floor(h / 24)} d ago`;
+};
+
+// The per-row top-up time box: HH:MM, blank for the default. Saved on Enter or
+// when the box loses focus, only when the value changed and is a real time.
+function TopupTimeCell(props) {
+  const [value, setValue] = createSignal(hhmm(props.account.next_topup_time));
+  const [busy, setBusy] = createSignal(false);
+  createEffect(() => setValue(hhmm(props.account.next_topup_time)));
+  const save = async () => {
+    const v = value().trim();
+    const was = hhmm(props.account.next_topup_time);
+    if (v === was || busy()) return;
+    if (v && !validHHMM(v)) {
+      showNotice("Write the time as HH:MM, for example 10:00.", "warn");
+      setValue(was);
+      return;
+    }
+    setBusy(true);
+    try {
+      const row = await patchAdAccountBudgetControl(props.account.id, { next_topup_time: v || null });
+      props.onSaved(row);
+      showNotice(v ? `Top-up time for ${props.account.name} is now ${v}.` : `${props.account.name} is back on the default top-up time.`);
+    } catch (err) {
+      showNotice(errorMessage(err, "Couldn't save the top-up time."), "warn");
+      setValue(was);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <input
+      type="text"
+      inputmode="numeric"
+      value={value()}
+      disabled={busy()}
+      placeholder="10:00"
+      aria-label={`Top-up time for ${props.account.name}`}
+      onClick={(e) => e.stopPropagation()}
+      onInput={(e) => setValue(e.currentTarget.value)}
+      onBlur={save}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+        if (e.key === "Escape") setValue(hhmm(props.account.next_topup_time));
+      }}
+      class="w-[72px] px-2 py-1 text-sm text-center tabular-nums rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 placeholder:text-gray-300 dark:placeholder:text-gray-600 focus:outline-none focus:ring-1 focus:ring-purple-400 disabled:opacity-50"
+    />
+  );
+}
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function AdAccounts() {
@@ -53,6 +125,13 @@ export default function AdAccounts() {
         name:            a.name,
         meta_account_id: a.meta_account_id,
         account_status:  a.account_status,
+        // Budget control (Step 2g); absent until the server is deployed with it.
+        auto_adjust_budgets: a.auto_adjust_budgets,
+        next_topup_time:     a.next_topup_time ?? null,
+        available_balance:   a.available_balance ?? null,
+        is_prepay_account:   a.is_prepay_account,
+        balance_synced_at:   a.balance_synced_at ?? null,
+        live_daily_budget:   a.live_daily_budget ?? null,
       }));
 
       setAllAccounts(trimmed);
@@ -97,6 +176,67 @@ export default function AdAccounts() {
     loadAccounts();
     loadCounts();
   });
+
+  // ── Budget control: auto-adjust and top-up time (admin) ───────────────────
+  const admin = () => isAdmin();
+  // The new columns show once the server sends the fields (any row has them).
+  const hasBudgetFields = createMemo(() => allAccounts().some((a) => a.auto_adjust_budgets !== undefined || a.live_daily_budget != null));
+  const hasWallet = createMemo(() => allAccounts().some((a) => a.available_balance != null));
+  const [offFor, setOffFor] = createSignal(null); // the account being switched off (asks for a reason)
+  const [offReason, setOffReason] = createSignal("");
+  const [patching, setPatching] = createSignal(null); // account id in flight
+
+  // One row came back from a PATCH: keep the list's trimmed shape.
+  const mergeRow = (row) => {
+    if (!row || row.id == null) return loadAccounts();
+    setAllAccounts((list) =>
+      list.map((a) =>
+        a.id === row.id
+          ? {
+              ...a,
+              auto_adjust_budgets: row.auto_adjust_budgets ?? a.auto_adjust_budgets,
+              next_topup_time: row.next_topup_time ?? null,
+              available_balance: row.available_balance ?? a.available_balance,
+              is_prepay_account: row.is_prepay_account ?? a.is_prepay_account,
+              balance_synced_at: row.balance_synced_at ?? a.balance_synced_at,
+              live_daily_budget: row.live_daily_budget ?? a.live_daily_budget,
+            }
+          : a,
+      ),
+    );
+  };
+
+  const toggleAutoAdjust = (account) => {
+    if (patching() != null) return;
+    if (account.auto_adjust_budgets !== false) {
+      // Switching OFF asks for a reason first.
+      setOffReason("");
+      setOffFor(account);
+      return;
+    }
+    patchAuto(account, true, undefined);
+  };
+
+  const patchAuto = async (account, on, reason) => {
+    setPatching(account.id);
+    try {
+      const body = { auto_adjust_budgets: on };
+      if (reason) body.reason = reason;
+      const row = await patchAdAccountBudgetControl(account.id, body);
+      mergeRow(row);
+      setOffFor(null);
+      showNotice(on
+        ? `Auto-adjust is on for ${account.name}. The job may cut or stretch its budgets again.`
+        : `Auto-adjust is off for ${account.name}. The job will only suggest changes, with an Apply button.`);
+    } catch (err) {
+      if (err?.status === 422 || err?.code === "reason_required") showNotice("Write a reason of at least five characters.", "warn");
+      else showNotice(errorMessage(err, "Couldn't change the switch."), "warn");
+    } finally {
+      setPatching(null);
+    }
+  };
+
+  const colCount = () => 6 + (hasWallet() ? 1 : 0) + (hasBudgetFields() ? 1 : 0) + (admin() && hasBudgetFields() ? 2 : 0);
 
   // The "Viewing" switcher rides on every GET (api.js); re-read on a switch.
   createEffect(on(scopeKey, () => {
@@ -332,6 +472,16 @@ export default function AdAccounts() {
               </th>
               <th class="p-3 text-left whitespace-nowrap">Status</th>
               <th class="p-3 text-left whitespace-nowrap">Campaigns</th>
+              <Show when={hasWallet()}>
+                <th class="p-3 text-right whitespace-nowrap">Wallet</th>
+              </Show>
+              <Show when={hasBudgetFields()}>
+                <th class="p-3 text-right whitespace-nowrap" title="Live daily budgets on this account, added up">Budget / day</th>
+              </Show>
+              <Show when={admin() && hasBudgetFields()}>
+                <th class="p-3 text-left whitespace-nowrap" title="When on, Budget control may cut or stretch this account's budgets. When off, it only suggests, with an Apply button.">Auto-adjust</th>
+                <th class="p-3 text-left whitespace-nowrap" title="When the next top-up usually lands. Blank = the default (10:00).">Top-up time</th>
+              </Show>
               <th class="p-3 text-right whitespace-nowrap" />
             </tr>
           </thead>
@@ -428,6 +578,50 @@ export default function AdAccounts() {
                       </span>
                     </td>
 
+                    {/* Wallet (prepaid balance) and live daily budget — Budget control */}
+                    <Show when={hasWallet()}>
+                      <td class="p-3 text-right whitespace-nowrap tabular-nums" title={syncedAgo(account.balance_synced_at)}>
+                        <Show when={isNum(account.available_balance)} fallback={<span class="text-gray-300 dark:text-gray-600">—</span>}>
+                          <span class={`font-semibold ${Number(account.available_balance) <= 0 ? "text-red-600 dark:text-red-300" : "text-gray-800 dark:text-gray-100"}`}>
+                            {rupees(account.available_balance)}
+                          </span>
+                          <Show when={account.is_prepay_account === false}>
+                            <span class="ml-1 text-[10px] uppercase text-gray-400">postpaid</span>
+                          </Show>
+                        </Show>
+                      </td>
+                    </Show>
+                    <Show when={hasBudgetFields()}>
+                      <td class="p-3 text-right whitespace-nowrap tabular-nums text-gray-700 dark:text-gray-200">
+                        {isNum(account.live_daily_budget) ? rupees(account.live_daily_budget) : <span class="text-gray-300 dark:text-gray-600">—</span>}
+                      </td>
+                    </Show>
+
+                    {/* Auto-adjust switch and top-up time (admin) */}
+                    <Show when={admin() && hasBudgetFields()}>
+                      <td class="p-3 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={account.auto_adjust_budgets !== false}
+                          aria-label={`Auto-adjust budgets for ${account.name}`}
+                          disabled={patching() === account.id}
+                          onClick={() => toggleAutoAdjust(account)}
+                          class="inline-flex items-center gap-2 group disabled:opacity-50"
+                        >
+                          <span class={`relative inline-block w-9 h-5 rounded-full transition-colors ${account.auto_adjust_budgets !== false ? "bg-green-500" : "bg-gray-300 dark:bg-gray-600"}`}>
+                            <span class={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${account.auto_adjust_budgets !== false ? "translate-x-4" : ""}`} />
+                          </span>
+                          <span class={`text-xs font-semibold ${account.auto_adjust_budgets !== false ? "text-green-700 dark:text-green-300" : "text-gray-500 dark:text-gray-400"}`}>
+                            {account.auto_adjust_budgets !== false ? "On" : "Off"}
+                          </span>
+                        </button>
+                      </td>
+                      <td class="p-3 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        <TopupTimeCell account={account} onSaved={mergeRow} />
+                      </td>
+                    </Show>
+
                     {/* View campaigns chevron */}
                     <td class="p-3 text-right whitespace-nowrap">
                       <span class="inline-flex items-center gap-1 text-sm text-purple-600 dark:text-purple-300">
@@ -447,7 +641,7 @@ export default function AdAccounts() {
               {/* Empty State */}
               <Show when={filtered().length === 0}>
                 <tr>
-                  <td colspan="6" class="py-16 text-center text-gray-400 dark:text-gray-500">
+                  <td colspan={colCount()} class="py-16 text-center text-gray-400 dark:text-gray-500">
                     <svg
                       class="w-10 h-10 mx-auto mb-3 opacity-30"
                       fill="none" viewBox="0 0 24 24" stroke="currentColor"
@@ -467,7 +661,7 @@ export default function AdAccounts() {
           {/* Table Footer */}
           <tfoot>
             <tr class="border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/60">
-              <td colspan="6" class="px-4 py-2.5 text-xs text-gray-500 dark:text-gray-400">
+              <td colspan={colCount()} class="px-4 py-2.5 text-xs text-gray-500 dark:text-gray-400">
                 {filtered().length} result{filtered().length !== 1 ? "s" : ""}
               </td>
             </tr>
@@ -481,6 +675,43 @@ export default function AdAccounts() {
           ? "No ad accounts found"
           : `Showing all ${filtered().length} of ${allAccounts().length} ad accounts`}
       </div>
+
+      {/* Switching auto-adjust OFF asks why (the server writes it to the activity
+          log and the learning record). */}
+      <Modal open={!!offFor()} title="Switch auto-adjust off?" onClose={() => patching() == null && setOffFor(null)}>
+        <p class="text-sm text-gray-700 dark:text-gray-200">
+          Budget control will stop cutting and stretching budgets on <b>{offFor()?.name}</b>. It still works out the
+          change every hour and leaves it on the task with an <b>Apply</b> button, for a person to press.
+        </p>
+        <label class="block mt-4 text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">Why? (one line, required)</label>
+        <input
+          type="text"
+          value={offReason()}
+          onInput={(e) => setOffReason(e.currentTarget.value)}
+          onKeyDown={(e) => e.key === "Enter" && offReason().trim().length >= REASON_MIN && patchAuto(offFor(), false, offReason().trim())}
+          placeholder="e.g. Client pays per campaign; budgets are agreed by hand"
+          autofocus
+          class="w-full px-3 py-2 text-sm rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#990010]/30"
+        />
+        <div class="mt-4 flex justify-end gap-2">
+          <button
+            type="button"
+            disabled={patching() != null}
+            onClick={() => setOffFor(null)}
+            class="px-4 py-2 text-sm rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50"
+          >
+            Keep it on
+          </button>
+          <button
+            type="button"
+            disabled={patching() != null || offReason().trim().length < REASON_MIN}
+            onClick={() => patchAuto(offFor(), false, offReason().trim())}
+            class="px-4 py-2 text-sm rounded-lg bg-[#141826] text-white font-bold hover:bg-[#1f2740] dark:bg-gray-50 dark:text-[#141826] disabled:opacity-50"
+          >
+            {patching() != null ? "Saving…" : "Switch off"}
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }

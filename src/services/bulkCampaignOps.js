@@ -42,10 +42,15 @@ const unwrap = (res) => {
 //   { action, counts:{will_change,skipped,total_requested},
 //     will_change:[…], skipped:[{campaign_id,campaign_name,reason}],
 //     budget_value?, totals?:{current_daily_total,new_daily_total,delta} }
-export const previewBulk = async ({ campaignIds, action, budgetValue }) => {
+//   Budget control (Step 2g): a budget preview or execute that takes a client over
+//   its allowed daily budget is refused with 422 over_allowed_budget (read it with
+//   services/budgetControl.js overAllowedBudget). An admin resends with
+//   overrideReason (≥ 5 characters), which the server logs.
+export const previewBulk = async ({ campaignIds, action, budgetValue, overrideReason }) => {
   assertAction(action);
   const body = { campaign_ids: campaignIds, action };
   if (action === "budget") body.budget_value = Number(budgetValue);
+  if (overrideReason) body.override_reason = overrideReason;
   const res = await api(`/cm/campaigns/bulk/preview/`, {
     method: "POST",
     body: JSON.stringify(body),
@@ -63,6 +68,7 @@ export const executeBulk = async ({
   action,
   budgetValue,
   expectedCount,
+  overrideReason,
 }) => {
   assertAction(action);
   const body = {
@@ -72,6 +78,7 @@ export const executeBulk = async ({
     confirm: true,
   };
   if (action === "budget") body.budget_value = Number(budgetValue);
+  if (overrideReason) body.override_reason = overrideReason;
   const res = await api(`/cm/campaigns/bulk/execute/`, {
     method: "POST",
     body: JSON.stringify(body),

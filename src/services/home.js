@@ -17,8 +17,16 @@ import { api } from "../api/api";
 //     today: { spend, spend_change_pct|null, leads, qualified_pct|null, avg_cpl|null,
 //              within_ideal_pct|null, live_campaigns, clients },
 //     ideal_cpl_gap: { missing, total },
-//     greeting_name: str
+//     greeting_name: str,
+//     overspends_month: {                      // Budget control (Step 2g); may be absent
+//       rows: [{ cm_id, cm, events, over_total, auto_cuts, red: bool }],  // admin, coordination
+//       mine: { events, over_total } | null    // a campaign manager's own count
+//     }
 //   }
+// Budget control also adds ordinary rows the page already knows how to draw:
+//   overspend_now (red), funds_stretched (amber), budget_requests_waiting (amber).
+// The "Overspends this month" card links each CM to
+//   /automation?section=budget-control&cm=<cm_id>.
 //   Item = { key, level: "red"|"amber", source, title, why, big: num|str, big_label,
 //            button_label, link (a frontend path), notified: [{ name, at }], ids: [int] }
 // Items arrive sorted (red first, then by money at risk, then count) and a row with
@@ -27,6 +35,24 @@ export const fetchHomeBrief = ({ cm } = {}) => {
   const q = cm ? `?cm=${encodeURIComponent(cm)}` : "";
   return api(`/home/brief/${q}`).then((r) => r?.data ?? r);
 };
+
+// The "Overspends this month" card: the server's rows, highest count first, with
+// anything that has no CM id or no events left out. [] when the key is missing.
+export const overspendRows = (brief) => {
+  const rows = brief?.overspends_month?.rows;
+  if (!Array.isArray(rows)) return [];
+  return rows
+    .filter((r) => r && r.cm_id != null && Number(r.events) > 0)
+    .sort((a, b) => Number(b.events) - Number(a.events));
+};
+// A CM's own count; null when there is none or it is 0 (the line is hidden at 0).
+export const myOverspends = (brief) => {
+  const m = brief?.overspends_month?.mine;
+  if (!m || !(Number(m.events) > 0)) return null;
+  return { events: Number(m.events), over_total: m.over_total ?? null };
+};
+export const budgetControlLink = (cmId) =>
+  `/automation?section=budget-control${cmId != null && cmId !== "" ? `&cm=${encodeURIComponent(cmId)}` : ""}`;
 
 // ─── Formatting shared by Home and Lead check ─────────────────────────────────
 // Rupees the way the mock-ups print them: ₹4.82L past a lakh, ₹2.45Cr past a crore,

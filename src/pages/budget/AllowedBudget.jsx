@@ -8,7 +8,6 @@ import jsPDF from "jspdf";
 import {
   fetchAllowedBudgetClients,
   setAllowedBudget,
-  requestBudgetIncrease,
   reviewBudgetRequest,
   fetchBudgetRequests,
   engagementLabel,
@@ -18,6 +17,7 @@ import { readUserFlag, writeUserFlag } from "../../utils/userPref";
 import { isAdmin, isGlobalRead } from "../../stores/currentUser";
 import Avatar from "../../components/common/Avatar";
 import BudgetHistory from "./BudgetHistory";
+import RequestBudgetModal from "../../components/budget/RequestBudgetModal";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DESIGN REFRESH — v4 system. Every signal, createResource (with its object
@@ -316,76 +316,9 @@ function EditCeilingModal(props) {
   );
 }
 
-// ─── Request-increase modal (CM + admin) — UNCHANGED logic, v4 styling ────────
-function RequestModal(props) {
-  const c = () => props.client;
-  const [kind, setKind] = createSignal("daily");
-  const [value, setValue] = createSignal("");
-  const [reason, setReason] = createSignal("");
-  const [saving, setSaving] = createSignal(false);
-
-  const currentCeiling = () => (kind() === "daily" ? c()?.allowed_daily_budget : c()?.allowed_monthly_budget);
-
-  const submit = async (e) => {
-    e.preventDefault();
-    if (value() === "") return;
-    setSaving(true);
-    try {
-      await requestBudgetIncrease(c().client_id, {
-        budget_kind: kind(),
-        requested_value: String(value()),
-        reason: reason(),
-      });
-      toast("success", "Request submitted for approval");
-      props.onSaved();
-      props.onClose();
-    } catch (err) {
-      toast("error", err?.message || "Failed to submit request");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <ModalShell title="Request increase" subtitle={c()?.name} onClose={props.onClose}>
-      <form onSubmit={submit} class="space-y-4">
-        <div>
-          <label class="block text-sm font-semibold text-[#1A2B45] dark:text-gray-300 mb-1.5">Budget type</label>
-          <div class="flex gap-2">
-            <For each={[{ k: "daily", l: "Daily" }, { k: "monthly", l: "Monthly" }]}>
-              {(o) => (
-                <button type="button" onClick={() => setKind(o.k)}
-                  class={`flex-1 px-3 py-2 text-sm rounded-lg border font-bold ${kind() === o.k ? "border-[#990010] bg-[#fbe9ea] dark:bg-red-900/20 text-[#990010] dark:text-red-300" : "border-[#e3e5ee] dark:border-gray-600 text-[#5d6478] dark:text-gray-300"}`}>
-                  {o.l}
-                </button>
-              )}
-            </For>
-          </div>
-          <p class="text-xs text-[#8f96ad] dark:text-gray-500 mt-1">
-            Current {kind()} budget: {currentCeiling() == null ? "Not set" : money2(currentCeiling())}
-          </p>
-        </div>
-        <div>
-          <label class="block text-sm font-semibold text-[#1A2B45] dark:text-gray-300 mb-1">Requested value (₹)</label>
-          <input type="number" min="0" step="0.01" required value={value()} onInput={(e) => setValue(e.target.value)}
-            class="w-full px-3 py-2 rounded-lg border border-[#e3e5ee] dark:border-gray-600 bg-gray-50 dark:bg-gray-800 dark:text-white focus:ring-2 focus:ring-[#990010]/25 focus:border-[#990010] outline-none" />
-        </div>
-        <div>
-          <label class="block text-sm font-semibold text-[#1A2B45] dark:text-gray-300 mb-1">Reason</label>
-          <textarea rows="3" value={reason()} onInput={(e) => setReason(e.target.value)} placeholder="Why is this increase needed?"
-            class="w-full px-3 py-2 rounded-lg border border-[#e3e5ee] dark:border-gray-600 bg-gray-50 dark:bg-gray-800 dark:text-white focus:ring-2 focus:ring-[#990010]/25 focus:border-[#990010] outline-none resize-none" />
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={props.onClose} class="px-4 py-2 text-sm rounded-lg border border-[#e3e5ee] dark:border-gray-600 text-[#5d6478] dark:text-gray-300 hover:bg-[#F8FAFC] dark:hover:bg-gray-800">Cancel</button>
-          <button type="submit" disabled={saving() || value() === ""} class="px-4 py-2 text-sm rounded-lg bg-[#990010] text-white font-bold hover:bg-[#8E1C2B] disabled:opacity-60">
-            {saving() ? "Submitting…" : "Submit request"}
-          </button>
-        </div>
-      </form>
-    </ModalShell>
-  );
-}
-
+// The request-increase form moved to components/budget/RequestBudgetModal.jsx
+// (Budget control, Step 2g) so My work and the budget-change refusal can open it
+// prefilled. This page passes the same `client` row it always did.
 // ─── Requests-tab people cell (DISPLAY-ONLY) ──────────────────────────────────
 // Avatar + address, with the request/review note quoted beneath it. Same data
 // the plain text cell showed — the full value stays in the title tooltip and in
@@ -1572,7 +1505,7 @@ export default function AllowedBudget() {
         <EditCeilingModal client={editClient()} onClose={() => setEditClient(null)} onSaved={refreshAll} />
       </Show>
       <Show when={requestClient()}>
-        <RequestModal client={requestClient()} onClose={() => setRequestClient(null)} onSaved={refreshAll} />
+        <RequestBudgetModal client={requestClient()} onClose={() => setRequestClient(null)} onSaved={refreshAll} />
       </Show>
       <Show when={detailReq()}>
         <RequestDetailDrawer request={detailReq()} onClose={() => setDetailReq(null)} />

@@ -1,9 +1,11 @@
 import { createSignal, createResource, createMemo, For, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
-import { fetchMyWork } from "../../services/worklog";
-import { currentUser, isGlobalRead } from "../../stores/currentUser";
+import { fetchMyWork, BUDGET_TASK_KINDS } from "../../services/worklog";
+import { currentUser, isGlobalRead, isAdmin } from "../../stores/currentUser";
 import LogComplaintModal from "../../components/worklog/LogComplaintModal";
 import AssignTaskModal from "../../components/worklog/AssignTaskModal";
+import BudgetTaskCard from "../../components/worklog/BudgetTaskCard";
+import RequestBudgetModal from "../../components/budget/RequestBudgetModal";
 import {
   CATEGORY_LABEL,
   humanize,
@@ -27,6 +29,11 @@ const brandAvatar = (seed) => {
 // Renders GET /worklog/my-work/?view=own|all exactly as the backend sorts it
 // (most urgent first — we never re-sort). Styled to Alok's approved
 // forest/gold/clay prototype (scoped .wl theme).
+//
+// Budget control (Step 2g): a task whose taskKind is one of B1–B4 (overspend,
+// overspend_repeat, funds_short, no_allowed_budget) is drawn by BudgetTaskCard,
+// with the buttons the server lists. Manual tasks and complaints are unchanged.
+// "Request more budget" opens the shared request form prefilled from the task.
 
 const PlusIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -51,6 +58,8 @@ export default function MyWork() {
   // scope here). One overlay signal → only one modal open at a time.
   const [overlay, setOverlay] = createSignal(null); // null | "log" | "assign"
   const closeOverlay = () => setOverlay(null);
+  // B1's "Request more budget": the prefill the card hands over.
+  const [requestFor, setRequestFor] = createSignal(null); // { clientId, clientName, budgetKind, requestedValue, reason }
 
   const items = () => data()?.items ?? [];
   const meta = () =>
@@ -228,6 +237,16 @@ export default function MyWork() {
             <div class="clist">
               <For each={visible()}>
                 {(it) => {
+                  if (it.kind === "task" && BUDGET_TASK_KINDS.has(it.taskKind)) {
+                    return (
+                      <BudgetTaskCard
+                        item={it}
+                        isAdmin={isAdmin()}
+                        onChanged={() => refetch()}
+                        onRequestBudget={(pre) => setRequestFor(pre)}
+                      />
+                    );
+                  }
                   const name = it.clientNomenName ?? `Client #${it.clientNomen ?? "—"}`;
                   const bucket = bucketOf(it);
                   return (
@@ -288,6 +307,17 @@ export default function MyWork() {
       </Show>
       <Show when={overlay() === "assign"}>
         <AssignTaskModal brand onClose={closeOverlay} onCreated={() => refetch()} />
+      </Show>
+      <Show when={requestFor()}>
+        <RequestBudgetModal
+          clientId={requestFor().clientId}
+          clientName={requestFor().clientName}
+          budgetKind={requestFor().budgetKind}
+          requestedValue={requestFor().requestedValue}
+          reason={requestFor().reason}
+          onClose={() => setRequestFor(null)}
+          onSaved={() => refetch()}
+        />
       </Show>
     </section>
   );

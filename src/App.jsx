@@ -456,10 +456,12 @@ function App() {
                 </AdminRoute>
               )}
             />
+            {/* Coordination and accounts come in for the Budget control tab only
+                (Step 2g); the hub shows them nothing else. */}
             <Route
               path="/automation"
               component={() => (
-                <AdminRoute roles={["admin", "campaign_manager"]}>
+                <AdminRoute roles={["admin", "campaign_manager", "coordination", "accounts"]}>
                   <AutomationHub />
                 </AdminRoute>
               )}

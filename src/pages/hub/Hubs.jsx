@@ -44,6 +44,7 @@ import LearningPage from "../automation/LearningPage";
 import LearningRecordPage from "../automation/LearningRecordPage";
 import SwitchesPage from "../automation/SwitchesPage";
 import AutomationLogPage from "../automation/AutomationLogPage";
+import BudgetControlPage from "../automation/BudgetControlPage";
 
 // The menu redesign (Alok, 5 Dec 2026): one job, one place. Each page below
 // shows existing screens as tabs. The old URLs still work, so bookmarks and
@@ -193,6 +194,9 @@ export const NamesHub = () => (
 );
 
 // Automation: Rules, Switches, Learning, Log in one place.
+// Budget control (Step 2g) is the hourly job's own log: open to coordination and
+// accounts as well, who see nothing else on this page (the route lets them in
+// for this tab alone; see App.jsx).
 export const AutomationHub = () => (
   <TabbedPage
     tabs={[
@@ -202,6 +206,7 @@ export const AutomationHub = () => (
       // Admin only (Alok, 12 Dec): every client's briefs and numbers side by side.
       { key: "record", label: "Learning record", roles: A, component: LearningRecordPage },
       { key: "log", label: "What it did", roles: AC, component: AutomationLogPage },
+      { key: "budget-control", label: "Budget control", roles: ["admin", "coordination", "accounts", "campaign_manager"], component: BudgetControlPage },
     ]}
   />
 );

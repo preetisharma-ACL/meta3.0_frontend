@@ -22,9 +22,15 @@ import { api } from "../api/api";
 //   { valid:true, campaign_id, campaign_name, current_budget, target_budget, budget_source }
 // or { valid:false, reason, campaign_id, current_budget, ... } when out of bounds,
 // CBO-managed, or below the Meta minimum.
-export const previewCampaignBudget = async (campaignId, budget) => {
+//
+// Budget control (Step 2g): both endpoints refuse a change that takes the client
+// over its allowed daily budget with HTTP 422 over_allowed_budget (see
+// services/budgetControl.js overAllowedBudget for the body). An admin may resend
+// with overrideReason (≥ 5 characters); the server logs it.
+export const previewCampaignBudget = async (campaignId, budget, { overrideReason } = {}) => {
+  const extra = overrideReason ? `&override_reason=${encodeURIComponent(overrideReason)}` : "";
   const res = await api(
-    `/cm/campaigns/${campaignId}/budget-preview/?budget=${encodeURIComponent(budget)}`,
+    `/cm/campaigns/${campaignId}/budget-preview/?budget=${encodeURIComponent(budget)}${extra}`,
     { method: "GET" },
   );
   // api() returns undefined only on an auth-failure path (it soft-logs out).
@@ -37,10 +43,12 @@ export const previewCampaignBudget = async (campaignId, budget) => {
 // On failure the backend responds with { success:false, error, detail } (or an
 // HTTP error); api() surfaces that as a thrown Error carrying err.status,
 // err.code and err.data (with err.data.detail / err.data.error).
-export const executeCampaignBudget = async (campaignId, budget) => {
+export const executeCampaignBudget = async (campaignId, budget, { overrideReason } = {}) => {
+  const body = { budget: Number(budget), confirm: true };
+  if (overrideReason) body.override_reason = overrideReason;
   const res = await api(`/cm/campaigns/${campaignId}/budget/`, {
     method: "POST",
-    body: JSON.stringify({ budget: Number(budget), confirm: true }),
+    body: JSON.stringify(body),
   });
   if (!res) throw new Error("Session expired — please sign in again.");
   return res.data;

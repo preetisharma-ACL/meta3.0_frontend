@@ -208,7 +208,17 @@ export default function Sidebar() {
   const { isCollapsed, isMobileOpen, closeMobileSidebar } = useSidebar();
   const location = useLocation();
   const navigate = useNavigate();
-  const isActive = (path) => location.pathname === path;
+  // A sub-item may name a tab ("/automation?section=budget-control"). It is
+  // active on that tab only, and the plain "/automation" item is not active
+  // while a sibling's tab is open.
+  const SECTION_LINKS = new Set(["/automation?section=budget-control"]);
+  const isActive = (path) => {
+    const [p, q] = String(path ?? "").split("?");
+    if (location.pathname !== p) return false;
+    const have = new URLSearchParams(location.search).get("section");
+    if (q) return new URLSearchParams(q).get("section") === have;
+    return have == null || !SECTION_LINKS.has(`${p}?section=${have}`);
+  };
   // Any counter on a group's visible sub-items.
   const subBadge = (item) =>
     item.subMenus?.some(
@@ -377,6 +387,8 @@ export default function Sidebar() {
       ]),
       section("Automation", D.automation, [
         sub("Rules, switches & learning", "/automation", AC),
+        // The hourly job's log (Step 2g). The hub opens it from ?section=.
+        sub("Budget control", "/automation?section=budget-control", ["admin", "coordination", "accounts", "campaign_manager"]),
         // Roles ACC plus the CMs the server lists in CPL_SETUP_USERS, which only
         // /auth/me can answer — hence `when` on top of `roles`.
         sub("Set ideal CPLs", "/automation/ideal-cpl", ACC, { when: canUseCplSetup, badge: n(cplSetupLeft()) }),

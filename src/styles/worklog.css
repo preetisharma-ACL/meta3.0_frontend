@@ -220,6 +220,39 @@
 .wl .openhint { margin-left: auto; font-size: 11.5px; color: var(--muted-2); display: inline-flex; align-items: center; gap: 4px; }
 .wl .openhint svg { width: 13px; height: 13px; }
 
+/* budget-control task cards (Step 2g): B1 overspend, B2 repeat, B3 funds short,
+ * B4 no allowed budget. The card is the same paper card; these add the urgent
+ * and overdue edges, the change list, the button row and the inline reason box. */
+.wl .card.budget { border-left-width: 3px; border-left-color: var(--forest); }
+.wl .card.budget.urgent { border-left-color: var(--red); background: linear-gradient(180deg, var(--card), #fff7f5); }
+.wl .card.budget.overdue { border-left-color: var(--red); }
+.wl .card.budget.closed { opacity: 0.72; }
+.wl .bc-text { font-size: 13.5px; line-height: 1.55; margin: 8px 0 0; color: var(--ink); }
+.wl .bc-list { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.wl .bc-list li { font-size: 12.5px; color: var(--muted); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.wl .bc-list li b { color: var(--ink); font-weight: 600; }
+.wl .bc-list .num { font-variant-numeric: tabular-nums; }
+.wl .bc-note { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; }
+.wl .bc-note.warn { color: var(--red); font-weight: 600; }
+.wl .bc-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+.wl .bc-actions .btn-primary,
+.wl .bc-actions .btn-soft,
+.wl .bc-actions .btn-ghost { padding: 7px 12px; font-size: 12.5px; }
+.wl .bc-actions .btn-danger { display: inline-flex; align-items: center; gap: 7px; border: 1px solid #f3cbd1; background: var(--card); color: var(--red); border-radius: 9px; padding: 7px 12px; font-size: 12.5px; font-weight: 600; }
+.wl .bc-actions .btn-danger:hover { background: var(--red-bg); }
+.wl .bc-actions .hint { font-size: 11.5px; color: var(--muted-2); }
+.wl .bc-reason { margin-top: 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.wl .bc-reason label { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted-2); margin-bottom: 6px; }
+.wl .bc-reason textarea,
+.wl .bc-reason input { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 13px; background: var(--card); color: var(--ink); resize: vertical; }
+.wl .bc-reason textarea:focus,
+.wl .bc-reason input:focus { outline: none; border-color: var(--forest); box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.12); }
+.wl .bc-reason .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+.wl .bc-reason .count { font-size: 11.5px; color: var(--muted-2); margin-left: auto; font-variant-numeric: tabular-nums; }
+.wl .bc-reason .count.short { color: var(--red); }
+.wl .pill.urgent { background: var(--red-bg); color: var(--red); }
+.wl .pill.kind { background: var(--gold-soft); color: var(--forest); }
+
 /* complaint list */
 .wl .clist { margin-top: 14px; }
 .wl .ccard { position: relative; background: var(--card); border: 1px solid var(--line); border-left-width: 3px; border-radius: var(--r); padding: 14px 16px; margin-bottom: 12px; box-shadow: var(--shadow); cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s, transform 0.12s; }

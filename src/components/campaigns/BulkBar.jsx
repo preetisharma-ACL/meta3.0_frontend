@@ -5,7 +5,9 @@ import {
   BUDGET_MAX, BUDGET_MIN, executeBulk, fetchBulkStatus, previewBulk,
 } from "../../services/bulkCampaignOps";
 import CampaignReassignModal from "../campaignOwnership/CampaignReassignModal";
-import { canChatOnCampaign, canReassignCampaigns, canWriteCampaigns } from "../../stores/currentUser";
+import { canChatOnCampaign, canReassignCampaigns, canWriteCampaigns, isAdmin } from "../../stores/currentUser";
+import { overAllowedBudget, OVERRIDE_MIN, rupees } from "../../services/budgetControl";
+import RequestBudgetModal from "../budget/RequestBudgetModal";
 import { markStale } from "../../services/campaignsOverview";
 import { analyseCampaigns } from "../../services/chat";
 
@@ -25,6 +27,12 @@ import { analyseCampaigns } from "../../services/chat";
 //
 // props.rows: the ticked campaigns [{ id, name, status, clientNomenId, clientNomenName }]
 // props.onClear(), props.onChanged() — called after anything was changed.
+//
+// Stop it at the door (Budget control, Step 2g): a Change budget that takes a client
+// over its allowed daily budget is refused by the server (422 over_allowed_budget).
+// The box shows the sentence with "Request more budget" (the shared request form,
+// prefilled) and, for an admin, "Override with a reason", which previews and runs
+// again with override_reason.
 
 // A Tier 3 manager can't change campaigns here, but may tick them for Claude to analyse.
 export const canTickCampaigns = () => canWriteCampaigns() || canReassignCampaigns() || canChatOnCampaign();
@@ -56,7 +64,11 @@ export default function BulkBar(props) {
   const [moved, setMoved] = createSignal(0);
   const [analysing, setAnalysing] = createSignal(false);
   const [refused, setRefused] = createSignal("");       // why the server would not start the chat
+  const [over, setOver] = createSignal(null);           // the 422 over_allowed_budget answer
+  const [overrideReason, setOverrideReason] = createSignal("");
+  const [requestOpen, setRequestOpen] = createSignal(false);
   const navigate = useNavigate();
+  const canOverride = () => isAdmin() && overrideReason().trim().length >= OVERRIDE_MIN;
 
   const ids = () => props.rows.map((r) => r.id);
   // A sentence about other ticks must not stay under the bar once the ticks change.
@@ -76,15 +88,21 @@ export default function BulkBar(props) {
     const changed = !!result();
     setAction(null); setPreview(null); setTyped(""); setBudget("");
     setError(""); setProgress(null); setResult(null); setBusy(false);
+    setOver(null); setOverrideReason(""); setRequestOpen(false);
     if (changed) props.onChanged?.();
   };
 
+  // The admin's reason rides on the preview and the execute once it is written.
+  const override = () => (canOverride() ? overrideReason().trim() : undefined);
+
   const runPreview = async (act) => {
-    setBusy(true); setError(""); setPreview(null); setTyped("");
+    setBusy(true); setError(""); setPreview(null); setTyped(""); setOver(null);
     try {
-      setPreview(await previewBulk({ campaignIds: ids(), action: act, budgetValue: budget() }));
+      setPreview(await previewBulk({ campaignIds: ids(), action: act, budgetValue: budget(), overrideReason: override() }));
     } catch (e) {
-      setError(explain(e, "Could not preview this change."));
+      const o = overAllowedBudget(e);
+      if (o) setOver(o);
+      else setError(explain(e, "Could not preview this change."));
     } finally {
       setBusy(false);
     }
@@ -122,13 +140,15 @@ export default function BulkBar(props) {
     setBusy(true); setError("");
     try {
       const res = await executeBulk({
-        campaignIds: ids(), action: action(), budgetValue: budget(), expectedCount: will(),
+        campaignIds: ids(), action: action(), budgetValue: budget(), expectedCount: will(), overrideReason: override(),
       });
       setProgress({ done: 0, total: will() });
       poll(res?.operation_id);
     } catch (e) {
       setBusy(false);
-      setError(explain(e, "Could not start this change."));
+      const o = overAllowedBudget(e);
+      if (o) { setOver(o); setPreview(null); setTyped(""); }
+      else setError(explain(e, "Could not start this change."));
     }
   };
 
@@ -216,7 +236,36 @@ export default function BulkBar(props) {
           <p class="mb-3 rounded-lg bg-[#fbe9ea] px-3 py-2 text-[13.5px] font-semibold text-[#990010]">{error()}</p>
         </Show>
 
-        <Show when={action() === "budget" && !preview() && !result()}>
+        {/* Over a client's allowed daily budget: stop it at the door. */}
+        <Show when={over() && !result()}>
+          <div class="mb-3 rounded-lg bg-[#fbe9ea] dark:bg-red-900/20 border border-[#990010]/25 px-3 py-2.5 text-[13px] text-[#990010] dark:text-red-200">
+            <p class="font-semibold leading-relaxed">{over().message}</p>
+            <Show when={over().allowed != null || over().would_be != null}>
+              <p class="mt-1 text-[12px] tabular-nums opacity-80">Allowed {rupees(over().allowed)} a day · would be {rupees(over().would_be)}</p>
+            </Show>
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+              <Show when={over().request_prefill?.client_id != null}>
+                <Button kind="primary" class="!min-h-[34px]" onClick={() => setRequestOpen(true)}>Request more budget</Button>
+              </Show>
+              <Show when={action() === "budget"}>
+                <Button kind="ghost" class="!min-h-[34px]" onClick={() => setOver(null)}>Try a lower amount</Button>
+              </Show>
+              <span class="text-[12px] opacity-80">Or lower another campaign first.</span>
+            </div>
+            <Show when={isAdmin()}>
+              <label class="block mt-3 text-[11px] font-bold uppercase tracking-wide opacity-80">Override with a reason (admin)</label>
+              <input class={`${inputCls} mt-1`} type="text" value={overrideReason()} placeholder="Why is this all right? It is logged."
+                     onInput={(e) => setOverrideReason(e.currentTarget.value)} />
+              <div class="mt-2 flex justify-end">
+                <Button kind="danger" class="!min-h-[34px]" disabled={!canOverride() || busy()} onClick={() => runPreview(action())}>
+                  {busy() ? "Checking…" : "Preview with the override"}
+                </Button>
+              </div>
+            </Show>
+          </div>
+        </Show>
+
+        <Show when={action() === "budget" && !preview() && !result() && !over()}>
           <label class="block text-[13.5px] font-semibold text-[#141826] dark:text-gray-100 mb-1">
             New daily budget for each ticked campaign (₹)
           </label>
@@ -242,6 +291,9 @@ export default function BulkBar(props) {
             <b>{fmtInt(will())}</b> of {fmtInt(preview().counts?.total_requested ?? ids().length)} ticked
             campaigns will be {WORDS[action()]?.done}.
           </p>
+          <Show when={override()}>
+            <p class="mt-1 text-[12.5px] text-[#990010]">Over the allowed budget; your override reason is logged: “{override()}”</p>
+          </Show>
           <Show when={preview().totals}>
             <p class="mt-1 text-[13.5px] text-[#5d6478] tabular-nums">
               Daily budget in total: {fmtRs(preview().totals.current_daily_total)} → {fmtRs(preview().totals.new_daily_total)}
@@ -299,6 +351,18 @@ export default function BulkBar(props) {
           <div class="mt-4 flex justify-end"><Button kind="primary" onClick={close}>Done</Button></div>
         </Show>
       </Modal>
+
+      <Show when={requestOpen() && over()}>
+        <RequestBudgetModal
+          clientId={over().request_prefill?.client_id}
+          clientName={over().client_name || ""}
+          budgetKind={over().request_prefill?.budget_kind || "daily"}
+          requestedValue={over().request_prefill?.requested_value ?? over().would_be}
+          allowedDaily={over().allowed}
+          onClose={() => setRequestOpen(false)}
+          onSaved={close}
+        />
+      </Show>
     </>
   );
 }

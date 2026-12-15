@@ -6,7 +6,9 @@ import {
   previewCampaignBudget,
   executeCampaignBudget,
 } from "../services/campaignBudget";
-import { canWriteCampaigns } from "../stores/currentUser";
+import { canWriteCampaigns, isAdmin } from "../stores/currentUser";
+import { overAllowedBudget, OVERRIDE_MIN, rupees } from "../services/budgetControl";
+import RequestBudgetModal from "./budget/RequestBudgetModal";
 
 // ─── Single-campaign daily-budget edit control ────────────────────────────────
 // The sibling of CampaignStatusControl. Drop it next to the pause/resume button
@@ -32,6 +34,14 @@ import { canWriteCampaigns } from "../stores/currentUser";
 //   onChanged     – (newBudget) => void, called ONLY on a confirmed success
 //   size          – "sm" | "md" (default "md")
 //   canWrite      – optional override; defaults to canWriteCampaigns()
+//
+// Stop it at the door (Budget control, Step 2g): when the new budget would take
+// the client over its allowed daily budget, the server answers 422
+// over_allowed_budget to the preview and to the write. The box then shows the
+// server's sentence in plain words with a "Request more budget" button (the
+// shared request form, prefilled with what the manager was trying to run), and
+// an admin gets an "Override with a reason" box that resends the write with
+// override_reason. Nothing is written until that explicit click.
 
 // titleText, not title: SweetAlert2 parses `title` as HTML.
 const toast = (icon, title, text) =>
@@ -63,6 +73,11 @@ export default function CampaignBudgetControl(props) {
   const [previewAmount, setPreviewAmount] = createSignal(null); // amount it was for
   const [previewing, setPreviewing] = createSignal(false);
   const [saving, setSaving] = createSignal(false);
+  // The 422 over_allowed_budget answer for the amount in the box (null = none).
+  const [over, setOver] = createSignal(null);
+  const [overAmount, setOverAmount] = createSignal(null);
+  const [overrideReason, setOverrideReason] = createSignal("");
+  const [requestOpen, setRequestOpen] = createSignal(false);
 
   const allowed = () => props.canWrite ?? canWriteCampaigns();
 
@@ -87,6 +102,10 @@ export default function CampaignBudgetControl(props) {
     setPreview(null);
     setPreviewAmount(null);
     setPreviewing(false);
+    setOver(null);
+    setOverAmount(null);
+    setOverrideReason("");
+    setRequestOpen(false);
   };
 
   const targetNum = () => parseFloat(value());
@@ -98,6 +117,9 @@ export default function CampaignBudgetControl(props) {
     preview() != null && hasTarget() && previewAmount() === targetNum();
   const canConfirm = () =>
     previewFresh() && preview().valid === true && !saving();
+  // The refusal is shown only while the box still holds the amount it was for.
+  const overFresh = () => over() != null && hasTarget() && overAmount() === targetNum();
+  const canOverride = () => isAdmin() && overFresh() && overrideReason().trim().length >= OVERRIDE_MIN && !saving();
 
   // ── Debounced preview (read-only — safe to fire as the user types) ──────────
   // Never writes; just populates the current → new comparison and any block
@@ -121,11 +143,20 @@ export default function CampaignBudgetControl(props) {
         if (parseFloat(value()) === amount) {
           setPreview(data);
           setPreviewAmount(amount);
+          setOver(null);
         }
       } catch (err) {
         if (parseFloat(value()) === amount) {
           setPreview(null);
           setPreviewAmount(null);
+          const o = overAllowedBudget(err);
+          if (o) {
+            // Over the client's allowed daily budget: shown in the box, with the
+            // request button (and the admin override). No toast.
+            setOver(o);
+            setOverAmount(amount);
+            return;
+          }
           toast(
             "error",
             "Couldn't preview the change",
@@ -162,9 +193,37 @@ export default function CampaignBudgetControl(props) {
     });
     if (!isConfirmed) return;
 
+    await write();
+  };
+
+  // The admin's way past the allowed-budget refusal: the same write, with the
+  // reason the server logs. Its own confirm, so the override is never a slip.
+  const saveOverride = async () => {
+    if (!canOverride()) return;
+    const name = props.campaignName || "this campaign";
+    const { isConfirmed } = await Swal.fire({
+      title: "Change it anyway?",
+      html: `<div style="text-align:left;font-size:13px;line-height:1.6">
+        <b>${escapeHtml(name)}</b> → <b>${escapeHtml(money(targetNum()))}</b> a day.<br/>
+        ${escapeHtml(over()?.message || "This takes the client over its allowed daily budget.")}<br/>
+        <span style="color:#888">Your reason is logged: “${escapeHtml(overrideReason().trim())}”</span>
+      </div>`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Override and change",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: "#990010",
+      reverseButtons: true,
+      focusCancel: true,
+    });
+    if (!isConfirmed) return;
+    await write(overrideReason().trim());
+  };
+
+  const write = async (override) => {
     setSaving(true);
     try {
-      const result = await executeCampaignBudget(props.campaignId, targetNum());
+      const result = await executeCampaignBudget(props.campaignId, targetNum(), override ? { overrideReason: override } : {});
       // The write endpoint reports failure either as a thrown error (handled
       // below) or, defensively, as HTTP 200 with success:false.
       if (result && result.success === false) {
@@ -180,6 +239,16 @@ export default function CampaignBudgetControl(props) {
       toast("success", "Budget updated", `Now ${money(newBudget)} / day on Meta.`);
       close();
     } catch (err) {
+      const o = overAllowedBudget(err);
+      if (o) {
+        // The preview passed but the write was refused (the client's budgets
+        // moved in between): same box, same buttons.
+        setOver(o);
+        setOverAmount(targetNum());
+        setPreview(null);
+        setPreviewAmount(null);
+        return;
+      }
       handleError(err);
     } finally {
       setSaving(false);
@@ -282,6 +351,47 @@ export default function CampaignBudgetControl(props) {
                   </div>
                 </Show>
 
+                {/* Over the client's allowed daily budget: stop it at the door. */}
+                <Show when={!previewing() && overFresh()}>
+                  <div class="rounded-xl bg-[#fbe9ea] dark:bg-red-900/20 border border-[#990010]/25 px-3.5 py-3 text-[12.5px] text-[#990010] dark:text-red-200">
+                    <div class="flex items-start gap-2">
+                      <AlertTriangle class="w-4 h-4 flex-shrink-0 mt-0.5" />
+                      <p class="leading-relaxed">{over().message}</p>
+                    </div>
+                    <Show when={over().allowed != null || over().would_be != null}>
+                      <p class="mt-1.5 pl-6 text-[12px] tabular-nums opacity-80">
+                        Allowed {rupees(over().allowed)} a day · would be {rupees(over().would_be)}
+                      </p>
+                    </Show>
+                    <div class="mt-2.5 pl-6 flex flex-wrap items-center gap-2">
+                      <Show when={over().request_prefill?.client_id != null}>
+                        <button
+                          type="button"
+                          onClick={() => setRequestOpen(true)}
+                          class="h-8 px-3 rounded-[8px] text-[12px] font-bold text-white bg-[#990010] hover:bg-[#8E1C2B] transition-colors"
+                        >
+                          Request more budget
+                        </button>
+                      </Show>
+                      <span class="text-[11.5px] opacity-80">Or lower another campaign first.</span>
+                    </div>
+                    <Show when={isAdmin()}>
+                      <div class="mt-3 pl-6">
+                        <label class="block text-[11px] font-bold uppercase tracking-wide text-[#990010]/80 dark:text-red-300/80 mb-1">
+                          Override with a reason (admin)
+                        </label>
+                        <input
+                          type="text"
+                          value={overrideReason()}
+                          onInput={(e) => setOverrideReason(e.currentTarget.value)}
+                          placeholder="Why is this all right? It is logged."
+                          class="w-full h-9 rounded-[8px] border border-[#990010]/30 bg-white dark:bg-gray-900 px-3 text-[12.5px] text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#990010]/20"
+                        />
+                      </div>
+                    </Show>
+                  </div>
+                </Show>
+
                 <Show when={!previewing() && previewFresh()}>
                   <Show
                     when={preview().valid}
@@ -313,16 +423,33 @@ export default function CampaignBudgetControl(props) {
                 >
                   Cancel
                 </button>
-                <button
-                  onClick={save}
-                  disabled={!canConfirm()}
-                  class="h-10 px-4 rounded-[10px] font-semibold text-[13px] text-white bg-[#141826] hover:bg-[#1c2f4d] disabled:opacity-40 disabled:cursor-not-allowed transition-colors inline-flex items-center gap-2"
+                <Show
+                  when={overFresh() && isAdmin()}
+                  fallback={
+                    <button
+                      onClick={save}
+                      disabled={!canConfirm()}
+                      class="h-10 px-4 rounded-[10px] font-semibold text-[13px] text-white bg-[#141826] hover:bg-[#1c2f4d] disabled:opacity-40 disabled:cursor-not-allowed transition-colors inline-flex items-center gap-2"
+                    >
+                      <Show when={saving()}>
+                        <Loader2 class="w-4 h-4 animate-spin" />
+                      </Show>
+                      Change budget
+                    </button>
+                  }
                 >
-                  <Show when={saving()}>
-                    <Loader2 class="w-4 h-4 animate-spin" />
-                  </Show>
-                  Change budget
-                </button>
+                  <button
+                    onClick={saveOverride}
+                    disabled={!canOverride()}
+                    title={overrideReason().trim().length < OVERRIDE_MIN ? `Write a reason of at least ${OVERRIDE_MIN} characters.` : ""}
+                    class="h-10 px-4 rounded-[10px] font-semibold text-[13px] text-white bg-[#990010] hover:bg-[#8E1C2B] disabled:opacity-40 disabled:cursor-not-allowed transition-colors inline-flex items-center gap-2"
+                  >
+                    <Show when={saving()}>
+                      <Loader2 class="w-4 h-4 animate-spin" />
+                    </Show>
+                    Override and change
+                  </button>
+                </Show>
               </div>
               <p class="mt-2 text-[11px] text-gray-400 text-center">
                 This writes to Meta immediately and changes spend.
@@ -330,6 +457,18 @@ export default function CampaignBudgetControl(props) {
             </div>
           </div>
         </div>
+
+        <Show when={requestOpen() && over()}>
+          <RequestBudgetModal
+            clientId={over().request_prefill?.client_id}
+            clientName={over().client_name || ""}
+            budgetKind={over().request_prefill?.budget_kind || "daily"}
+            requestedValue={over().request_prefill?.requested_value ?? over().would_be}
+            allowedDaily={over().allowed}
+            onClose={() => setRequestOpen(false)}
+            onSaved={close}
+          />
+        </Show>
       </Show>
     </Show>
   );

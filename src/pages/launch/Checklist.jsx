@@ -4,6 +4,7 @@ import {
   runChangeChecks, runChangeCreativeCheck, runChecks, runCreativeCheck,
 } from "../../services/launch";
 import { Badge, Button, Card, ErrorNote, Loading, fmtWhen, inputCls } from "../../components/crm/ui";
+import RequestBudgetModal from "../../components/budget/RequestBudgetModal";
 
 // ─── The safety checklist, as the campaign manager sees it ────────────────────
 // The checks read the draft before it can be created in Meta. Every line that is
@@ -14,6 +15,12 @@ import { Badge, Button, Card, ErrorNote, Loading, fmtWhen, inputCls } from "../.
 //
 // The same card is used for a change to a campaign that is already in Meta: pass
 // `changeId` and it reads and answers that change's own checklist.
+//
+// Budget control (Step 2g): the budget check blocks a launch that would take the
+// client over its allowed daily budget. That line carries `request_prefill`
+// ({ client_id, budget_kind, requested_value }) and `needs_admin`; it shows a
+// "Request more budget" button (the shared request form, prefilled) next to the
+// usual "Allow this, with a reason" that only a Tier 1 manager or an admin has.
 
 const TONE_CLS = {
   green: "text-[#15966A]", gold: "text-[#B07A14]", crimson: "text-[#990010]", slate: "text-[#5d6478]",
@@ -90,6 +97,11 @@ function Line(p) {
             <Show when={r().answer?.stale}><Badge tone="slate">This changed. Answer again.</Badge></Show>
           </div>
           <p class={`text-sm mt-0.5 ${r().level === "ok" ? "text-[#8f96ad]" : TONE_CLS[tone()]}`}>{r().message}</p>
+          <Show when={r().request_prefill?.client_id != null && r().needs_answer}>
+            <button type="button" class="mt-1.5 text-xs font-semibold underline text-[#990010]" onClick={() => p.onRequestBudget?.(r())}>
+              Request more budget
+            </button>
+          </Show>
           <Show when={evidenceLines(r().evidence).length}>
             <ul class="mt-1 text-xs text-[#8f96ad] space-y-0.5">
               <For each={evidenceLines(r().evidence)}>{(x) => <li>{x}</li>}</For>
@@ -137,6 +149,9 @@ export default function Checklist(props) {
   const [tab, setTab] = createSignal("checks");
   const [err, setErr] = createSignal(null);
   const [busy, setBusy] = createSignal("");
+  // The budget line's "Request more budget": the check row it came from.
+  const [requestFor, setRequestFor] = createSignal(null);
+  const clientNameOf = (row) => (String(row?.message || "").match(/^This takes (.+?) to ₹/) || [])[1] || "";
   const [data, { mutate, refetch }] = createResource(
     () => (forChange() ? `c${props.changeId}` : props.id != null ? `l${props.id}` : null),
     // A read that fails is shown as a line on the card. It must never take the launch page down.
@@ -279,7 +294,7 @@ export default function Checklist(props) {
             <ul>
               <For each={checks()}>{(row) => (
                 <Line row={row} canOverride={!!data().can_override} canAnswer={!stale() && (!!props.canEdit || !!props.canAnswer || !!data().can_override)}
-                  toast={props.toast} onAnswer={answer} />
+                  toast={props.toast} onAnswer={answer} onRequestBudget={setRequestFor} />
               )}</For>
             </ul>
           </Show>
@@ -297,6 +312,17 @@ export default function Checklist(props) {
             <span class="text-xs text-[#8f96ad]">Reading the videos is switched off on this server, so watch each ad yourself and tick the line.</span>
           </Show>
         </div>
+      </Show>
+
+      <Show when={requestFor()}>
+        <RequestBudgetModal
+          clientId={requestFor().request_prefill?.client_id}
+          clientName={clientNameOf(requestFor())}
+          budgetKind={requestFor().request_prefill?.budget_kind || "daily"}
+          requestedValue={requestFor().request_prefill?.requested_value}
+          onClose={() => setRequestFor(null)}
+          onSaved={() => props.toast?.show("Request sent. An admin approves it on Allowed budget ▸ Requests.")}
+        />
       </Show>
     </Card>
   );

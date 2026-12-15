@@ -26,22 +26,46 @@ import { scopeQuery, applyMeta } from "../stores/cmScope";
 // NOTE: my-work returns client_nomen as the INTEGER nomen_id and
 // client_nomen_name as the display name — the workspace route + worklog
 // endpoints require that integer (a name 404s activity / 500s complaints).
-const normalizeWorkItem = (r = {}) => ({
-  kind: r.kind, // "task" | "complaint"
-  id: r.id,
-  title: r.title ?? "",
-  clientNomen: r.client_nomen ?? null,
-  clientNomenName: r.client_nomen_name ?? null,
-  status: r.status ?? null,
-  level: r.level ?? null, // priority (task) / severity (complaint)
-  assigneeEmail: r.assignee_email ?? null,
-  dueDate: r.due_date ?? null,
-  overdue: !!r.overdue,
-  fromComplaint: r.from_complaint ?? null, // task → complaint it resolves
-  category: r.category ?? null, // complaints only
-  urgency: r.urgency ?? null,
-  createdAt: r.created_at ?? null,
-});
+//
+// Budget control (Step 2g) adds the B1–B4 task kinds. Those rows additionally carry
+//   kind: "overspend" | "overspend_repeat" | "funds_short" | "no_allowed_budget"
+//         ("" or "task" for a manual task), payload: {...} (see TASK_PAYLOADS below),
+//   actions: [str], needs_reason: bool, overdue_at: iso|null, urgent: bool,
+//   closed_reason: str, client_nomen may be null.
+// The row type (task vs complaint) and the task kind are kept apart here: `kind`
+// stays "task" | "complaint" for every filter that already reads it, and the
+// budget-control kind sits in `taskKind` (read from task_kind when the server
+// sends both, else from kind itself).
+export const BUDGET_TASK_KINDS = new Set(["overspend", "overspend_repeat", "funds_short", "no_allowed_budget"]);
+const normalizeWorkItem = (r = {}) => {
+  const rawKind = r.kind ?? "task";
+  const taskKind = r.task_kind ?? (rawKind !== "task" && rawKind !== "complaint" ? rawKind : "");
+  return {
+    kind: rawKind === "complaint" ? "complaint" : "task", // "task" | "complaint"
+    taskKind: taskKind || "", // "" for a manual task; a B-kind for budget control
+    id: r.id,
+    title: r.title ?? "",
+    clientNomen: r.client_nomen ?? null,
+    clientNomenName: r.client_nomen_name ?? null,
+    status: r.status ?? null,
+    level: r.level ?? null, // priority (task) / severity (complaint)
+    assigneeEmail: r.assignee_email ?? null,
+    dueDate: r.due_date ?? null,
+    overdue: !!r.overdue,
+    fromComplaint: r.from_complaint ?? null, // task → complaint it resolves
+    category: r.category ?? null, // complaints only
+    urgency: r.urgency ?? null,
+    createdAt: r.created_at ?? null,
+    // Budget control (Step 2g); absent on manual tasks and complaints.
+    payload: r.payload && typeof r.payload === "object" ? r.payload : null,
+    actions: Array.isArray(r.actions) ? r.actions : [],
+    needsReason: !!r.needs_reason,
+    overdueAt: r.overdue_at ?? null,
+    urgent: !!r.urgent,
+    closedReason: r.closed_reason ?? "",
+    description: r.description ?? "",
+  };
+};
 
 // Activity timeline entry — merged campaign/task/complaint feed.
 const normalizeActivityEntry = (r = {}) => ({
@@ -140,6 +164,37 @@ export const fetchMyWork = async ({ view = "own" } = {}) => {
       overdueCount: m.overdue_count ?? 0,
     },
   };
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 1b. Budget control task buttons (Step 2g)
+// ═══════════════════════════════════════════════════════════════════════════
+// POST /worklog/tasks/<id>/action/  body { action, reason?, note? } → { task: row }
+//   action: "okay" (B1; a reason of 20+ characters when the row's needs_reason is
+//   set), "reviewed" (B2; optional note), "undo" (admin; B1/B3), "apply" (a
+//   switched-off account's suggested change), "put_back" (B1 after an approved
+//   budget request). 422 reason_required when the reason is too short; 403 when
+//   the caller is neither the owner nor an admin. The row comes back normalized.
+//   "request_budget" and "pay" are not sent here: they open the request modal and
+//   the Fund requests checkout on the website.
+//
+// Payloads the cards read (TASK_PAYLOADS):
+//   overspend        { client_id, client, allowed, allocated, over,
+//                      changes: [{ campaign_id, name, before, after, paused, adjustment_id }],
+//                      could_not: str|null, events_today, request_prefill: { client_id,
+//                      budget_kind: "daily", requested_value }, put_back_available }
+//   overspend_repeat { cm_id, cm, window_days, events: [{ at, client, over, cut, reason }] }
+//   funds_short      { account_id, account, meta_account_id, balance, need, until: iso,
+//                      topup_amount, factor, changes: [...], fund_request_id, urgent, paying_now }
+//   no_allowed_budget{ clients: [{ client_id, client, live_campaigns, allocated }] }
+export const taskAction = async (id, { action, reason, note } = {}) => {
+  const res = await api(`/worklog/tasks/${id}/action/`, {
+    method: "POST",
+    body: JSON.stringify(prune({ action, reason, note })),
+  });
+  if (!res) throw new Error("Session expired — please sign in again.");
+  const row = res?.data?.task ?? res?.data ?? null;
+  return row ? normalizeWorkItem(row) : null;
 };
 
 // ═══════════════════════════════════════════════════════════════════════════
