@@ -74,3 +74,47 @@ export const listMessages = (params = {}) => {
   const s = p.toString();
   return api(`/growth/messages/${s ? `?${s}` : ""}`);
 };
+
+// ─── Growth 4: the weekly report, low balance and client health ──────────────
+// Every sending switch ships off on the server (WEEKLY_REPORT_ENABLED, LOW_BALANCE_ENABLED,
+// LOW_BALANCE_CREATE_LINKS, HEALTH_ALERTS_ENABLED, WEEKLY_REPORT_AI_NOTE): until one is turned on,
+// these screens show what would happen and nothing goes to a client.
+const query = (params = {}) => {
+  const p = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== "") p.set(k, v);
+  });
+  const s = p.toString();
+  return s ? `?${s}` : "";
+};
+
+// Weekly report. A client admin gets its own published reports (counts only, no html); staff
+// (admin, coordination, a campaign manager for the clients they look after) pass ?client=.
+// `week` is "last", "this" or the Monday ("2026-12-07").
+export const weeklyReports = (params = {}) => api(`/growth/weekly-reports/${query(params)}`);
+export const weeklyReport = (id) => api(`/growth/weekly-reports/${id}/`);
+// Staff: exactly what would be sent for the client and week (built now, nothing stored).
+export const weeklyPreview = (client, week) => api(`/growth/weekly-reports/preview/${query({ client, week })}`);
+// Staff: "What we did this week", at most 5 lines; the server refuses money words (400 not_client_safe)
+// and a report that has gone out (409).
+export const saveWeeklyLines = (client, week, lines) => put("/growth/weekly-reports/lines/", { client, week, lines });
+// Staff: "Send test to me". With sending off the answer only says what would have been sent.
+export const sendWeeklyTest = (client, week) => post("/growth/weekly-reports/send-test/", { client, week });
+// Staff: Claude's three lines (only while WEEKLY_REPORT_AI_NOTE is on; 404 otherwise).
+// action: "suggest" | "approve" (lines optional, edited) | "dismiss".
+export const weeklyAiNote = (client, week, action, lines) =>
+  post("/growth/weekly-reports/ai-note/", { client, week, action, ...(lines ? { lines } : {}) });
+
+// Low balance reminders (staff: admin, accounts, coordination; a campaign manager sees their own
+// clients). ?client=&open=1. Report-only while billing is on the old system.
+export const balanceReminders = (params = {}) => api(`/growth/balance-reminders/${query(params)}`);
+// The top-up asked for in this episode (admin, accounts or the client's account manager).
+export const setReminderAmount = (id, amount) => put(`/growth/balance-reminders/${id}/amount/`, { amount });
+
+// Client health (internal): AAJneeti admins see every client, an account manager their own
+// clients; anyone else gets 403.
+export const healthTable = () => api("/growth/health/");
+export const healthDetail = (clientId) => api(`/growth/health/${clientId}/`);
+export const computeHealth = (clientId) => post(`/growth/health/${clientId}/compute/`, {});
+export const setHealthConcern = (clientId, concern, note) =>
+  put(`/growth/health/${clientId}/concern/`, { concern: !!concern, note: note ?? "" });

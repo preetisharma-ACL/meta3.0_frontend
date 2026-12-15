@@ -334,6 +334,8 @@ export default function Sidebar() {
       section("Performance", D.perf, [
         sub("Campaign analysis", "/campaign-analysis", ACC, { when: canSeeCampaignAnalysis }),
         sub("Daily reports", "/daily-reports", ["admin", "client"]),
+        // Growth 4. The client admin reads its own; staff preview and send a test. Never client staff.
+        sub("Weekly report", "/reports/weekly", [...ACC, "client"]),
         sub("Lead quality", "/leads/quality", [...ACC, "client"]),
         sub("Manager performance", "/manager-performance", ["admin"]),
         sub("Performing projects", "/performing-projects", ["admin"]),
@@ -381,6 +383,8 @@ export default function Sidebar() {
       ]),
       section("Clients", D.clients, [
         sub("Clients", "/hub/clients", ACC),
+        // Growth 4. Internal: admins and each client's own account managers. Never a client.
+        sub("Health", "/clients/health", AC),
         sub("Onboarding", "/onboarding", ["admin", "coordination"]),
         sub("Client assignments", "/assignments", ["admin", "coordination"]),
         sub("Google Drive", "/google-drive", ["admin", "coordination"]),
@@ -396,6 +400,8 @@ export default function Sidebar() {
         sub("My payment entries", "/payments/my-entries", ["campaign_manager"], { when: isSeniorCM }),
         sub("Additional services", "/billing/additional-services", ["admin", "accounts", "coordination", "campaign_manager"]),
         sub("Payment links", "/billing/payment-links", ["admin", "accounts", "coordination", "campaign_manager"]),
+        // Growth 4. Staff only.
+        sub("Low balance", "/money/low-balance", ["admin", "accounts", "coordination", "campaign_manager"]),
         sub("Funding", "/hub/funding", ["admin", "campaign_manager", "accounts"], { badge: n(fundRequestsBadge()) }),
         sub("Online payments", "/billing/online-payments", ["admin", "accounts"]),
         sub("Bank details", "/billing/bank-details", ["admin", "accounts"]),

@@ -116,6 +116,9 @@ import LeadQualityPage from "./pages/crm/LeadQualityPage";
 import SpeedToLeadPage from "./pages/crm/SpeedToLeadPage";
 import SiteVisitsPage from "./pages/crm/SiteVisitsPage";
 import MessagesPage from "./pages/automation/MessagesPage";
+import WeeklyReportPage from "./pages/growth/WeeklyReportPage";
+import ClientHealthPage from "./pages/clients/ClientHealthPage";
+import LowBalancePage from "./pages/billing/LowBalancePage";
 import LeadsGatePage from "./pages/crm/LeadsGatePage";
 import LeadDownloadsPage from "./pages/crm/LeadDownloadsPage";
 import ClientCrmSetupPage from "./pages/crm/ClientCrmSetupPage";
@@ -446,6 +449,33 @@ function App() {
               component={() => (
                 <AdminRoute roles={["admin"]}>
                   <MessagesPage />
+                </AdminRoute>
+              )}
+            />
+            {/* Growth 4. Weekly report: the client admin reads its own, staff preview it (never
+                client staff). Client health: internal, admins and account managers (the server
+                also limits a manager to their own clients). Low balance: staff only. */}
+            <Route
+              path="/reports/weekly"
+              component={() => (
+                <AdminRoute roles={["admin", "coordination", "campaign_manager", "client"]}>
+                  <WeeklyReportPage />
+                </AdminRoute>
+              )}
+            />
+            <Route
+              path="/clients/health"
+              component={() => (
+                <AdminRoute roles={["admin", "campaign_manager"]}>
+                  <ClientHealthPage />
+                </AdminRoute>
+              )}
+            />
+            <Route
+              path="/money/low-balance"
+              component={() => (
+                <AdminRoute roles={["admin", "accounts", "coordination", "campaign_manager"]}>
+                  <LowBalancePage />
                 </AdminRoute>
               )}
             />

@@ -19,7 +19,8 @@
     "verify:scorecard": "node scripts/verify-scorecard.mjs",
     "verify:create-page": "node scripts/verify-create-page.mjs",
     "verify:speed-visits": "node scripts/verify-speed-visits.mjs",
-    "verify": "npm run verify:ledger && npm run verify:org-client && npm run verify:command && npm run verify:totals && npm run verify:online-pay && npm run verify:cm-hierarchy && npm run verify:cpl-setup && npm run verify:campaigns-list && npm run verify:pilot && npm run verify:scorecard && npm run verify:speed-visits && npm run verify:create-page"
+    "verify:growth4": "node scripts/verify-growth4.mjs",
+    "verify": "npm run verify:ledger && npm run verify:org-client && npm run verify:command && npm run verify:totals && npm run verify:online-pay && npm run verify:cm-hierarchy && npm run verify:cpl-setup && npm run verify:campaigns-list && npm run verify:pilot && npm run verify:scorecard && npm run verify:speed-visits && npm run verify:create-page && npm run verify:growth4"
   },
   "dependencies": {
     "@dicebear/collection": "^9.4.2",

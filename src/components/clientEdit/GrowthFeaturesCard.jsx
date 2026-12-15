@@ -17,6 +17,9 @@ const HINTS = {
   speed_alerts: "Tells the salesperson (push and email) when a hot lead has waited 15 working minutes without a call, and the client admin at 30. Never the lead's name in a push.",
   site_visit_reminders: "Reminds the salesperson the day before at 6 pm and 2 hours before each site visit, and asks afterwards whether the visit happened. The buyer's reminder goes by WhatsApp once a provider is chosen.",
   site_visit_lead_email: "Also emails the buyer their site visit reminder (date, time, place). Only with site visit reminders ticked as well.",
+  // Growth 4. Each also needs its server switch; nothing leaves while messages are switched off.
+  weekly_report: "Every Monday at 10:00, last week's counts by email to the client admin and the addresses below, with a copy to the account manager: leads, projects, feedback, site visits, bookings, speed to lead. Never money, never a lead's name. The client also reads it under Weekly report.",
+  low_balance: "Reminds the client admin when the balance is running low (a few days or leads left), at most once every 48 hours and three times in a row, with a payment link when links are switched on. Report only while billing is on the old system.",
 };
 const LATER = "Comes with a later update. Ticking it now changes nothing yet.";
 
@@ -88,7 +91,7 @@ export default function GrowthFeaturesCard(props) {
                   value={emails()} placeholder="owner@example.com, sales@example.com"
                   onInput={(e) => setEmails(e.currentTarget.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />
-                <span class="block text-xs text-[#8f96ad] mt-1">For the weekly report, which comes with a later update.</span>
+                <span class="block text-xs text-[#8f96ad] mt-1">The weekly report also goes to these addresses, besides the client admin's own email.</span>
               </label>
               <div class="flex flex-wrap items-center gap-3 mt-3">
                 <button type="button" disabled={saving() || !changed()} onClick={save}

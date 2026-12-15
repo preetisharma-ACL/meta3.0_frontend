@@ -5,7 +5,8 @@ import { listMessages } from "../../services/growth";
 import { Badge, Button, Card, Empty, ErrorNote, Loading, PageHeader, Table, fmtWhen, inputCls } from "../../components/crm/ui";
 
 // Automation > Messages (Growth 3). Every message the system sent, or would have sent while
-// sending is switched off: hot-lead alerts, site visit reminders, the test message. The last
+// sending is switched off: hot-lead alerts, site visit reminders, the test message, and from
+// Growth 4 the weekly report, low-balance reminders and client health alerts. The last
 // 500, newest first. AAJneeti admin only. The address comes masked from the server (98xxxxxx12,
 // a***@x.com); a push never carries a lead's name.
 const STATE_TONE = { sent: "green", dry_run: "navy", skipped: "slate", failed: "crimson", queued: "gold" };
@@ -42,6 +43,9 @@ export default function MessagesPage() {
           </Badge>
           <Switch label="Hot-lead alerts" on={sw().speed_alerts_enabled} />
           <Switch label="Site visit reminders" on={sw().site_visit_reminders_enabled} />
+          <Switch label="Weekly report" on={sw().weekly_report_enabled} />
+          <Switch label="Low balance reminders" on={sw().low_balance_enabled} />
+          <Switch label="Health alerts" on={sw().health_alerts_enabled} />
         </div>
         <Show when={!sw().messaging_enabled}>
           <p class="text-xs text-[#8f96ad] mb-4">
