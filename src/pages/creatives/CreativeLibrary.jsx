@@ -23,6 +23,7 @@ import {
   DataTable,
   CodeCell,
   StatusPill,
+  MetaRejectedBadge,
   OneDriveLink,
   ROW,
   STICKY_TD,
@@ -286,6 +287,7 @@ export default function CreativeLibrary() {
               </td>
               <td>
                 <StatusPill active={c.is_active !== false} />
+                <MetaRejectedBadge creative={c} />
               </td>
               <td class="whitespace-nowrap text-[#5d6478] dark:text-gray-400">
                 {c.created_by || "—"}

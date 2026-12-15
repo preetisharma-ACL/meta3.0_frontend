@@ -26,10 +26,13 @@ export default function ApprovalsPage() {
       refreshAutomationPending();
     } catch (e) {
       toast.show(e.message, "crimson");
+      refetch();          // the safety checks ran again on the way: show what they found
     } finally {
       setBusy(null);
     }
   };
+  const OPEN_CLS = { block: "text-[#990010]", warn: "text-[#B07A14]", unknown: "text-[#5d6478] dark:text-gray-400" };
+  const OPEN_WORD = { block: "Must be answered", warn: "To tick", unknown: "Can't tell, to tick" };
   return (
     <div class="px-4 sm:px-6 lg:px-8 py-6">
       <PageHeader title="AI actions waiting" sub="Approve to send the change to Meta now. Reject with a short reason: the system learns from it. Requests expire after 12 hours, except new campaigns, which wait until someone decides." />
@@ -63,17 +66,22 @@ export default function ApprovalsPage() {
                       <Show when={a.launch_checks}>
                         <div class="mt-2 rounded-lg border border-[#e3e5ee] dark:border-gray-600 p-2.5">
                           <div class="flex items-center gap-2 flex-wrap">
-                            <span class="text-xs font-semibold text-[#5d6478] dark:text-gray-400">Checked before launch</span>
+                            <span class="text-xs font-semibold text-[#5d6478] dark:text-gray-400">{a.launch_checks.change_id ? "Checked before this change" : "Checked before launch"}</span>
                             <Show when={a.launch_checks.answered.length}><Badge tone="green">{a.launch_checks.answered.length} answered</Badge></Show>
-                            <Show when={a.launch_checks.unanswered.length}><Badge tone="crimson">{a.launch_checks.unanswered.length} still open</Badge></Show>
-                            <Show when={a.launch_checks.worth_a_look.length}><Badge tone="gold">{a.launch_checks.worth_a_look.length} worth a look</Badge></Show>
-                            <Show when={!a.launch_checks.answered.length && !a.launch_checks.unanswered.length && !a.launch_checks.worth_a_look.length}>
+                            <Show when={a.launch_checks.unanswered.length}><Badge tone="crimson">{a.launch_checks.unanswered.length} still to answer</Badge></Show>
+                            <Show when={!a.launch_checks.answered.length && !a.launch_checks.unanswered.length}>
                               <Badge tone="green">Nothing came up</Badge>
                             </Show>
                           </div>
+                          <Show when={a.launch_checks.problem}>
+                            <p class="mt-1.5 text-xs text-[#990010]"><b>It could not be approved last time.</b> {a.launch_checks.problem}</p>
+                          </Show>
                           <ul class="mt-1.5 space-y-1">
                             <For each={a.launch_checks.unanswered}>{(c) => (
-                              <li class="text-xs text-[#990010]"><b>{c.title}:</b> {c.message}</li>
+                              <li class={`text-xs ${OPEN_CLS[c.level] || OPEN_CLS.unknown}`}>
+                                <b>{OPEN_WORD[c.level] || "To answer"} · {c.title}:</b> {c.message}
+                                <Show when={c.needs_admin}><span class="block">Only a Tier 1 manager or an admin can allow this, with a reason.</span></Show>
+                              </li>
                             )}</For>
                             <For each={a.launch_checks.answered}>{(c) => (
                               <li class="text-xs text-[#5d6478] dark:text-gray-400">
@@ -81,10 +89,13 @@ export default function ApprovalsPage() {
                                 <span class="block text-[#8f96ad]">{c.answer?.answer_label} by {c.answer?.who || "someone"}<Show when={c.answer?.note}> — “{c.answer.note}”</Show></span>
                               </li>
                             )}</For>
-                            <For each={a.launch_checks.worth_a_look}>{(c) => (
-                              <li class="text-xs text-[#B07A14]">⚠ {c.title}: {c.message}</li>
-                            )}</For>
                           </ul>
+                          <Show when={a.launch_checks.unanswered.length}>
+                            <p class="mt-1.5 text-xs text-[#5d6478] dark:text-gray-400">
+                              It can't be approved until each of these has an answer.{" "}
+                              <a class="font-semibold text-[#990010]" href={`/campaigns/launch?launch=${a.launch_checks.launch_id}`}>Open it and answer →</a>
+                            </p>
+                          </Show>
                         </div>
                       </Show>
                       <Show when={a.ai_review}>

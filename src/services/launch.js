@@ -18,7 +18,8 @@ export const listLaunches = (status) => api(`${B}/${qs({ status })}`);
 export const getLaunch = (id) => api(`${B}/${id}/`);
 export const startLaunch = (clientId, quick = false) => post(`${B}/`, { client_id: clientId, ...(quick ? { quick: true } : {}) });
 export const saveLaunch = (id, body) => api(`${B}/${id}/`, { method: "PATCH", body: JSON.stringify(body) });
-export const copyFrom = (id, campaignId) => post(`${B}/${id}/copy-from/`, { campaign_id: campaignId });
+export const copyFrom = (id, campaignId, source) =>
+  post(`${B}/${id}/copy-from/`, { campaign_id: campaignId, ...(source ? { _source: source } : {}) });
 export const createInMeta = (id) => post(`${B}/${id}/create/`);
 export const retryLaunch = (id) => post(`${B}/${id}/retry/`);
 export const discardLaunch = (id) => post(`${B}/${id}/discard/`);
@@ -88,18 +89,32 @@ export const CTA_LABEL = {
 };
 
 // ─── The safety checklist, before Create (backend apps/launch/checks.py) ─────
-// Every launch is read by nineteen checks. A "block" must be answered before the
-// campaign can be made in Meta; a "warning" is only said out loud.
+// Every launch is read by the safety checks. Every line that is not fine (a block,
+// a warning, a "can't tell") needs a named person's answer before anything goes to
+// Meta. Some blocks can only be answered by an admin or a Tier 1 manager, with a reason.
 export const launchChecks = (id) => api(`${B}/${id}/checks/`);
 export const runChecks = (id) => post(`${B}/${id}/checks/`);
 export const answerCheck = (id, key, body) => post(`${B}/${id}/checks/${key}/`, body);
 export const launchHistory = (id) => api(`${B}/${id}/history/`);
 export const runCreativeCheck = (id) => post(`${B}/${id}/creative-check/`);
 
+// The same checklist for a change to a campaign that is already in Meta.
+export const changeChecks = (cid) => api(`${B}/changes/${cid}/checks/`);
+export const runChangeChecks = (cid) => post(`${B}/changes/${cid}/checks/`);
+export const answerChangeCheck = (cid, key, body) => post(`${B}/changes/${cid}/checks/${key}/`, body);
+export const runChangeCreativeCheck = (cid) => post(`${B}/changes/${cid}/creative-check/`);
+
 export const CHECK_TONE = { ok: "green", warn: "gold", block: "crimson", unknown: "slate" };
 export const CHECK_LABEL = {
   ok: "Fine", warn: "Worth a look", block: "Must be answered", unknown: "Can't tell",
 };
+
+// ─── Two AAJneeti clients on one project (backend apps/launch/split.py) ──────
+// The card shows where the other client runs and the ways to keep the two apart.
+// Saving a split changes no campaign; it is used to start later launches and by check 20.
+export const launchSplit = (id) => api(`${B}/${id}/split/`);
+export const agreeSplit = (id, body) => post(`${B}/${id}/split/`, body);
+export const proposeSplit = (id) => post(`${B}/${id}/split/propose/`);
 
 // ─── The approved Meta assets of a client (backend apps/launch/assets.py) ────
 // A client's Page, ad account, lead form and Instagram are typed once by an
@@ -111,6 +126,19 @@ export const removeClientAsset = (cid, kind, metaId) =>
 export const assetRequests = (state) => api(`${B}/asset-requests/${qs({ state })}`);
 export const requestAsset = (body) => post(`${B}/asset-requests/`, body);
 export const decideAssetRequest = (rid, body) => post(`${B}/asset-requests/${rid}/decide/`, body);
+// "Find this client's Pages": reads what the client's campaigns use (GET only) and
+// lists each as a request. Nothing is approved until a person presses Approve.
+export const proposeClientAssets = (cid) => post(`${B}/assets/${cid}/propose/`);
+export const approveAllClientAssets = (cid) => post(`${B}/assets/${cid}/approve-all/`);
+
+// What the checks compare every ad with: the client's own phone numbers and websites,
+// and the area each project may be advertised in.
+const put = (url, body) => api(url, { method: "PUT", body: JSON.stringify(body ?? {}) });
+export const clientSafety = (cid) => api(`${B}/assets/${cid}/safety/`);
+export const saveClientSafety = (cid, body) => put(`${B}/assets/${cid}/safety/`, body);
+export const clientProjects = (cid) => api(`${B}/assets/${cid}/projects/`);
+export const projectArea = (pid) => api(`${B}/project-area/${pid}/`);
+export const saveProjectArea = (pid, body) => put(`${B}/project-area/${pid}/`, body);
 
 export const ASSET_KIND_LABEL = {
   page: "Facebook Page", ad_account: "Ad account", lead_form: "Lead form", instagram: "Instagram",

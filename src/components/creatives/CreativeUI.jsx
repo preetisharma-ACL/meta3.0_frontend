@@ -13,6 +13,7 @@ import {
   fetchNomenOptions,
   fetchProjectOptions,
   presetRange,
+  fmtDate,
 } from "../../services/creatives";
 
 // ─── Shared pieces for the Creative Library screens ───────────────────────────
@@ -169,6 +170,33 @@ export function CodeCell(props) {
         <CopyButton text={props.code} />
       </Show>
     </span>
+  );
+}
+
+// "Rejected by Meta ×N": how many times Meta turned down an ad made from this creative
+// (counted by the launch monitor), with Meta's latest reason. A later approval does not
+// reset the count; it adds "last approved <date>". Staff only, like the library itself.
+export function MetaRejectedBadge(props) {
+  const c = () => props.creative || {};
+  return (
+    <Show when={Number(c().meta_rejections) > 0}>
+      <div class={props.class ?? "mt-1"}>
+        <span
+          class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap bg-[#fbe9ea] text-[#990010] dark:bg-red-900/30 dark:text-red-300"
+          title={c().last_rejection_reason || "Meta gave no reason."}
+        >
+          Rejected by Meta ×{c().meta_rejections}
+        </span>
+        <Show when={props.full}>
+          <p class="mt-1 text-xs text-[#5d6478] dark:text-gray-400">
+            Last time{c().last_rejected_at ? ` (${fmtDate(c().last_rejected_at)})` : ""}: {c().last_rejection_reason || "Meta gave no reason."}
+          </p>
+        </Show>
+        <Show when={c().last_approved_at}>
+          <p class="mt-0.5 text-[11px] text-[#8f96ad] whitespace-nowrap">last approved {fmtDate(c().last_approved_at)}</p>
+        </Show>
+      </div>
+    </Show>
   );
 }
 

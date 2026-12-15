@@ -32,6 +32,7 @@ import {
   DataTable,
   CopyButton,
   StatusPill,
+  MetaRejectedBadge,
   OneDriveLink,
   StatCard,
   SectionTitle,
@@ -108,6 +109,7 @@ export default function CreativeDetail() {
           </Meta>
           <Meta label="Status">
             <StatusPill active={c().is_active !== false} />
+            <MetaRejectedBadge creative={c()} full />
           </Meta>
           <Meta label="Created by">{c().created_by || "—"}</Meta>
           <Meta label="Created">{fmtDateTimeIST(c().created_at)}</Meta>

@@ -1,23 +1,35 @@
-import { For, Show, createResource, createSignal } from "solid-js";
+import { For, Show, createEffect, createResource, createSignal, on } from "solid-js";
 import {
-  CHECK_LABEL, CHECK_TONE, answerCheck, launchChecks, launchHistory, runChecks, runCreativeCheck,
+  CHECK_LABEL, CHECK_TONE, answerChangeCheck, answerCheck, changeChecks, launchChecks, launchHistory,
+  runChangeChecks, runChangeCreativeCheck, runChecks, runCreativeCheck,
 } from "../../services/launch";
 import { Badge, Button, Card, ErrorNote, Loading, fmtWhen, inputCls } from "../../components/crm/ui";
 
 // ─── The safety checklist, as the campaign manager sees it ────────────────────
-// Nineteen checks read the draft before it can be created in Meta. A red line has
-// to be answered — either "yes, I've checked it" by the CM, or waved through with
-// a reason by a Tier 1 manager or an admin. An amber line is only said out loud.
-// Nothing here changes the draft; the answers are kept for ever, next to who gave
-// them, so an approval can be read back months later.
+// The checks read the draft before it can be created in Meta. Every line that is
+// not fine needs a named person's answer: a red line, an amber line and a "can't
+// tell" line alike. Some red lines can only be allowed by a Tier 1 manager or an
+// admin, with a reason. Nothing here changes the draft; the answers are kept for
+// ever, next to who gave them, so an approval can be read back months later.
+//
+// The same card is used for a change to a campaign that is already in Meta: pass
+// `changeId` and it reads and answers that change's own checklist.
 
 const TONE_CLS = {
-  green: "text-[#15966A]", gold: "text-[#B07A14]", crimson: "text-[#990010]", slate: "text-[#8f96ad]",
+  green: "text-[#15966A]", gold: "text-[#B07A14]", crimson: "text-[#990010]", slate: "text-[#5d6478]",
 };
 const DOT_CLS = {
   green: "bg-[#15966A]", gold: "bg-[#B07A14]", crimson: "bg-[#990010]", slate: "bg-[#8f96ad]",
 };
 const SOURCE_SHORT = { form: "the form", quick: "quick launch", chat: "the chat", describe: "describe", ai: "the assistant", system: "META" };
+const SLOT_LABEL = { founder: "founder video", project: "project video", static: "static image" };
+const FIELD_LABEL = {
+  copied_from: "Copied from a campaign", audience_split: "Split with another client",
+  page_id: "Page", lead_form_id: "Lead form", instagram_user_id: "Instagram", ad_account_id: "Ad account",
+  project_nomen: "Project", daily_budget: "Daily budget", ideal_cpl: "Ideal CPL", targeting: "Audience",
+  primary_text: "Primary text", cta_type: "Button", name_owner: "Name in the campaign name",
+  ticket_size_lakh: "Ticket size", ad_category: "Special ad category",
+};
 
 // Evidence is whatever the check had in its hand. It is shown plainly, and never
 // as raw JSON: a CM should be able to read it without being told what a key is.
@@ -46,11 +58,11 @@ function Line(p) {
   const [busy, setBusy] = createSignal(false);
   const r = () => p.row;
   const tone = () => CHECK_TONE[r().level] || "slate";
-  // A red line a CM may tick themselves, versus one only an admin can wave through.
+  // A line a CM may tick themselves, versus one only a Tier 1 manager or an admin can allow.
   const mine = () => !r().needs_admin || p.canOverride;
   const send = async () => {
     if (r().needs_note && !note().trim()) {
-      p.toast?.show("Write a line saying what you checked or why it is fine.", "crimson");
+      p.toast?.show(r().needs_admin ? "Write the reason first." : "Write a line saying what you checked.", "crimson");
       return;
     }
     setBusy(true);
@@ -58,6 +70,8 @@ function Line(p) {
       await p.onAnswer(r().key, note().trim());
       setNote("");
       setOpen(false);
+    } catch {
+      /* the card shows the reason */
     } finally {
       setBusy(false);
     }
@@ -73,7 +87,7 @@ function Line(p) {
               <Badge tone={tone()}>{CHECK_LABEL[r().level] || r().level_label}</Badge>
             </Show>
             <Show when={r().answered}><Badge tone="green">Answered</Badge></Show>
-            <Show when={r().answer?.stale}><Badge tone="slate">Answer is out of date</Badge></Show>
+            <Show when={r().answer?.stale}><Badge tone="slate">This changed. Answer again.</Badge></Show>
           </div>
           <p class={`text-sm mt-0.5 ${r().level === "ok" ? "text-[#8f96ad]" : TONE_CLS[tone()]}`}>{r().message}</p>
           <Show when={evidenceLines(r().evidence).length}>
@@ -88,22 +102,23 @@ function Line(p) {
             </p>
           </Show>
 
-          {/* Only a block that nobody has answered yet asks for anything. */}
-          <Show when={r().level === "block" && !r().answered}>
+          {/* Every line that is not fine asks for an answer, until somebody gives one. */}
+          <Show when={r().needs_answer && p.canAnswer}>
             <Show when={mine()} fallback={
-              <p class="mt-1.5 text-xs text-[#990010]">A Tier 1 manager or an admin has to answer this one.</p>
+              <p class="mt-1.5 text-xs text-[#990010]">Only a Tier 1 manager or an admin can allow this one. Ask them to open this launch.</p>
             }>
               <Show when={open()} fallback={
-                <button type="button" class="mt-1.5 text-xs font-semibold text-[#990010] underline" onClick={() => setOpen(true)}>
-                  {r().needs_admin ? "Wave this through" : "I've checked this"}
+                <button type="button" class={`mt-1.5 text-xs font-semibold underline ${TONE_CLS[tone()]}`} onClick={() => setOpen(true)}>
+                  {r().needs_admin ? "Allow this, with a reason" : r().needs_note ? "I've checked this (write a line)" : "I've checked this"}
                 </button>
               }>
                 <div class="mt-2">
                   <textarea class={inputCls} rows="2" value={note()} onInput={(e) => setNote(e.currentTarget.value)}
-                    placeholder={r().needs_admin ? "Why is this all right? Everyone who reads the approval sees this." : "What did you check? (optional)"} />
+                    placeholder={r().needs_admin ? "Why is this all right? The approver reads this."
+                      : r().needs_note ? "What did you check? The approver reads this." : "What did you check? (optional)"} />
                   <div class="flex items-center gap-2 mt-1.5">
                     <Button class="!min-h-[34px]" kind="primary" disabled={busy()} onClick={send}>
-                      {busy() ? "Saving…" : r().needs_admin ? "Wave it through" : "Yes, I've checked it"}
+                      {busy() ? "Saving…" : r().needs_admin ? "Allow it" : "Yes, I've checked it"}
                     </Button>
                     <button type="button" class="text-xs text-[#8f96ad]" onClick={() => { setOpen(false); setNote(""); }}>Cancel</button>
                   </div>
@@ -118,105 +133,168 @@ function Line(p) {
 }
 
 export default function Checklist(props) {
+  const forChange = () => props.changeId != null;
   const [tab, setTab] = createSignal("checks");
   const [err, setErr] = createSignal(null);
   const [busy, setBusy] = createSignal("");
-  const [data, { mutate, refetch }] = createResource(() => props.id, (id) => launchChecks(id).then((r) => r.data));
+  const [data, { mutate, refetch }] = createResource(
+    () => (forChange() ? `c${props.changeId}` : props.id != null ? `l${props.id}` : null),
+    // A read that fails is shown as a line on the card. It must never take the launch page down.
+    () => (forChange() ? changeChecks(props.changeId) : launchChecks(props.id)).then((r) => r.data)
+      .catch((e) => { setErr(e); return null; }));
   const [hist, { refetch: refetchHist }] = createResource(
-    () => (tab() === "history" ? props.id : null), (id) => launchHistory(id).then((r) => r.data));
+    () => (tab() === "history" && !forChange() ? props.id : null),
+    (id) => launchHistory(id).then((r) => r.data).catch((e) => { setErr(e); return { events: [], answers: [] }; }));
+
+  // The draft was saved (or an ad was swapped): the server checked it again, so read it again.
+  createEffect(on(() => props.version, () => refetch(), { defer: true }));
 
   const checks = () => data()?.checks || [];
-  const open = () => data()?.open || {};
-  const blocks = () => checks().filter((c) => c.level === "block" && !c.answered);
-  const waiting = () => blocks().length;
+  const waiting = () => checks().filter((c) => c.needs_answer);
+  const count = (level) => waiting().filter((c) => c.level === level).length;
+  const stale = () => !!data()?.stale;
+  // The CM while it is a draft; the CM and the person who approves while it waits for approval
+  // (`canAnswer`). The server checks who it is either way.
+  const canRun = () => !!props.canEdit || !!props.canAnswer || !!data()?.can_override;
+  const titleOf = (key) => checks().find((c) => c.key === key)?.title || key.replace(/_/g, " ");
 
+  const took = (d) => {
+    mutate((old) => ({ ...(old || {}), ...d }));
+    if (d.problems) props.onAnswered?.(d.problems);
+  };
   const again = async () => {
     setBusy("run"); setErr(null);
     try {
-      const r = await runChecks(props.id);
-      mutate(r.data);
+      const r = await (forChange() ? runChangeChecks(props.changeId) : runChecks(props.id));
+      took(r.data);
       props.toast?.show("Checked again.");
     } catch (e) { setErr(e); } finally { setBusy(""); }
   };
   const answer = async (key, note) => {
     setErr(null);
     try {
-      const r = await answerCheck(props.id, key, { note, _source: "form" });
-      mutate((d) => ({ ...d, checks: r.data.checks, open: r.data.open }));
-      props.onAnswered?.(r.data.problems);
+      const body = { note, _source: props.source || "form" };
+      const r = await (forChange() ? answerChangeCheck(props.changeId, key, body) : answerCheck(props.id, key, body));
+      took(r.data);
       props.toast?.show("Noted.");
     } catch (e) { setErr(e); throw e; }
   };
   const readAds = async () => {
     setBusy("ai"); setErr(null);
     try {
-      const r = await runCreativeCheck(props.id);
+      const r = await (forChange() ? runChangeCreativeCheck(props.changeId) : runCreativeCheck(props.id));
       props.toast?.show(r.message || "Reading the ads.");
       // The worker writes its finding into the checklist, so look again in a while.
       setTimeout(() => refetch(), 20000);
     } catch (e) { setErr(e); } finally { setBusy(""); }
   };
 
+  // One row of the history, in words. `check:location:change12` and `creative:founder` are how the
+  // server files them; nobody should have to read that.
+  const fieldLabel = (field) => {
+    const [kind, key, extra] = String(field || "").split(":");
+    if (kind === "check") return `Checklist: ${titleOf(key || "")}${extra ? ` (on change ${extra.replace("change", "")})` : ""}`;
+    if (kind === "creative") return `Ad: ${SLOT_LABEL[key] || key || "ad"}`;
+    return FIELD_LABEL[field] || String(field || "").replace(/_/g, " ");
+  };
+  const levelWord = (v) => CHECK_LABEL[v] || v;
+
   return (
-    <Card class="p-5 mb-4">
+    <Card class={`p-5 mb-4 ${props.class ?? ""}`}>
       <div class="flex items-center justify-between gap-3 flex-wrap mb-1">
-        <div class="flex items-center gap-2.5">
-          <h2 class="text-base font-bold text-[#141826] dark:text-gray-50">Before launch</h2>
-          <Show when={!data.loading}>
-            <Show when={waiting()} fallback={<Badge tone="green">Nothing left to answer</Badge>}>
-              <Badge tone="crimson">{waiting()} to answer</Badge>
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <h2 class="text-base font-bold text-[#141826] dark:text-gray-50">{props.title || "Before launch"}</h2>
+          <Show when={data()}>
+            <Show when={waiting().length || stale()} fallback={<Badge tone="green">Nothing left to answer</Badge>}>
+              <Show when={count("block")}><Badge tone="crimson">{count("block")} must be answered</Badge></Show>
+              <Show when={count("warn")}><Badge tone="gold">{count("warn")} to tick</Badge></Show>
+              <Show when={count("unknown")}><Badge tone="slate">{count("unknown")} can't tell, to tick</Badge></Show>
+              <Show when={stale()}><Badge tone="crimson">Check again</Badge></Show>
             </Show>
-            <Show when={open().warn}><Badge tone="gold">{open().warn} worth a look</Badge></Show>
-            <Show when={open().unknown}><Badge tone="slate">{open().unknown} can't tell</Badge></Show>
           </Show>
         </div>
-        <div class="flex items-center gap-2">
-          <button type="button" class={`text-xs font-semibold ${tab() === "checks" ? "text-[#990010] underline" : "text-[#8f96ad]"}`}
-            onClick={() => setTab("checks")}>Checklist</button>
-          <button type="button" class={`text-xs font-semibold ${tab() === "history" ? "text-[#990010] underline" : "text-[#8f96ad]"}`}
-            onClick={() => { setTab("history"); refetchHist(); }}>What changed</button>
-        </div>
+        <Show when={!forChange()}>
+          <div class="flex items-center gap-2">
+            <button type="button" class={`text-xs font-semibold ${tab() === "checks" ? "text-[#990010] underline" : "text-[#8f96ad]"}`}
+              onClick={() => setTab("checks")}>Checklist</button>
+            <button type="button" class={`text-xs font-semibold ${tab() === "history" ? "text-[#990010] underline" : "text-[#8f96ad]"}`}
+              onClick={() => { setTab("history"); refetchHist(); }}>History</button>
+          </div>
+        </Show>
       </div>
       <p class="text-xs text-[#8f96ad] mb-3">
-        META reads the draft the way a manager would before approving it. A red line has to be answered
-        before the campaign can be made in Meta. Answers are kept with the approval.
+        {forChange()
+          ? "META reads this change the way a manager would. Every line that is not green needs your answer before it goes to Meta."
+          : "META reads the draft the way a manager would before approving it. Every line that is not green needs an answer before the campaign can be made in Meta. Answers are kept with the approval."}
       </p>
 
       <Show when={err()}><ErrorNote error={err()} /></Show>
 
       <Show when={tab() === "checks"} fallback={
         <Show when={!hist.loading} fallback={<Loading />}>
+          <Show when={(hist()?.answers || []).length}>
+            <h3 class="text-xs font-bold uppercase tracking-wide text-[#5d6478] mb-1.5">What was answered</h3>
+            <ul class="text-sm space-y-1.5 mb-4 max-h-[30vh] overflow-y-auto">
+              <For each={hist().answers}>{(a) => (
+                <li class="border-b border-[#e3e5ee] dark:border-gray-700 last:border-0 pb-1.5">
+                  <span class="font-semibold text-[#141826] dark:text-gray-100">{titleOf(a.key)}</span>
+                  <Show when={a.change_id}><span class="text-[#8f96ad]"> (on change {a.change_id})</span></Show>
+                  <span class="text-[#8f96ad]"> · {a.answer_label} by {a.who || "someone"} · {fmtWhen(a.at)}</span>
+                  <Show when={a.finding}><div class="text-xs text-[#5d6478]">It said: {a.finding}</div></Show>
+                  <Show when={a.note}><div class="text-xs text-[#141826] dark:text-gray-200">Answer: “{a.note}”</div></Show>
+                </li>
+              )}</For>
+            </ul>
+          </Show>
+          <h3 class="text-xs font-bold uppercase tracking-wide text-[#5d6478] mb-1.5">What was changed</h3>
           <Show when={(hist()?.events || []).length} fallback={<p class="text-sm text-[#8f96ad]">Nothing has been changed yet.</p>}>
             <ul class="text-sm space-y-1.5 max-h-[40vh] overflow-y-auto">
               <For each={hist().events}>{(e) => (
                 <li class="border-b border-[#e3e5ee] dark:border-gray-700 last:border-0 pb-1.5">
-                  <span class="font-semibold text-[#141826] dark:text-gray-100">{e.field.replace(/_/g, " ")}</span>
+                  <span class="font-semibold text-[#141826] dark:text-gray-100">{fieldLabel(e.field)}</span>
                   <span class="text-[#8f96ad]"> · {e.who || "META"} · {fmtWhen(e.at)} · {SOURCE_SHORT[e.source] || e.source_label}</span>
-                  <div class="text-xs text-[#8f96ad] truncate">{e.old || "—"} → <span class="text-[#141826] dark:text-gray-200">{e.new || "—"}</span></div>
+                  <div class="text-xs text-[#8f96ad] break-words">
+                    {String(e.field).startsWith("check:") ? levelWord(e.old) : e.old || "—"} → <span class="text-[#141826] dark:text-gray-200">{e.new || "—"}</span>
+                  </div>
                 </li>
               )}</For>
             </ul>
           </Show>
         </Show>
       }>
-        <Show when={!data.loading} fallback={<Loading />}>
+        <Show when={data()} fallback={<Show when={data.loading} fallback={<p class="text-sm text-[#8f96ad]">Couldn't read the checklist. Press “Check again”.</p>}><Loading /></Show>}>
+          <Show when={stale()}>
+            <div class="mb-3 rounded-lg bg-[#fbe9ea] dark:bg-red-900/20 px-3 py-2 flex items-center justify-between gap-3 flex-wrap">
+              <p class="text-sm text-[#990010]">
+                {checks().length ? "This was changed after the checks last ran. Check it again before you answer." : "The checks have not run yet."}
+              </p>
+              <Show when={canRun()}>
+                <Button class="!min-h-[34px]" kind="primary" disabled={!!busy()} onClick={again}>{busy() === "run" ? "Checking…" : "Check again"}</Button>
+              </Show>
+            </div>
+          </Show>
           <Show when={checks().length} fallback={
-            <p class="text-sm text-[#8f96ad]">Nothing has been checked yet. Press “Check again” once the draft is filled in.</p>
+            <p class="text-sm text-[#8f96ad]">Nothing has been checked yet. Press “Check again” once it is filled in.</p>
           }>
             <ul>
               <For each={checks()}>{(row) => (
-                <Line row={row} canOverride={!!data().can_override} toast={props.toast} onAnswer={answer} />
+                <Line row={row} canOverride={!!data().can_override} canAnswer={!stale() && (!!props.canEdit || !!props.canAnswer || !!data().can_override)}
+                  toast={props.toast} onAnswer={answer} />
               )}</For>
             </ul>
           </Show>
         </Show>
         <div class="flex items-center gap-2 mt-3 flex-wrap">
-          <Button class="!min-h-[34px]" disabled={!!busy()} onClick={again}>{busy() === "run" ? "Checking…" : "Check again"}</Button>
-          <Show when={props.canEdit}>
-            <Button class="!min-h-[34px]" disabled={!!busy()} onClick={readAds}>{busy() === "ai" ? "Starting…" : "Check the videos and images"}</Button>
+          <Show when={canRun()}>
+            <Button class="!min-h-[34px]" disabled={!!busy()} onClick={again}>{busy() === "run" ? "Checking…" : "Check again"}</Button>
           </Show>
-          <Show when={!data.loading && !data()?.ai}>
-            <span class="text-xs text-[#8f96ad]">Reading the videos is switched off on this server, so watch each ad yourself.</span>
+          <Show when={props.canEdit}>
+            <Show when={data()?.ai}>
+              <Button class="!min-h-[34px]" disabled={!!busy()} onClick={readAds}>{busy() === "ai" ? "Starting…" : "Check the videos and images"}</Button>
+            </Show>
+          </Show>
+          <Show when={data() && !data().ai}>
+            <span class="text-xs text-[#8f96ad]">Reading the videos is switched off on this server, so watch each ad yourself and tick the line.</span>
           </Show>
         </div>
       </Show>

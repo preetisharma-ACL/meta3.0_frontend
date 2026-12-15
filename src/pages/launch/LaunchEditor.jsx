@@ -5,10 +5,11 @@ import {
   metaForms, metaInstagram, metaPages, removeCreative, requestAsset, retryLaunch, saveLaunch,
   setCreative, suggest, uploadCreative,
 } from "../../services/launch";
-import { Badge, Button, Card, ErrorNote, Field, Loading, fmtRs, fmtWhen, inputCls, useToast } from "../../components/crm/ui";
+import { Badge, Button, Card, ErrorNote, Field, Loading, Modal, currentRole, fmtRs, fmtWhen, inputCls, useToast } from "../../components/crm/ui";
 import CampaignInMeta from "./LaunchChanges";
 import Checklist from "./Checklist";
 import { Audience, LibraryPicker } from "./parts";
+import { MonitorCard, SplitCard } from "./SafetyCards";
 import SuggestionPanel from "./Suggestion";
 
 const FIELDS = [
@@ -44,6 +45,9 @@ export default function LaunchEditor(props) {
   const [showList, setShowList] = createSignal(false);
   // A launch started with "Quick launch" opens as the short form. The full form shows the same draft.
   const [fullView, setFullView] = createSignal(false);
+  // Goes up each time the server sends the draft back. The checklist reads itself again then,
+  // because the server runs the checks again on every save and every swapped ad.
+  const [ver, setVer] = createSignal(0);
 
   const load = async () => {
     try {
@@ -60,6 +64,13 @@ export default function LaunchEditor(props) {
     next.targeting = { cities: [], pins: [], interests: [], genders: [], age_min: 25, age_max: 60, advantage_audience: false, ...(d.targeting || {}) };
     setF(reconcile(next));
     setDirty(false);
+    setVer((v) => v + 1);
+  };
+  // The same, for an answer that touches only part of the page: what the CM is typing is kept.
+  const took = (d) => {
+    if (!dirty()) return apply(d);
+    setL(d);
+    setVer((v) => v + 1);
   };
   load();
 
@@ -85,6 +96,7 @@ export default function LaunchEditor(props) {
     FIELDS.forEach((k) => {
       if (!locked(k)) body[k] = f[k] === "" && ["daily_budget", "ideal_cpl", "ad_account_id", "start_date", "end_date", "ticket_size_lakh"].includes(k) ? null : f[k];
     });
+    body._source = source();
     setBusy("save");
     try {
       const r = await saveLaunch(props.id, body);
@@ -132,15 +144,19 @@ export default function LaunchEditor(props) {
 
   // Only the Pages this client is allowed on are offered. If the right one is missing,
   // the CM asks for it here and an admin or a Tier 1 manager decides (never the CM).
+  const [ask, setAsk] = createStore({ open: false, id: "", reason: "", busy: false });
   const askForPage = async () => {
-    const id = (prompt("The Page ID in Meta (from the Page's About section, or Ads Manager):") || "").trim();
-    if (!id) return;
-    const reason = (prompt("Why should this client be advertised on it?") || "").trim();
+    const id = ask.id.replace(/\D/g, "");
+    if (!id) return toast.show("Enter the Page ID. It is numbers only.", "crimson");
+    if (!ask.reason.trim()) return toast.show("Say why this client should be advertised on this Page.", "crimson");
+    setAsk("busy", true);
     try {
-      const r = await requestAsset({ client_id: l().client_id, kind: "page", meta_id: id, reason });
-      toast.show(r.message || "Asked. An admin will approve it.");
+      const r = await requestAsset({ client_id: l().client_id, kind: "page", meta_id: id, reason: ask.reason.trim() });
+      toast.show(r.message || "Asked. An admin or a Tier 1 manager decides.");
+      setAsk({ open: false, id: "", reason: "", busy: false });
     } catch (e) {
       toast.show(e.message, "crimson");
+      setAsk("busy", false);
     }
   };
 
@@ -151,8 +167,39 @@ export default function LaunchEditor(props) {
     () => (acct() && f.page_id ? [acct(), f.page_id] : null),
     ([a, p]) => metaForms(a, p, l()?.client_id).catch((e) => ({ error: e.message })),
   );
-  // No list to pick from (Meta refused, or gave an empty list): the CM types the Page ID instead.
-  const typePageId = () => !!pages()?.error || (!pages.loading && !!pages() && !(pages().data || []).length);
+  // What can be picked. Meta's list is already cut down to this client's approved Pages by the
+  // server; when Meta can't be read, the approved list itself is offered. Typing an ID is for
+  // admins only (the server refuses it from anyone else), so nobody lands on a wrong Page by typo.
+  const approvedPages = () => (o().assets?.page || []).map((a) => ({ id: a.meta_id, name: a.name || a.meta_id }));
+  const pageList = () => ((pages()?.data || []).length ? pages().data : approvedPages());
+  const canType = () => !!l()?.can_type_ids;
+  const [typePage, setTypePage] = createSignal(false);
+  const [typeForm, setTypeForm] = createSignal(false);
+  const [changePage, setChangePage] = createSignal(false);
+  // Exactly one approved Page, and it is the one on the draft: shown as filled in, with "change".
+  const onlyPage = () => {
+    const a = approvedPages();
+    return a.length === 1 && a[0].id === String(f.page_id || "") ? a[0] : null;
+  };
+  const approvedForms = (page) => (o().assets?.lead_form || []).filter((a) => !a.page_id || a.page_id === String(page || ""));
+  const usualForm = (page) => {
+    const fs = approvedForms(page);
+    return fs.find((a) => a.is_usual) || (fs.length === 1 ? fs[0] : null);
+  };
+  const isUsual = (id) => (o().assets?.lead_form || []).some((a) => a.meta_id === id && a.is_usual);
+  const formList = () => (!forms()?.error && (forms()?.data || []).length
+    ? forms().data : approvedForms(f.page_id).map((a) => ({ id: a.meta_id, name: a.name || a.meta_id })));
+  const pickPage = (id, name) => {
+    set("page_id", id);
+    set("page_name", id ? name || pageList().find((x) => x.id === id)?.name || "" : "");
+    const u = id ? usualForm(id) : null;          // the client's usual form for this Page, when it has one
+    set("lead_form_id", u?.meta_id || "");
+    set("lead_form_name", u?.name || "");
+  };
+  const pickForm = (id) => {
+    set("lead_form_id", id);
+    set("lead_form_name", id ? formList().find((x) => x.id === id)?.name || "" : "");
+  };
   createEffect(on(() => f.page_id, async (page, prev) => {
     if (!page || prev === undefined || page === prev || !acct() || locked("page_id")) return;
     try {
@@ -168,7 +215,7 @@ export default function LaunchEditor(props) {
     if (dirty()) await save(true);
     setBusy("copy");
     try {
-      const r = await copyFrom(props.id, Number(campaignId));
+      const r = await copyFrom(props.id, Number(campaignId), source());
       apply(r.data);
       toast.show(r.message);
     } catch (e) {
@@ -180,6 +227,8 @@ export default function LaunchEditor(props) {
 
   const project = () => (o().projects || []).find((p) => p.name === f.project_nomen);
   const quickMode = () => !!l()?.quick && editable() && !fullView();
+  // Which screen an input came from, for the History tab.
+  const source = () => (quickMode() ? "quick" : "form");
 
   // ---------------------------------------------------------------- Quick launch: the suggestion
   // It only reads (past campaigns, Meta searches, the AI when on). The launch changes when the CM
@@ -226,6 +275,18 @@ export default function LaunchEditor(props) {
         <input class={inputCls} list="launch-projects" disabled={locked("project_nomen")} value={f.project_nomen}
           onInput={(e) => set("project_nomen", e.currentTarget.value)} placeholder="e.g. DurgaResidency" />
         <datalist id="launch-projects"><For each={o().projects || []}>{(p) => <option value={p.name} />}</For></datalist>
+        <Show when={l().project_id && l().area_set === false}>
+          <span class="block mt-1 text-xs text-[#B07A14]">
+            <Show when={l().project_city} fallback={
+              <>Nobody has set where this project may be advertised, and it has no city. Until a Tier 1 manager or an admin
+              sets the area (Launch campaign ▸ Approved Meta assets), they have to allow the location on every launch.</>
+            }>
+              No allowed area is set for this project, so its city ({l().project_city}) plus {l().default_area_km ?? 60} km is used.
+              You tick that it is the right {l().project_city}. Any other city, a wider radius or a map pin needs a Tier 1 manager
+              or an admin, until they set the area (Launch campaign ▸ Approved Meta assets).
+            </Show>
+          </span>
+        </Show>
       </Field>
     </>
   );
@@ -298,49 +359,88 @@ export default function LaunchEditor(props) {
       <Show when={acct()} fallback={<p class="text-sm text-[#8f96ad]">Choose the ad account first.</p>}>
         <div class="grid sm:grid-cols-2 gap-x-4">
           <Field label="Page">
-            <Show when={!typePageId()} fallback={
-              <>
-                <input class={inputCls} disabled={locked("page_id")} value={f.page_id} placeholder="Page ID (numbers only)" inputmode="numeric"
-                  onChange={(e) => { set("page_id", e.currentTarget.value.replace(/\D/g, "")); set("page_name", ""); }} />
-                <p class="text-xs text-[#B07A14] mt-1">
-                  {pages()?.error
-                    ? `Couldn't list Pages from Meta (${pages().error}). Type the Page ID.`
-                    : "Meta gave no Pages for this ad account. Type the Page ID. You find it in the Page's About section, or in Ads Manager."}
-                </p>
-              </>
+            <Show when={!(onlyPage() && !changePage() && !typePage())} fallback={
+              <p class="py-2 text-sm">
+                <b>{onlyPage()?.name}</b> <span class="text-[#8f96ad]">· this client's approved Page, filled in for you</span>
+                <Show when={!locked("page_id")}>
+                  <button type="button" class="ml-2 text-xs font-semibold text-[#990010] underline" onClick={() => setChangePage(true)}>change</button>
+                </Show>
+              </p>
             }>
-              <select class={inputCls} disabled={locked("page_id")} value={f.page_id}
-                onChange={(e) => { set("page_id", e.currentTarget.value); set("page_name", e.currentTarget.selectedOptions[0]?.text || ""); set("lead_form_id", ""); }}>
-                <option value="">{pages.loading ? "Loading Pages…" : "Choose"}</option>
-                <Show when={f.page_id && !(pages()?.data || []).some((p) => p.id === f.page_id)}><option value={f.page_id}>{f.page_name || f.page_id}</option></Show>
-                <For each={pages()?.data || []}>{(p) => <option value={p.id} selected={p.id === f.page_id}>{p.name}</option>}</For>
-              </select>
+              <Show when={!(canType() && typePage())} fallback={
+                <>
+                  <input class={inputCls} disabled={locked("page_id")} value={f.page_id} placeholder="Page ID (numbers only)" inputmode="numeric"
+                    onChange={(e) => pickPage(e.currentTarget.value.replace(/\D/g, ""), "")} />
+                  <p class="text-xs text-[#B07A14] mt-1">
+                    Admins only. The ID is in the Page's About section, or in Ads Manager. A Page that is not on the client's list is flagged on the checklist.
+                  </p>
+                  <button type="button" class="mt-1 text-xs font-semibold text-[#990010] underline" onClick={() => setTypePage(false)}>Back to the list</button>
+                </>
+              }>
+                <select class={inputCls} disabled={locked("page_id")} value={f.page_id}
+                  onChange={(e) => pickPage(e.currentTarget.value, "")}>
+                  <option value="">{pages.loading ? "Loading Pages…" : "Choose"}</option>
+                  <Show when={f.page_id && !pageList().some((x) => x.id === f.page_id)}><option value={f.page_id}>{f.page_name || f.page_id}</option></Show>
+                  <For each={pageList()}>{(x) => <option value={x.id} selected={x.id === f.page_id}>{x.name}</option>}</For>
+                </select>
+                <Show when={pages()?.error}>
+                  <p class="text-xs text-[#B07A14] mt-1">
+                    Couldn't list Pages from Meta ({pages().error}).
+                    {pageList().length ? " These are the client's approved Pages." : " Try again in a minute."}
+                  </p>
+                </Show>
+                <Show when={!pages.loading && pages() && !pages().error && !pageList().length}>
+                  <p class="text-xs text-[#B07A14] mt-1">No Page is approved for this client on this ad account yet.</p>
+                </Show>
+              </Show>
             </Show>
             <p class="text-xs text-[#8f96ad] mt-1">{f.instagram_user_id ? "Also runs on the Page's Instagram account." : "No Instagram account found for this Page: Facebook placements only."}</p>
-            <Show when={editable() && o()?.assets?.locked?.page}>
-              <button type="button" class="mt-1 text-xs font-semibold text-[#990010] underline" onClick={askForPage}>
-                The Page isn't listed?
-              </button>
+            <Show when={editable() && !locked("page_id")}>
+              <Show when={canType()} fallback={
+                <button type="button" class="mt-1 text-xs font-semibold text-[#990010] underline" onClick={() => setAsk("open", true)}>
+                  The Page isn't listed?
+                </button>
+              }>
+                <Show when={!typePage()}>
+                  <button type="button" class="mt-1 text-xs font-semibold text-[#990010] underline" onClick={() => setTypePage(true)}>
+                    Type a Page ID (admins only)
+                  </button>
+                </Show>
+              </Show>
             </Show>
           </Field>
           <Field label="Lead form">
             <Show when={f.page_id} fallback={<p class="text-sm text-[#8f96ad] py-2">Choose the Page first.</p>}>
-              <Show when={!forms()?.error} fallback={
+              <Show when={!(canType() && typeForm())} fallback={
                 <>
-                  <input class={inputCls} disabled={!editable()} value={f.lead_form_id} placeholder="Lead form ID" onInput={(e) => set("lead_form_id", e.currentTarget.value.trim())} />
-                  <p class="text-xs text-[#B07A14] mt-1">Couldn't list forms ({forms().error}). Paste the form ID from Ads Manager.</p>
+                  <input class={inputCls} disabled={!editable()} value={f.lead_form_id} placeholder="Lead form ID" inputmode="numeric"
+                    onChange={(e) => { set("lead_form_id", e.currentTarget.value.replace(/\D/g, "")); set("lead_form_name", ""); }} />
+                  <p class="text-xs text-[#B07A14] mt-1">Admins only. Paste the form ID from Ads Manager.</p>
+                  <button type="button" class="mt-1 text-xs font-semibold text-[#990010] underline" onClick={() => setTypeForm(false)}>Back to the list</button>
                 </>
               }>
                 <div class="flex gap-2">
-                  <select class={inputCls} disabled={!editable()} value={f.lead_form_id}
-                    onChange={(e) => { set("lead_form_id", e.currentTarget.value); set("lead_form_name", e.currentTarget.selectedOptions[0]?.text || ""); }}>
+                  <select class={inputCls} disabled={!editable()} value={f.lead_form_id} onChange={(e) => pickForm(e.currentTarget.value)}>
                     <option value="">{forms.loading ? "Loading forms…" : "Choose"}</option>
-                    <Show when={f.lead_form_id && !(forms()?.data || []).some((x) => x.id === f.lead_form_id)}><option value={f.lead_form_id}>{f.lead_form_name || f.lead_form_id}</option></Show>
-                    <For each={forms()?.data || []}>{(x) => <option value={x.id} selected={x.id === f.lead_form_id}>{x.name} ({x.created})</option>}</For>
+                    <Show when={f.lead_form_id && !formList().some((x) => x.id === f.lead_form_id)}><option value={f.lead_form_id}>{f.lead_form_name || f.lead_form_id}</option></Show>
+                    <For each={formList()}>{(x) => (
+                      <option value={x.id} selected={x.id === f.lead_form_id}>{x.name}{x.created ? ` (${x.created})` : ""}{isUsual(x.id) ? " · usual form" : ""}</option>
+                    )}</For>
                   </select>
                   <Button onClick={refetchForms} title="Reload forms">↻</Button>
                 </div>
-                <p class="text-xs text-[#8f96ad] mt-1">Make new forms in Ads Manager or Meta Business Suite for now, then press ↻.</p>
+                <Show when={forms()?.error}>
+                  <p class="text-xs text-[#B07A14] mt-1">
+                    Couldn't list forms from Meta ({forms().error}).
+                    {formList().length ? " These are the client's approved forms." : " Press ↻ to try again."}
+                  </p>
+                </Show>
+                <p class="text-xs text-[#8f96ad] mt-1">Only this Page's forms are listed. Make new forms in Ads Manager or Meta Business Suite for now, then press ↻.</p>
+                <Show when={canType() && editable()}>
+                  <button type="button" class="mt-1 text-xs font-semibold text-[#990010] underline" onClick={() => setTypeForm(true)}>
+                    Type a form ID (admins only)
+                  </button>
+                </Show>
               </Show>
             </Show>
           </Field>
@@ -366,7 +466,7 @@ export default function LaunchEditor(props) {
     <>
       <div class="grid md:grid-cols-3 gap-3">
         <For each={SLOTS}>
-          {(s) => <AdSlot s={s} l={l()} opts={o()} acct={acct()} editable={editable()} onChange={apply} toast={toast} />}
+          {(s) => <AdSlot s={s} l={l()} opts={o()} acct={acct()} editable={editable()} source={source()} onChange={took} toast={toast} />}
         </For>
       </div>
     </>
@@ -446,6 +546,9 @@ export default function LaunchEditor(props) {
           </Show>
           <Show when={l().status === "waiting_approval"}>
             <p class="mt-3 text-sm">It is in Meta, paused, and waiting in <a class="text-[#990010] font-semibold" href="/inbox/approvals">Inbox ▸ Approvals</a>. A Tier 1 manager or an admin approves it to start spending.<Show when={l().cpl_confirm_needed}> They confirm the ideal CPL ({fmtRs(l().ideal_cpl)}) first.</Show></p>
+            <Show when={l().go_live_problem}>
+              <p class="mt-2 text-sm text-[#990010]"><b>It could not be approved yet.</b> {l().go_live_problem}</p>
+            </Show>
           </Show>
           <Show when={l().status === "live"}>
             <p class="mt-3 text-sm text-[#15966A]">Live since {fmtWhen(l().live_at)}. It now shows in Campaigns, Budget Guard, alerts and Automation like every other campaign.</p>
@@ -474,8 +577,20 @@ export default function LaunchEditor(props) {
 
         {/* ── What META checked before it can be created ───────────────────── */}
         <Show when={["draft", "failed", "rejected", "waiting_approval"].includes(l().status)}>
-          <Checklist id={props.id} toast={toast} canEdit={editable()}
-            onAnswered={(probs) => probs && setL({ ...l(), problems: probs })} />
+          <Checklist id={props.id} toast={toast} canEdit={editable()} version={ver()} source={source()}
+            canAnswer={l().status === "waiting_approval" && ["admin", "campaign_manager"].includes(currentRole())}
+            onAnswered={(probs) => {
+              if (l().status === "waiting_approval") return load();      // what stopped the approval may be gone
+              if (probs) setL({ ...l(), problems: probs });
+            }} />
+        </Show>
+
+        {/* ── Another AAJneeti client on the same project: where it runs, and the split ── */}
+        <SplitCard l={l()} acct={acct()} toast={toast} editable={editable()} onChange={took} />
+
+        {/* ── What the monitor found on the live campaign ─────────────────── */}
+        <Show when={l().status === "live"}>
+          <MonitorCard l={l()} toast={toast} onDone={load} />
         </Show>
 
         {/* ── The campaign as Meta has it, and changes to it (once it is in Meta) ── */}
@@ -580,6 +695,23 @@ export default function LaunchEditor(props) {
           </Card>
         </Show>
       </Show>
+      <Modal open={ask.open} title="Ask for a Page" onClose={() => setAsk("open", false)}>
+        <p class="text-sm text-[#5d6478] mb-3">
+          An admin or a Tier 1 manager checks that this Page belongs to {l()?.client_name || "the client"} and approves it.
+          After that it shows in the list here.
+        </p>
+        <Field label="Page ID in Meta (numbers only)">
+          <input class={inputCls} inputmode="numeric" value={ask.id} placeholder="From the Page's About section, or Ads Manager"
+            onInput={(e) => setAsk("id", e.currentTarget.value.replace(/\D/g, ""))} />
+        </Field>
+        <Field label="Why should this client be advertised on it?">
+          <textarea class={inputCls} rows="2" maxlength="300" value={ask.reason} onInput={(e) => setAsk("reason", e.currentTarget.value)} />
+        </Field>
+        <div class="flex justify-end gap-2">
+          <Button onClick={() => setAsk("open", false)}>Cancel</Button>
+          <Button kind="primary" disabled={ask.busy} onClick={askForPage}>{ask.busy ? "Sending…" : "Ask"}</Button>
+        </div>
+      </Modal>
       <toast.View />
     </div>
   );
@@ -612,7 +744,7 @@ function AdSlot(p) {
     if (file.size > cap * 1048576) return p.toast.show(`The file is larger than ${cap} MB.`, "crimson");
     setBusy(true);
     try {
-      p.onChange((await uploadCreative(p.l.id, p.s.slot, file)).data);
+      p.onChange((await uploadCreative(p.l.id, p.s.slot, file, { _source: p.source })).data);
     } catch (e) {
       p.toast.show(e.message, "crimson");
     } finally {
@@ -622,7 +754,7 @@ function AdSlot(p) {
   const update = async (body) => {
     setBusy(true);
     try {
-      p.onChange((await setCreative(p.l.id, p.s.slot, body)).data);
+      p.onChange((await setCreative(p.l.id, p.s.slot, { ...body, _source: p.source })).data);
     } catch (e) {
       p.toast.show(e.message, "crimson");
     } finally {

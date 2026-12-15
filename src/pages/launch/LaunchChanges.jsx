@@ -2,13 +2,14 @@
 // from here: add an ad, change who an ad set is shown to, change the words of ads, add an ad set.
 // Backend: apps/launch/changes.py. Every change is read from Meta first, recorded, and goes through
 // the same Meta switch as a launch. A new ad set starts paused and needs approval.
-import { For, Show, createResource, createSignal, onCleanup } from "solid-js";
+import { For, Show, createEffect, createResource, createSignal, on, onCleanup } from "solid-js";
 import { createStore, reconcile } from "solid-js/store";
 import {
   CHANGE_TONE, applyChange, discardChange, getChange, launchStructure, listChanges, removeChangeCreative,
   retryChange, saveChange, setChangeCreative, startChange, undoChange, uploadChangeCreative,
 } from "../../services/launch";
 import { Badge, Button, Card, Drawer, Field, Loading, fmtRs, fmtWhen, inputCls } from "../../components/crm/ui";
+import Checklist from "./Checklist";
 import { Audience, LibraryPicker } from "./parts";
 
 // Meta's status words, in plain ones.
@@ -219,6 +220,9 @@ function ChangeDrawer(p) {
   const [busy, setBusy] = createSignal("");
   const editable = () => !!c().can_edit;
   const locked = (k) => !editable() || (c().locked || []).includes(k);
+  // Goes up each time the server sends the change back: it checked it again, so the checklist reads again.
+  const [ver, setVer] = createSignal(0);
+  createEffect(on(p.ch, () => setVer((v) => v + 1), { defer: true }));
   const set = (k, v) => {
     setF(k, v);
     setDirty(true);
@@ -318,6 +322,9 @@ function ChangeDrawer(p) {
             {["add_ad", "add_adset"].includes(kind()) ? "It is in Meta, switched off, and waiting in " : "Nothing has changed in Meta yet. It is waiting in "}
             <a class="text-[#990010] font-semibold" href="/inbox/approvals">Inbox ▸ Approvals</a>. A Tier 1 manager or an admin approves it.
           </p>
+          <Show when={c().safety_problem}>
+            <p class="text-sm text-[#990010] mb-3"><b>It could not be approved yet.</b> {c().safety_problem}</p>
+          </Show>
         </Show>
         <Show when={c().status === "applied"}>
           <p class="text-sm text-[#15966A] mb-3">Done{c().applied_at ? `, ${fmtWhen(c().applied_at)}` : ""}.{c().undone ? " It was undone later." : ""}</p>
@@ -371,6 +378,16 @@ function ChangeDrawer(p) {
           <Field label="Description (optional)">
             <input class={inputCls} disabled={!editable()} value={f.description} onInput={(e) => set("description", e.currentTarget.value)} />
           </Field>
+        </Show>
+
+        {/* ── the safety checks on this change, as on a first launch ── */}
+        <Show when={["draft", "failed", "rejected", "waiting_approval"].includes(c().status)}>
+          <Show when={dirty()}>
+            <p class="text-xs text-[#B07A14] mb-2">Save first. The checks read what is saved.</p>
+          </Show>
+          <Checklist id={c().launch_id} changeId={c().id} title="Before it goes to Meta" class="!p-4 !mb-3"
+            toast={p.toast} canEdit={editable()} canAnswer={c().status === "waiting_approval" && !!c().can_discard}
+            version={ver()} onAnswered={refresh} />
         </Show>
 
         {/* ── what is missing, and the buttons ────────────────────── */}
