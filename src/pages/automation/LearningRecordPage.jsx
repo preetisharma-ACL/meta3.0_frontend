@@ -28,6 +28,7 @@ const FEATURES = [
   ["cpl_setup", "Ideal CPL setup"],
   ["lead_rating", "AI lead rating"],
   ["broker_flag", "Broker flag"],
+  ["task", "Task (alert → task)"],
 ];
 const FEATURE_LABEL = Object.fromEntries(FEATURES);
 

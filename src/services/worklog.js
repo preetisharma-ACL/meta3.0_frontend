@@ -398,3 +398,70 @@ export const updateTask = async (id, changes = {}) => {
   });
   return res?.data ? normalizeTask(res.data) : null;
 };
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 3. My Work Tasks (Batch 3 item 2 — MY_WORK_TASKS_ENABLED)
+// ═══════════════════════════════════════════════════════════════════════════
+
+// GET /worklog/my-work/?filter=open|overdue|mine|ai|resolved|not_required
+//   &cm=<id>&group_limit=5|all&q=
+// Returns { enabled, scope, headline, chips, groups, footer, team?, noisy? }
+export const fetchMyWorkTasks = async (params = {}) => {
+  let url = `/worklog/my-work/?1=1`;
+  if (params.filter) url += `&filter=${encodeURIComponent(params.filter)}`;
+  if (params.cm) url += `&cm=${encodeURIComponent(params.cm)}`;
+  if (params.group_limit) url += `&group_limit=${encodeURIComponent(params.group_limit)}`;
+  if (params.q) url += `&q=${encodeURIComponent(params.q)}`;
+  const res = await api(url, { method: "GET" });
+  applyMeta(res?.meta);
+  return res?.data ?? res ?? null;
+};
+
+// PATCH /worklog/tasks/<id>/status/  { status, reason?, note? }
+export const setTaskStatus = async (id, status, reason, note) => {
+  const res = await api(`/worklog/tasks/${id}/status/`, {
+    method: "PATCH",
+    body: JSON.stringify(prune({ status, reason, note })),
+  });
+  return res?.data ?? null;
+};
+
+// POST /worklog/tasks/<id>/approve/  { params? }
+export const approveTask = async (id, params) => {
+  const res = await api(`/worklog/tasks/${id}/approve/`, {
+    method: "POST",
+    body: JSON.stringify(params ? { params } : {}),
+  });
+  return res?.data ?? null;
+};
+
+// POST /worklog/tasks/<id>/undo/
+export const undoTask = async (id) => {
+  const res = await api(`/worklog/tasks/${id}/undo/`, { method: "POST", body: JSON.stringify({}) });
+  return res?.data ?? null;
+};
+
+// POST /worklog/tasks/<id>/note/  { text }
+export const addNote = async (id, text) => {
+  const res = await api(`/worklog/tasks/${id}/note/`, {
+    method: "POST",
+    body: JSON.stringify({ text }),
+  });
+  return res?.data ?? null;
+};
+
+// POST /worklog/tasks/<id>/reassign/  { user_id }
+export const reassignTask = async (id, userId) => {
+  const res = await api(`/worklog/tasks/${id}/reassign/`, {
+    method: "POST",
+    body: JSON.stringify({ user_id: userId }),
+  });
+  return res?.data ?? null;
+};
+
+// GET /worklog/tasks/<id>/  — full detail with events, suggestion, ai_fix, history
+export const fetchTaskDetail = async (id) => {
+  const res = await api(`/worklog/tasks/${id}/`, { method: "GET" });
+  applyMeta(res?.meta);
+  return res?.data ?? null;
+};
