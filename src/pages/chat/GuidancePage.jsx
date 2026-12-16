@@ -115,13 +115,13 @@ function Notes() {
                         </Badge>
                         <Show when={n.scope !== "global" && n.client_id}><PilotBadge clientId={n.client_id} class="" /></Show>
                         <Badge tone={TONE[n.status]}>{n.status_label}</Badge>
-                        <span class="text-xs text-[#8f96ad]">
+                        <span class="text-xs text-brand-grey">
                           {n.author} · {fmtWhen(n.created_at)}{n.from_chat ? " · told to Claude in a chat" : " · typed here"}
                         </span>
                       </div>
-                      <p class="text-sm font-semibold text-[#141826] dark:text-gray-100 whitespace-pre-wrap break-words" dir="auto">{n.text}</p>
+                      <p class="text-sm font-semibold text-brand-ink dark:text-gray-100 whitespace-pre-wrap break-words" dir="auto">{n.text}</p>
                       <Show when={n.assessment}>
-                        <p class="mt-1.5 text-sm text-[#5d6478] whitespace-pre-wrap break-words" dir="auto">
+                        <p class="mt-1.5 text-sm text-brand-mute whitespace-pre-wrap break-words" dir="auto">
                           <Show when={n.agrees != null}>
                             <Badge tone={n.agrees ? "green" : "crimson"}>{n.agrees ? "Claude agrees" : "Claude disagrees"}</Badge>{" "}
                           </Show>
@@ -129,7 +129,7 @@ function Notes() {
                         </p>
                       </Show>
                       <Show when={n.decided_by}>
-                        <p class="mt-1 text-xs text-[#8f96ad]">{n.status === "retired" ? "Retired" : "Switched on"} by {n.decided_by}</p>
+                        <p class="mt-1 text-xs text-brand-grey">{n.status === "retired" ? "Retired" : "Switched on"} by {n.decided_by}</p>
                       </Show>
                     </div>
                     <div class="flex gap-2 shrink-0">
@@ -167,7 +167,7 @@ function Notes() {
           <textarea class={inputCls} rows={3} dir="auto" value={text()} onInput={(e) => setText(e.currentTarget.value)}
             placeholder="e.g. For this builder always lead with the founder video." />
         </Field>
-        <p class="text-xs text-[#5d6478] mb-4">
+        <p class="text-xs text-brand-mute mb-4">
           <Show when={scope() === "global"} fallback={"It is used as soon as you save it. A note about one project is best told to Claude in a chat, where it can check it against the numbers."}>
             {data()?.data?.can_decide ? "It is used as soon as you save it." : "It waits until an admin or a Tier 1 manager switches it on."}
           </Show>

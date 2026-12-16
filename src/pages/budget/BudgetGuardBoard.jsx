@@ -41,34 +41,34 @@ const COLUMN_LIMIT = 5;
 
 // ── palette ───────────────────────────────────────────────────────────────────
 const HEAD_COLOUR = {
-  red: "text-[#990010] dark:text-[#E4566A]",
-  amber: "text-[#B07A14] dark:text-[#E9AE5C]",
-  green: "text-[#15966A] dark:text-emerald-300",
-  grey: "text-[#141826] dark:text-gray-50",
+  red: "text-brand-crimson dark:text-brand-crimson-light",
+  amber: "text-status-amber dark:text-status-amber-light",
+  green: "text-status-green dark:text-emerald-300",
+  grey: "text-brand-ink dark:text-gray-50",
 };
 const BAR_COLOUR = { red: "#990010", amber: "#C4802B", green: "#15966A", grey: "#c3c8d4" };
 
 const CARD =
-  "rounded-[18px] border bg-white dark:bg-[#121729] border-[#e3e5ee] dark:border-[#232a42] " +
+  "rounded-[18px] border bg-white dark:bg-[#121729] border-brand-line dark:border-[#232a42] " +
   "shadow-[0_1px_2px_rgba(20,24,38,0.04),0_6px_18px_rgba(20,24,38,0.04)]";
-// Decide now cards carry a warm tint and a soft orange outline, so the column
+// Decide now cards carry a rose tint and a soft crimson outline, so the column
 // that needs a decision reads differently from the two that only need a look.
 const CARD_DECIDE =
-  "rounded-[18px] border bg-gradient-to-b from-white to-[#fff7f4] border-[#f4c4ae] " +
-  "dark:from-[#121729] dark:to-[#1c1621] dark:border-[#5a3328] " +
-  "shadow-[0_1px_2px_rgba(20,24,38,0.04),0_6px_18px_rgba(232,87,28,0.06)]";
+  "rounded-[18px] border bg-gradient-to-b from-white to-[#FDF2F4] border-brand-crimson-pale " +
+  "dark:from-[#121729] dark:to-[#1c1420] dark:border-[#5a2630] " +
+  "shadow-[0_1px_2px_rgba(20,24,38,0.04),0_6px_18px_rgba(153,0,16,0.06)]";
 
 const BTN_GREEN =
-  "inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-[#15966A] hover:bg-[#127d58] shadow-[0_2px_8px_rgba(21,150,106,.28)] disabled:opacity-50 transition-colors";
+  "inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-status-green hover:bg-[#127d58] shadow-[0_2px_8px_rgba(21,150,106,.28)] disabled:opacity-50 transition-colors";
 const BTN_DARK =
-  "inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-[#141826] hover:bg-[#1f2740] dark:bg-gray-50 dark:text-[#141826] dark:hover:bg-white disabled:opacity-50 transition-colors";
+  "inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-brand-ink hover:bg-[#1f2740] dark:bg-gray-50 dark:text-brand-ink dark:hover:bg-white disabled:opacity-50 transition-colors";
 const BTN_GHOST =
-  "inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold border border-[#e3e5ee] dark:border-[#2a3350] text-[#141826] dark:text-gray-100 bg-white dark:bg-transparent hover:bg-[#f3f4f8] dark:hover:bg-[#1a2138] disabled:opacity-50 transition-colors";
+  "inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold border border-brand-line dark:border-[#2a3350] text-brand-ink dark:text-gray-100 bg-white dark:bg-transparent hover:bg-[#f3f4f8] dark:hover:bg-[#1a2138] disabled:opacity-50 transition-colors";
 const LINK_GHOST =
-  "inline-flex items-center gap-1 text-sm font-semibold text-[#5d6478] hover:text-[#141826] dark:text-gray-400 dark:hover:text-gray-100 transition-colors";
-const WAITING = "text-sm font-semibold text-[#8f96ad] dark:text-gray-500";
+  "inline-flex items-center gap-1 text-sm font-semibold text-brand-mute hover:text-brand-ink dark:text-gray-400 dark:hover:text-gray-100 transition-colors";
+const WAITING = "text-sm font-semibold text-brand-grey dark:text-gray-500";
 
-const EYEBROW = "text-[11px] font-bold uppercase tracking-[0.12em] text-[#8f96ad] dark:text-gray-500";
+const EYEBROW = "text-[11px] font-bold uppercase tracking-[0.12em] text-brand-grey dark:text-gray-500";
 
 const text = (v) => (v == null || v === "" ? "" : String(v));
 const ratioText = (r) => {
@@ -104,7 +104,7 @@ function ReasonRow(props) {
     <form
       onSubmit={submit}
       onClick={(e) => e.stopPropagation()}
-      class="mt-3 rounded-xl border border-[#e3e5ee] dark:border-[#2a3350] bg-[#f8f9fb] dark:bg-[#0f1424] p-3"
+      class="mt-3 rounded-xl border border-brand-line dark:border-[#2a3350] bg-[#f8f9fb] dark:bg-brand-navy p-3"
     >
       <p class={EYEBROW}>{props.title}</p>
       <div class="mt-2 flex flex-wrap gap-1.5">
@@ -115,8 +115,8 @@ function ReasonRow(props) {
               onClick={() => setReason(c)}
               class={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors ${
                 reason() === c
-                  ? "bg-[#141826] text-white border-[#141826] dark:bg-gray-50 dark:text-[#141826] dark:border-gray-50"
-                  : "bg-white dark:bg-[#121729] text-[#5d6478] dark:text-gray-300 border-[#e3e5ee] dark:border-[#2a3350] hover:border-[#141826]/40"
+                  ? "bg-brand-ink text-white border-brand-ink dark:bg-gray-50 dark:text-brand-ink dark:border-gray-50"
+                  : "bg-white dark:bg-[#121729] text-brand-mute dark:text-gray-300 border-brand-line dark:border-[#2a3350] hover:border-brand-ink/40"
               }`}
             >
               {c}
@@ -130,7 +130,7 @@ function ReasonRow(props) {
         value={reason()}
         onInput={(e) => setReason(e.currentTarget.value)}
         placeholder="Reason (required)"
-        class="mt-2 w-full px-3 py-2 text-sm rounded-lg border border-[#e3e5ee] dark:border-[#2a3350] bg-white dark:bg-[#121729] text-[#141826] dark:text-gray-100 placeholder:text-[#8f96ad] focus:outline-none focus:ring-2 focus:ring-[#990010]/20 focus:border-[#990010]"
+        class="mt-2 w-full px-3 py-2 text-sm rounded-lg border border-brand-line dark:border-[#2a3350] bg-white dark:bg-[#121729] text-brand-ink dark:text-gray-100 placeholder:text-brand-grey focus:outline-none focus:ring-2 focus:ring-brand-crimson/20 focus:border-brand-crimson"
       />
       <div class="mt-2 flex items-center gap-3">
         <button type="submit" disabled={!ok()} class={props.tone === "green" ? BTN_GREEN : BTN_DARK}>
@@ -227,10 +227,10 @@ function RiskCard(props) {
       class={`${decide() ? CARD_DECIDE : CARD} p-5 cursor-pointer hover:shadow-[0_8px_24px_rgba(20,24,38,0.08)] transition-shadow`}
     >
       {/* client over project · CM */}
-      <p class="text-[15px] font-bold text-[#141826] dark:text-gray-50 leading-snug break-words">
+      <p class="text-[15px] font-bold text-brand-ink dark:text-gray-50 leading-snug break-words">
         {text(c().client) || text(c().campaign_name) || "Campaign"}
       </p>
-      <p class="mt-0.5 text-[13px] text-[#5d6478] dark:text-gray-400 break-words">
+      <p class="mt-0.5 text-[13px] text-brand-mute dark:text-gray-400 break-words">
         {[text(c().project), text(c().cm)].filter(Boolean).join(" · ") || text(c().campaign_name)}
       </p>
 
@@ -240,7 +240,7 @@ function RiskCard(props) {
           <span class={`text-[30px] leading-none font-extrabold tabular-nums tracking-tight ${headColour()}`}>
             {head().value}
           </span>
-          <span class="text-xs font-medium text-[#8f96ad] dark:text-gray-500">{text(head().label)}</span>
+          <span class="text-xs font-medium text-brand-grey dark:text-gray-500">{text(head().label)}</span>
         </p>
       </Show>
       <Show when={barPct() != null}>
@@ -253,7 +253,7 @@ function RiskCard(props) {
       </Show>
 
       <Show when={text(c().why)}>
-        <p class="mt-3 text-[13.5px] text-[#141826] dark:text-gray-200 leading-relaxed break-words">{c().why}</p>
+        <p class="mt-3 text-[13.5px] text-brand-ink dark:text-gray-200 leading-relaxed break-words">{c().why}</p>
       </Show>
 
       {/* footer: main action left, ghost Details › (or Keep stopped) right */}
@@ -297,7 +297,7 @@ function RiskCard(props) {
         <div class="flex items-center gap-3 flex-none">
           {/* Amber High CPL: no button, only Details › and a muted "1.3× ideal". */}
           <Show when={!primary() && c().severity === "amber" && ratioText(c().window?.ratio)}>
-            <span class="text-xs text-[#8f96ad] dark:text-gray-500">{ratioText(c().window?.ratio)}</span>
+            <span class="text-xs text-brand-grey dark:text-gray-500">{ratioText(c().window?.ratio)}</span>
           </Show>
           <Show
             when={secondary() === "keep_stopped" && primary()}
@@ -343,14 +343,14 @@ function Column(props) {
       <header class="flex items-center justify-between gap-3 mb-3 px-1">
         <div class="flex items-center gap-2 min-w-0">
           <span class={`w-2 h-2 rounded-full flex-none ${props.dot}`} aria-hidden="true" />
-          <h2 class="text-[15px] font-bold text-[#141826] dark:text-gray-50 truncate">{props.title}</h2>
-          <span class="text-[13px] font-semibold text-[#8f96ad] dark:text-gray-500 tabular-nums">{all().length}</span>
+          <h2 class="text-[15px] font-bold text-brand-ink dark:text-gray-50 truncate">{props.title}</h2>
+          <span class="text-[13px] font-semibold text-brand-grey dark:text-gray-500 tabular-nums">{all().length}</span>
         </div>
-        <span class="text-xs text-[#8f96ad] dark:text-gray-500 truncate">{props.hint}</span>
+        <span class="text-xs text-brand-grey dark:text-gray-500 truncate">{props.hint}</span>
       </header>
       <Show
         when={all().length}
-        fallback={<div class={`${CARD} px-5 py-6 text-sm text-[#8f96ad] dark:text-gray-500`}>Nothing here ✓</div>}
+        fallback={<div class={`${CARD} px-5 py-6 text-sm text-brand-grey dark:text-gray-500`}>Nothing here ✓</div>}
       >
         <div class="space-y-4">
           <For each={shown()}>{(card) => props.render(card)}</For>
@@ -359,7 +359,7 @@ function Column(props) {
           <button
             type="button"
             onClick={() => setExpanded(true)}
-            class="mt-3 w-full text-center text-sm font-semibold text-[#8f96ad] hover:text-[#141826] dark:text-gray-500 dark:hover:text-gray-100 transition-colors"
+            class="mt-3 w-full text-center text-sm font-semibold text-brand-grey hover:text-brand-ink dark:text-gray-500 dark:hover:text-gray-100 transition-colors"
           >
             + {more()} more
           </button>
@@ -469,13 +469,13 @@ export default function BudgetGuardBoard(props) {
               Budget Guard · Live
               <Show when={fmtClock(d().refreshed_at)}> · {fmtClock(d().refreshed_at)}</Show>
             </p>
-            <h1 class="mt-1.5 text-[34px] leading-[1.1] font-extrabold tracking-tight text-[#141826] dark:text-gray-50">
+            <h1 class="mt-1.5 text-[34px] leading-[1.1] font-extrabold tracking-tight text-brand-ink dark:text-gray-50">
               Today's{" "}
-              <span class="bg-gradient-to-r from-[#990010] to-[#e8571c] dark:from-[#E4566A] dark:to-[#F0834A] bg-clip-text text-transparent">
+              <span class="text-brand-crimson dark:text-brand-crimson-light">
                 risk board
               </span>
             </h1>
-            <p class="mt-2 text-[15px] text-[#5d6478] dark:text-gray-400">
+            <p class="mt-2 text-[15px] text-brand-mute dark:text-gray-400">
               Only live campaigns. Each card moves out on its own once it's fixed or paused.
             </p>
           </div>
@@ -486,12 +486,12 @@ export default function BudgetGuardBoard(props) {
                 <select
                   value={cm()}
                   onChange={(e) => setCm(e.currentTarget.value)}
-                  class="appearance-none pl-4 pr-9 py-2.5 rounded-xl text-sm font-bold bg-white dark:bg-[#121729] text-[#141826] dark:text-gray-100 border border-[#e3e5ee] dark:border-[#232a42] shadow-[0_1px_2px_rgba(20,24,38,0.05)] focus:outline-none focus:ring-2 focus:ring-[#990010]/20 cursor-pointer"
+                  class="appearance-none pl-4 pr-9 py-2.5 rounded-xl text-sm font-bold bg-white dark:bg-[#121729] text-brand-ink dark:text-gray-100 border border-brand-line dark:border-[#232a42] shadow-[0_1px_2px_rgba(20,24,38,0.05)] focus:outline-none focus:ring-2 focus:ring-brand-crimson/20 cursor-pointer"
                 >
                   <option value="">All CMs</option>
                   <For each={d().cms}>{(m) => <option value={String(m.id)}>{m.name || `#${m.id}`}</option>}</For>
                 </select>
-                <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#5d6478] dark:text-gray-400">▾</span>
+                <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-brand-mute dark:text-gray-400">▾</span>
               </label>
             </Show>
             <A href="/inbox/approvals?section=guard&view=history" class={`${LINK_GHOST} px-2 py-2.5`}>
@@ -503,12 +503,12 @@ export default function BudgetGuardBoard(props) {
                 aria-label="More"
                 aria-expanded={menu()}
                 onClick={() => setMenu((v) => !v)}
-                class="w-9 h-9 rounded-xl flex items-center justify-center text-[#5d6478] hover:text-[#141826] hover:bg-white dark:text-gray-400 dark:hover:text-gray-100 dark:hover:bg-[#121729] border border-transparent hover:border-[#e3e5ee] dark:hover:border-[#232a42] transition-colors"
+                class="w-9 h-9 rounded-xl flex items-center justify-center text-brand-mute hover:text-brand-ink hover:bg-white dark:text-gray-400 dark:hover:text-gray-100 dark:hover:bg-[#121729] border border-transparent hover:border-brand-line dark:hover:border-[#232a42] transition-colors"
               >
                 ⋯
               </button>
               <Show when={menu()}>
-                <div class="absolute right-0 mt-1 w-44 rounded-xl border border-[#e3e5ee] dark:border-[#232a42] bg-white dark:bg-[#121729] shadow-xl py-1 z-30">
+                <div class="absolute right-0 mt-1 w-44 rounded-xl border border-brand-line dark:border-[#232a42] bg-white dark:bg-[#121729] shadow-xl py-1 z-30">
                   <button
                     type="button"
                     disabled={loading()}
@@ -516,14 +516,14 @@ export default function BudgetGuardBoard(props) {
                       setMenu(false);
                       load();
                     }}
-                    class="w-full text-left px-3 py-2 text-sm font-semibold text-[#141826] dark:text-gray-100 hover:bg-[#f3f4f8] dark:hover:bg-[#1a2138] disabled:opacity-50"
+                    class="w-full text-left px-3 py-2 text-sm font-semibold text-brand-ink dark:text-gray-100 hover:bg-[#f3f4f8] dark:hover:bg-[#1a2138] disabled:opacity-50"
                   >
                     {loading() ? "Refreshing…" : "Refresh"}
                   </button>
                   <A
                     href="/inbox/approvals?section=guard&view=history"
                     onClick={() => setMenu(false)}
-                    class="block px-3 py-2 text-sm font-semibold text-[#141826] dark:text-gray-100 hover:bg-[#f3f4f8] dark:hover:bg-[#1a2138]"
+                    class="block px-3 py-2 text-sm font-semibold text-brand-ink dark:text-gray-100 hover:bg-[#f3f4f8] dark:hover:bg-[#1a2138]"
                   >
                     History
                   </A>
@@ -541,25 +541,25 @@ export default function BudgetGuardBoard(props) {
           </div>
         </Show>
 
-        <Show when={data() || error()} fallback={<p class="text-sm text-[#8f96ad] dark:text-gray-500">Loading the board…</p>}>
+        <Show when={data() || error()} fallback={<p class="text-sm text-brand-grey dark:text-gray-500">Loading the board…</p>}>
           {/* ── Board: three columns, stacked below 1200px ─────────────────── */}
           <div class="grid grid-cols-1 min-[1200px]:grid-cols-3 gap-6">
             <Column
               title="Decide now"
               hint="guard stopped these"
-              dot="bg-gradient-to-br from-[#990010] to-[#e8571c]"
+              dot="bg-gradient-to-br from-brand-crimson to-brand-crimson-dark"
               cards={stopped()}
               render={render}
             />
-            <Column title="Act today" hint="losing money" dot="bg-[#990010]" cards={actToday()} render={render} anchor="col-act" />
-            <Column title="Keep an eye" hint="not urgent yet" dot="bg-[#E9AE5C]" cards={keepAnEye()} render={render} />
+            <Column title="Act today" hint="losing money" dot="bg-brand-crimson" cards={actToday()} render={render} anchor="col-act" />
+            <Column title="Keep an eye" hint="not urgent yet" dot="bg-status-amber-light" cards={keepAnEye()} render={render} />
           </div>
 
           {/* ── Footer ─────────────────────────────────────────────────────── */}
           <Show when={(d().no_ideal_count ?? 0) > 0}>
-            <p class="mt-10 text-sm text-[#8f96ad] dark:text-gray-500">
+            <p class="mt-10 text-sm text-brand-grey dark:text-gray-500">
               {Number(d().no_ideal_count).toLocaleString("en-IN")} live campaigns have no ideal CPL, so they can't be judged.{" "}
-              <A href={idealHref()} class="font-bold text-[#141826] dark:text-gray-100 hover:underline">
+              <A href={idealHref()} class="font-bold text-brand-ink dark:text-gray-100 hover:underline">
                 Set ideal CPLs →
               </A>
             </p>

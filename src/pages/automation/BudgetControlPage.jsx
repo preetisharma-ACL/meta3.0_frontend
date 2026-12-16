@@ -36,44 +36,44 @@ const PAGE_SIZE = 25;
 const KINDS = ["", "overspend", "funds", "restore", "undo", "apply"];
 
 // ── palette (same tokens as the 2d/2e screens) ────────────────────────────────
-const EYEBROW = "text-[11px] font-bold uppercase tracking-[0.12em] text-[#8f96ad] dark:text-gray-500";
-const INK = "text-[#141826] dark:text-gray-50";
-const MUTED = "text-[#5d6478] dark:text-gray-400";
-const FAINT = "text-[#8f96ad] dark:text-gray-500";
+const EYEBROW = "text-[11px] font-bold uppercase tracking-[0.12em] text-brand-grey dark:text-gray-500";
+const INK = "text-brand-ink dark:text-gray-50";
+const MUTED = "text-brand-mute dark:text-gray-400";
+const FAINT = "text-brand-grey dark:text-gray-500";
 const GRADIENT_TEXT =
-  "bg-gradient-to-r from-[#990010] to-[#e8571c] dark:from-[#E4566A] dark:to-[#F0834A] bg-clip-text text-transparent";
+  "text-brand-crimson dark:text-brand-crimson-light";
 const CARD =
-  "rounded-[18px] border bg-white dark:bg-[#121729] border-[#e3e5ee] dark:border-[#232a42] " +
+  "rounded-[18px] border bg-white dark:bg-[#121729] border-brand-line dark:border-[#232a42] " +
   "shadow-[0_1px_2px_rgba(20,24,38,0.04),0_6px_18px_rgba(20,24,38,0.04)]";
 const CARD_AMBER =
-  "rounded-[18px] border bg-[#FBF3E2] dark:bg-yellow-900/20 border-[#E9AE5C]/60 dark:border-yellow-700/60";
-const CARD_GREY = "rounded-[18px] border bg-[#f3f4f8] dark:bg-[#0f1424] border-[#e3e5ee] dark:border-[#232a42]";
+  "rounded-[18px] border bg-[#FBF3E2] dark:bg-yellow-900/20 border-status-amber-light/60 dark:border-yellow-700/60";
+const CARD_GREY = "rounded-[18px] border bg-[#f3f4f8] dark:bg-brand-navy border-brand-line dark:border-[#232a42]";
 const CARD_RED = "rounded-[18px] border border-[#F0C2C9] bg-[#FDF2F4] dark:border-red-900/50 dark:bg-red-950/25";
 const BTN_DARK =
-  "inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-[#141826] hover:bg-[#1f2740] dark:bg-gray-50 dark:text-[#141826] dark:hover:bg-white disabled:opacity-50 transition-colors";
+  "inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-brand-ink hover:bg-[#1f2740] dark:bg-gray-50 dark:text-brand-ink dark:hover:bg-white disabled:opacity-50 transition-colors";
 const BTN_GHOST =
-  "inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold border border-[#e3e5ee] dark:border-[#2a3350] text-[#141826] dark:text-gray-100 bg-white dark:bg-transparent hover:bg-[#f3f4f8] dark:hover:bg-[#1a2138] disabled:opacity-50 transition-colors";
+  "inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold border border-brand-line dark:border-[#2a3350] text-brand-ink dark:text-gray-100 bg-white dark:bg-transparent hover:bg-[#f3f4f8] dark:hover:bg-[#1a2138] disabled:opacity-50 transition-colors";
 const BTN_GRADIENT =
   "inline-flex items-center justify-center gap-1 px-4 py-2.5 rounded-xl text-sm font-bold text-white " +
-  "bg-gradient-to-r from-[#990010] to-[#e8571c] hover:brightness-110 shadow-[0_8px_18px_-10px_rgba(232,87,28,.9)] disabled:opacity-50 transition whitespace-nowrap";
+  "bg-brand-crimson hover:bg-brand-crimson-dark shadow-[0_8px_18px_-10px_rgba(153,0,16,.9)] disabled:opacity-50 transition whitespace-nowrap";
 const LINK_GHOST =
-  "inline-flex items-center gap-1 text-sm font-semibold text-[#5d6478] hover:text-[#141826] dark:text-gray-400 dark:hover:text-gray-100 disabled:opacity-50 transition-colors";
+  "inline-flex items-center gap-1 text-sm font-semibold text-brand-mute hover:text-brand-ink dark:text-gray-400 dark:hover:text-gray-100 disabled:opacity-50 transition-colors";
 const SELECT =
-  "appearance-none pl-4 pr-9 py-2.5 rounded-xl text-sm font-bold bg-white dark:bg-[#121729] text-[#141826] dark:text-gray-100 border border-[#e3e5ee] dark:border-[#232a42] shadow-[0_1px_2px_rgba(20,24,38,0.05)] focus:outline-none focus:ring-2 focus:ring-[#990010]/20 cursor-pointer max-w-[240px] truncate";
+  "appearance-none pl-4 pr-9 py-2.5 rounded-xl text-sm font-bold bg-white dark:bg-[#121729] text-brand-ink dark:text-gray-100 border border-brand-line dark:border-[#232a42] shadow-[0_1px_2px_rgba(20,24,38,0.05)] focus:outline-none focus:ring-2 focus:ring-brand-crimson/20 cursor-pointer max-w-[240px] truncate";
 
 const KIND_TONE = {
-  overspend: "bg-[#fbe9ea] text-[#990010] dark:bg-red-900/30 dark:text-red-300",
-  funds: "bg-[#FBF3E2] text-[#B07A14] dark:bg-amber-900/30 dark:text-amber-300",
-  restore: "bg-[#E9F7F1] text-[#15966A] dark:bg-green-900/30 dark:text-green-300",
-  undo: "bg-[#EEF2F7] text-[#141826] dark:bg-[#1A2B45] dark:text-[#A9C1E0]",
-  apply: "bg-[#EEF2F7] text-[#141826] dark:bg-[#1A2B45] dark:text-[#A9C1E0]",
+  overspend: "bg-brand-crimson-tint text-brand-crimson dark:bg-red-900/30 dark:text-red-300",
+  funds: "bg-[#FBF3E2] text-status-amber dark:bg-amber-900/30 dark:text-amber-300",
+  restore: "bg-[#E9F7F1] text-status-green dark:bg-green-900/30 dark:text-green-300",
+  undo: "bg-[#EEF2F7] text-brand-ink dark:bg-[#1A2B45] dark:text-[#A9C1E0]",
+  apply: "bg-[#EEF2F7] text-brand-ink dark:bg-[#1A2B45] dark:text-[#A9C1E0]",
 };
 const RESULT_TONE = {
-  done: "text-[#15966A] dark:text-emerald-300",
-  dry_run: "text-[#B07A14] dark:text-[#E9AE5C]",
-  blocked: "text-[#B07A14] dark:text-[#E9AE5C]",
-  failed: "text-[#990010] dark:text-[#E4566A]",
-  skipped: "text-[#8f96ad] dark:text-gray-500",
+  done: "text-status-green dark:text-emerald-300",
+  dry_run: "text-status-amber dark:text-status-amber-light",
+  blocked: "text-status-amber dark:text-status-amber-light",
+  failed: "text-brand-crimson dark:text-brand-crimson-light",
+  skipped: "text-brand-grey dark:text-gray-500",
 };
 const MODE_WORD = { off: "Switched off", dry_run: "Test run: nothing was changed", live: "Live" };
 
@@ -185,7 +185,7 @@ function ChangeRow(props) {
             <Show when={r().restored_at}> · restored {whenText(r().restored_at)}</Show>
           </p>
           <Show when={failed() && text(r().error)}>
-            <p class="mt-2 text-sm font-semibold text-[#990010] dark:text-[#E4566A] break-words">Meta said: {r().error}</p>
+            <p class="mt-2 text-sm font-semibold text-brand-crimson dark:text-brand-crimson-light break-words">Meta said: {r().error}</p>
           </Show>
           <Show when={!failed() && text(r().error)}>
             <p class={`mt-1 text-xs ${MUTED} break-words`}>{r().error}</p>
@@ -211,7 +211,7 @@ function ChangeRow(props) {
       </div>
 
       <Show when={confirming()}>
-        <div class="mt-3 rounded-xl border border-[#e3e5ee] dark:border-[#2a3350] bg-[#f8f9fb] dark:bg-[#0f1424] p-3">
+        <div class="mt-3 rounded-xl border border-brand-line dark:border-[#2a3350] bg-[#f8f9fb] dark:bg-brand-navy p-3">
           <p class={EYEBROW}>Undo this change?</p>
           <p class={`mt-1 text-sm ${INK}`}>
             {text(r().campaign_name) || "The campaign"} goes back to {rupees(r().before_budget)}
@@ -430,7 +430,7 @@ export default function BudgetControlPage() {
       {/* ── Mode banner ───────────────────────────────────────────────────── */}
       <Show when={data() && mode() !== "live"}>
         <div class={`${mode() === "off" ? CARD_GREY : CARD_AMBER} px-5 py-3 mb-6 flex items-center gap-3`}>
-          <span class={`w-2 h-2 rounded-full flex-none ${mode() === "off" ? "bg-[#8f96ad]" : "bg-[#E9AE5C]"}`} aria-hidden="true" />
+          <span class={`w-2 h-2 rounded-full flex-none ${mode() === "off" ? "bg-brand-grey" : "bg-status-amber-light"}`} aria-hidden="true" />
           <p class={`text-sm font-bold ${INK}`}>
             {MODE_WORD[mode()] ?? mode()}
             <span class={`font-semibold ${MUTED}`}>
@@ -443,7 +443,7 @@ export default function BudgetControlPage() {
       </Show>
       <Show when={data() && mode() === "live" && d().writes_enabled === false}>
         <div class={`${CARD_AMBER} px-5 py-3 mb-6 flex items-center gap-3`}>
-          <span class="w-2 h-2 rounded-full flex-none bg-[#E9AE5C]" aria-hidden="true" />
+          <span class="w-2 h-2 rounded-full flex-none bg-status-amber-light" aria-hidden="true" />
           <p class={`text-sm font-bold ${INK}`}>
             Meta changes are switched off on this server
             <span class={`font-semibold ${MUTED}`}> · every change is logged as blocked until META_WRITES_ENABLED is on.</span>
@@ -457,7 +457,7 @@ export default function BudgetControlPage() {
 
       {/* ── Filters ───────────────────────────────────────────────────────── */}
       <div class="flex flex-wrap items-center gap-2 mb-5">
-        <div class="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-white dark:bg-[#121729] border border-[#e3e5ee] dark:border-[#232a42]">
+        <div class="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-white dark:bg-[#121729] border border-brand-line dark:border-[#232a42]">
           <For each={KINDS}>
             {(k) => (
               <button
@@ -465,8 +465,8 @@ export default function BudgetControlPage() {
                 onClick={() => setKind(k)}
                 class={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors ${
                   kind() === k
-                    ? "bg-[#141826] text-white dark:bg-gray-50 dark:text-[#141826]"
-                    : "text-[#5d6478] dark:text-gray-400 hover:text-[#141826] dark:hover:text-gray-100"
+                    ? "bg-brand-ink text-white dark:bg-gray-50 dark:text-brand-ink"
+                    : "text-brand-mute dark:text-gray-400 hover:text-brand-ink dark:hover:text-gray-100"
                 }`}
               >
                 {k ? KIND_LABEL[k] : "All"}
@@ -481,7 +481,7 @@ export default function BudgetControlPage() {
               <option value="">All CMs</option>
               <For each={cms()}>{(m) => <option value={String(m.id)}>{m.name}</option>}</For>
             </select>
-            <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#5d6478] dark:text-gray-400">▾</span>
+            <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-brand-mute dark:text-gray-400">▾</span>
           </label>
         </Show>
         <Show when={clients().length}>
@@ -491,7 +491,7 @@ export default function BudgetControlPage() {
               <option value="">All clients</option>
               <For each={clients()}>{(c) => <option value={String(c.id)}>{c.name}</option>}</For>
             </select>
-            <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#5d6478] dark:text-gray-400">▾</span>
+            <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-brand-mute dark:text-gray-400">▾</span>
           </label>
         </Show>
         <Show when={data()}>
@@ -512,7 +512,7 @@ export default function BudgetControlPage() {
           when={rows().length}
           fallback={
             <div class={`${CARD} px-5 py-6 text-sm ${MUTED}`}>
-              <span class="text-[#15966A] dark:text-emerald-300 font-bold">✓</span>{" "}
+              <span class="text-status-green dark:text-emerald-300 font-bold">✓</span>{" "}
               {kind() || cm() || clientId()
                 ? "No changes match these filters."
                 : mode() === "dry_run"

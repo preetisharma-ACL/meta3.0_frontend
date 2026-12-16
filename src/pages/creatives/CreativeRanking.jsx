@@ -260,7 +260,7 @@ export default function CreativeRanking() {
 export function UnknownCodesPanel(props) {
   const rows = () => sortRows(props.codes, props.sort);
   return (
-    <div class="mt-8 rounded-xl border border-[#e8571c]/40 bg-[#FDF6E9] dark:bg-yellow-900/10 dark:border-yellow-800 p-5">
+    <div class="mt-8 rounded-xl border border-status-amber/40 bg-[#FDF6E9] dark:bg-yellow-900/10 dark:border-yellow-800 p-5">
       <h2 class="text-base font-bold text-[#7A5410] dark:text-yellow-200">Unknown codes</h2>
       <p class="mb-3 text-sm text-[#7A5410]/80 dark:text-yellow-200/80">
         Codes used in Meta ad names but not in the library, usually a typo.

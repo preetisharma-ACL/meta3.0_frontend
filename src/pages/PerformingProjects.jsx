@@ -309,7 +309,7 @@ const PerformingProjects = () => {
                 </span>
               )}
               {qual() && (
-                <span class="flex items-center gap-2 px-3 py-1 text-xs rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300">
+                <span class="flex items-center gap-2 px-3 py-1 text-xs rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300">
                   {qual()}%+
                   <button onClick={() => setQual("")}>✕</button>
                 </span>

@@ -295,7 +295,7 @@ const PRIORITY = {
   },
   urgent: {
     label: "Urgent",
-    chip: "bg-orange-100 text-orange-800 ring-orange-300 dark:bg-orange-900/40 dark:text-orange-200 dark:ring-orange-700",
+    chip: "bg-amber-100 text-amber-800 ring-amber-300 dark:bg-amber-900/40 dark:text-amber-200 dark:ring-amber-700",
   },
   high: {
     label: "High",
@@ -2138,12 +2138,12 @@ export default function FundRequests() {
       <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
         <div>
           <h1 class="flex items-center gap-2.5 text-2xl font-bold tracking-tight">
-            <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#7E1522] via-[#990010] via-70% to-[#C4802B] text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
+            <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-crimson-dark to-brand-crimson text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
               <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l2.5 2.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </span>
-            <span class="inline-block pb-0.5 leading-tight bg-gradient-to-r from-[#7E1522] via-[#990010] via-72% to-[#C4802B] dark:from-[#D9455E] dark:via-[#E4566A] dark:to-[#E9AE5C] bg-clip-text text-transparent">
+            <span class="inline-block pb-0.5 leading-tight bg-gradient-to-r from-brand-crimson-dark to-brand-crimson dark:from-brand-crimson-light dark:to-brand-crimson-pale bg-clip-text text-transparent">
               Fund Requests
             </span>
           </h1>
@@ -2212,7 +2212,7 @@ export default function FundRequests() {
           valueClass="text-[#990010]"
           border="border-[#990010]/30"
         />
-        <Tile label="Urgent" value={queue() ? num(counts().urgent ?? 0) : "…"} valueClass="text-orange-600 dark:text-orange-300" border="border-orange-300/60 dark:border-orange-800" />
+        <Tile label="Urgent" value={queue() ? num(counts().urgent ?? 0) : "…"} valueClass="text-amber-600 dark:text-amber-300" border="border-amber-300/60 dark:border-amber-800" />
         <Tile label="High" value={queue() ? num(counts().high ?? 0) : "…"} valueClass="text-amber-600 dark:text-amber-300" border="border-amber-300/60 dark:border-amber-800" />
         <Tile label="Normal" value={queue() ? num(counts().normal ?? 0) : "…"} valueClass="text-gray-700 dark:text-gray-200" />
         <Tile
@@ -2274,7 +2274,7 @@ export default function FundRequests() {
                           <AccountCell account={r.ad_account} />
                           <Show when={Number(r.unset_payer_topups) > 0}>
                             <span
-                              class="flex-none mt-1.5 w-2 h-2 rounded-full bg-[#e8571c]"
+                              class="flex-none mt-1.5 w-2 h-2 rounded-full bg-status-amber"
                               title={`${r.unset_payer_topups} top-up${Number(r.unset_payer_topups) === 1 ? "" : "s"} without a payer`}
                             />
                           </Show>

@@ -48,7 +48,7 @@ function Costs() {
   const chatCols = [
     // Only an admin can open someone else's chat; a Tier 1 manager sees the numbers.
     { key: "title", label: "Chat", render: (r) => (isAdmin()
-      ? <a class="font-semibold text-[#990010]" href={`/campaigns/chat?thread=${r.id}`}>{r.title || "Untitled"}</a>
+      ? <a class="font-semibold text-brand-crimson dark:text-brand-crimson-light" href={`/campaigns/chat?thread=${r.id}`}>{r.title || "Untitled"}</a>
       : <span class="font-semibold">{r.title || "Untitled"}</span>) },
     { key: "client", label: "Client", render: (r) => (
       <span>{r.client || "—"}<Show when={r.client}><PilotBadge name={r.client} /></Show></span>
@@ -79,16 +79,16 @@ function Costs() {
         </div>
 
         <Card class="p-4 mb-4">
-          <p class="text-sm font-semibold text-[#141826] dark:text-gray-100">
+          <p class="text-sm font-semibold text-brand-ink dark:text-gray-100">
             Chat spend today: {rs(d().caps.spent_today_inr)}
             <Show when={pct() != null}> of {rs(d().caps.daily_inr)} ({pct()}%)</Show>
           </p>
           <Show when={pct() != null}>
             <div class="mt-2 h-2 rounded-full bg-[#F1F4F9] dark:bg-gray-800 overflow-hidden">
-              <div class={`h-full rounded-full ${pct() >= 100 ? "bg-[#990010]" : pct() >= 80 ? "bg-[#B07A14]" : "bg-[#15966A]"}`} style={{ width: `${pct()}%` }} />
+              <div class={`h-full rounded-full ${pct() >= 100 ? "bg-brand-crimson" : pct() >= 80 ? "bg-status-amber" : "bg-status-green"}`} style={{ width: `${pct()}%` }} />
             </div>
           </Show>
-          <p class="mt-2 text-xs text-[#5d6478]">
+          <p class="mt-2 text-xs text-brand-mute">
             When the day's limit is used up, new chat messages are refused until tomorrow and Quick launch still works. Admins get an alert at 80% and at 100%.
             One person may use {rs(d().caps.user_daily_inr)} a day (admins have no personal limit). $1 is counted as ₹{d().usd_inr}.
           </p>
@@ -96,7 +96,7 @@ function Costs() {
 
         <div class="grid lg:grid-cols-2 gap-4 mb-4">
           <Card>
-            <h2 class="px-4 pt-3 text-sm font-bold text-[#141826] dark:text-gray-50">By feature</h2>
+            <h2 class="px-4 pt-3 text-sm font-bold text-brand-ink dark:text-gray-50">By feature</h2>
             <Show when={d().by_purpose.length} fallback={<Empty>No AI calls in this period.</Empty>}>
               <Table
                 rows={d().by_purpose}
@@ -111,7 +111,7 @@ function Costs() {
             </Show>
           </Card>
           <Card>
-            <h2 class="px-4 pt-3 text-sm font-bold text-[#141826] dark:text-gray-50">By person</h2>
+            <h2 class="px-4 pt-3 text-sm font-bold text-brand-ink dark:text-gray-50">By person</h2>
             <Show when={d().by_user.length} fallback={<Empty>No AI calls in this period.</Empty>}>
               <Table
                 rows={d().by_user}
@@ -126,14 +126,14 @@ function Costs() {
         </div>
 
         <Card class="mb-4">
-          <h2 class="px-4 pt-3 text-sm font-bold text-[#141826] dark:text-gray-50">Launch chats</h2>
+          <h2 class="px-4 pt-3 text-sm font-bold text-brand-ink dark:text-gray-50">Launch chats</h2>
           <Show when={d().launch_threads.length} fallback={<Empty>No launch chats in this period.</Empty>}>
             <Table rows={d().launch_threads} cols={chatCols} />
           </Show>
         </Card>
         <Show when={d().other_threads.length}>
           <Card>
-            <h2 class="px-4 pt-3 text-sm font-bold text-[#141826] dark:text-gray-50">Chats about a campaign</h2>
+            <h2 class="px-4 pt-3 text-sm font-bold text-brand-ink dark:text-gray-50">Chats about a campaign</h2>
             <Table rows={d().other_threads} cols={chatCols} />
           </Card>
         </Show>

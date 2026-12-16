@@ -27,7 +27,7 @@ const LEVEL = {
   },
   warning: {
     icon: AlertTriangle,
-    box: "border-[#e8571c]/40 bg-[#FDF6E9] text-[#7A5410] dark:bg-yellow-900/20 dark:border-yellow-800 dark:text-yellow-200",
+    box: "border-status-amber/40 bg-[#FDF6E9] text-[#7A5410] dark:bg-yellow-900/20 dark:border-yellow-800 dark:text-yellow-200",
   },
   fixed: {
     icon: CheckCircle2,

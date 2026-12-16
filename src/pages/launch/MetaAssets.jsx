@@ -47,13 +47,13 @@ function KindCard(p) {
   return (
     <Card class="p-5">
       <div class="flex items-center gap-2 mb-1">
-        <h3 class="text-sm font-bold text-[#141826] dark:text-gray-50">{ASSET_KIND_LABEL[p.kind]}</h3>
+        <h3 class="text-sm font-bold text-brand-ink dark:text-gray-50">{ASSET_KIND_LABEL[p.kind]}</h3>
         <Show when={p.locked} fallback={<Badge tone="gold">Nothing set yet</Badge>}>
           <Badge tone="green">Locked to this list</Badge>
         </Show>
       </div>
       <Show when={rows().length} fallback={
-        <p class="text-xs text-[#8f96ad] mb-2">
+        <p class="text-xs text-brand-grey mb-2">
           {p.kind === "ad_account"
             ? "Nothing on the list. Until something is added, every ad account is offered."
             : `Nothing on the list. Until something is added, a campaign manager can pick any ${KIND_WORD[p.kind]} Meta lists for the ad account, but can't type an ID.`}
@@ -61,20 +61,20 @@ function KindCard(p) {
       }>
         <ul class="mb-2">
           <For each={rows()}>{(a) => (
-            <li class="py-2 border-b border-[#e3e5ee] dark:border-gray-700 last:border-0 flex items-start justify-between gap-3">
+            <li class="py-2 border-b border-brand-line dark:border-gray-700 last:border-0 flex items-start justify-between gap-3">
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="text-sm font-semibold text-[#141826] dark:text-gray-100 truncate">{a.name || a.meta_id}</span>
+                  <span class="text-sm font-semibold text-brand-ink dark:text-gray-100 truncate">{a.name || a.meta_id}</span>
                   <Show when={a.is_usual}><Badge tone="navy">The usual one</Badge></Show>
                 </div>
-                <p class="text-xs text-[#8f96ad] tabular-nums">{a.meta_id}<Show when={a.page_id}> · on Page {a.page_id}</Show></p>
-                <p class="text-xs text-[#8f96ad]">Added by {a.added_by || "META"} · {fmtWhen(a.added_at)}</p>
+                <p class="text-xs text-brand-grey tabular-nums">{a.meta_id}<Show when={a.page_id}> · on Page {a.page_id}</Show></p>
+                <p class="text-xs text-brand-grey">Added by {a.added_by || "META"} · {fmtWhen(a.added_at)}</p>
                 <Show when={a.override_reason}>
-                  <p class="text-xs text-[#B07A14]">Added anyway: {a.override_reason}</p>
+                  <p class="text-xs text-status-amber">Added anyway: {a.override_reason}</p>
                 </Show>
               </div>
               <Show when={p.canEdit}>
-                <button type="button" class="text-xs font-semibold text-[#990010] underline shrink-0"
+                <button type="button" class="text-xs font-semibold text-brand-crimson dark:text-brand-crimson-light underline shrink-0"
                   onClick={() => confirm(`Take ${a.name || a.meta_id} off the ${KIND_WORD[p.kind]}s this client may use?`) && p.onRemove(p.kind, a.meta_id)}>
                   Take off
                 </button>
@@ -85,7 +85,7 @@ function KindCard(p) {
       </Show>
       <Show when={p.canEdit}>
         <Show when={adding()} fallback={
-          <button type="button" class="text-xs font-semibold text-[#990010] underline" onClick={() => setAdding(true)}>
+          <button type="button" class="text-xs font-semibold text-brand-crimson dark:text-brand-crimson-light underline" onClick={() => setAdding(true)}>
             Add one
           </button>
         }>
@@ -101,13 +101,13 @@ function KindCard(p) {
                 <input class={inputCls} value={pageId()} onInput={(e) => setPageId(e.currentTarget.value)} />
               </Field>
             </Show>
-            <label class="flex items-center gap-2 text-xs text-[#5d6478] dark:text-gray-400 mb-3">
+            <label class="flex items-center gap-2 text-xs text-brand-mute dark:text-gray-400 mb-3">
               <input type="checkbox" checked={usual()} onChange={(e) => setUsual(e.currentTarget.checked)} />
               This is the usual one — fill it in by default
             </label>
             <div class="flex items-center gap-2">
               <Button kind="primary" class="!min-h-[34px]" disabled={busy()} onClick={add}>{busy() ? "Saving…" : "Approve it"}</Button>
-              <button type="button" class="text-xs text-[#8f96ad]" onClick={() => setAdding(false)}>Cancel</button>
+              <button type="button" class="text-xs text-brand-grey" onClick={() => setAdding(false)}>Cancel</button>
             </div>
           </div>
         </Show>
@@ -224,17 +224,17 @@ export default function MetaAssets(props) {
       {/* ── "Page not listed?" — what campaign managers have asked for ───────── */}
       <Show when={others().length}>
         <Card class="p-5 mb-4">
-          <h2 class="text-base font-bold text-[#141826] dark:text-gray-50 mb-2">Waiting for a decision ({others().length})</h2>
+          <h2 class="text-base font-bold text-brand-ink dark:text-gray-50 mb-2">Waiting for a decision ({others().length})</h2>
           <ul>
             <For each={others()}>{(r) => (
-              <li class="py-2.5 border-b border-[#e3e5ee] dark:border-gray-700 last:border-0">
+              <li class="py-2.5 border-b border-brand-line dark:border-gray-700 last:border-0">
                 <div class="flex items-start justify-between gap-3 flex-wrap">
                   <div class="min-w-0">
-                    <p class="text-sm font-semibold text-[#141826] dark:text-gray-100">
+                    <p class="text-sm font-semibold text-brand-ink dark:text-gray-100">
                       {r.client_name}<PilotBadge clientId={r.client_id} name={r.client_name} /> · {r.kind_label} · {r.name || r.meta_id}
                     </p>
-                    <p class="text-xs text-[#8f96ad] tabular-nums">{r.meta_id}<Show when={r.page_id}> · on Page {r.page_id}</Show></p>
-                    <p class="text-xs text-[#8f96ad]">Asked by {r.requested_by || "someone"} · {fmtWhen(r.requested_at)}</p>
+                    <p class="text-xs text-brand-grey tabular-nums">{r.meta_id}<Show when={r.page_id}> · on Page {r.page_id}</Show></p>
+                    <p class="text-xs text-brand-grey">Asked by {r.requested_by || "someone"} · {fmtWhen(r.requested_at)}</p>
                     <Show when={r.reason}><p class="text-sm mt-0.5">“{r.reason}”</p></Show>
                   </div>
                   <div class="flex items-center gap-2 shrink-0">
@@ -255,7 +255,7 @@ export default function MetaAssets(props) {
             <For each={opts()?.data?.clients || []}>{(c) => <option value={c.id}>{c.name}{isPilotClient({ clientId: c.id }) ? " · Pilot" : ""}</option>}</For>
           </select>
         </Field>
-        <p class="text-xs text-[#8f96ad]">
+        <p class="text-xs text-brand-grey">
           Only an admin or a Tier 1 campaign manager can change a list. Everyone else can read it, and
           can ask for something to be added from the launch form.
         </p>
@@ -274,8 +274,8 @@ export default function MetaAssets(props) {
               <Card class="p-5 mb-4">
                 <div class="flex items-start justify-between gap-3 flex-wrap">
                   <div class="min-w-0">
-                    <h2 class="text-base font-bold text-[#141826] dark:text-gray-50">Fill the list from this client's campaigns</h2>
-                    <p class="text-xs text-[#8f96ad] mt-0.5 max-w-2xl">
+                    <h2 class="text-base font-bold text-brand-ink dark:text-gray-50">Fill the list from this client's campaigns</h2>
+                    <p class="text-xs text-brand-grey mt-0.5 max-w-2xl">
                       META reads the Pages, ad accounts, lead forms and Instagram accounts this client's campaigns used in the last 180 days.
                       It only reads Meta. Each one is listed for you to check; nothing is approved until you approve it.
                     </p>
@@ -292,13 +292,13 @@ export default function MetaAssets(props) {
                 <Show when={mine().length}>
                   <ul class="mt-3">
                     <For each={mine()}>{(r) => (
-                      <li class="py-2 border-b border-[#e3e5ee] dark:border-gray-700 last:border-0 flex items-start justify-between gap-3 flex-wrap">
+                      <li class="py-2 border-b border-brand-line dark:border-gray-700 last:border-0 flex items-start justify-between gap-3 flex-wrap">
                         <div class="min-w-0">
-                          <p class="text-sm font-semibold text-[#141826] dark:text-gray-100">{r.kind_label} · {r.name || r.meta_id}</p>
-                          <p class="text-xs text-[#8f96ad] tabular-nums">{r.meta_id}<Show when={r.page_id}> · on Page {r.page_id}</Show></p>
-                          <Show when={r.reason}><p class="text-xs text-[#5d6478]">{r.reason}</p></Show>
+                          <p class="text-sm font-semibold text-brand-ink dark:text-gray-100">{r.kind_label} · {r.name || r.meta_id}</p>
+                          <p class="text-xs text-brand-grey tabular-nums">{r.meta_id}<Show when={r.page_id}> · on Page {r.page_id}</Show></p>
+                          <Show when={r.reason}><p class="text-xs text-brand-mute">{r.reason}</p></Show>
                           <Show when={(found()?.left || []).find((x) => x.id === r.id)}>
-                            <p class="text-xs text-[#990010]">Left waiting: {(found().left.find((x) => x.id === r.id) || {}).why}</p>
+                            <p class="text-xs text-brand-crimson dark:text-brand-crimson-light">Left waiting: {(found().left.find((x) => x.id === r.id) || {}).why}</p>
                           </Show>
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
@@ -336,7 +336,7 @@ export default function MetaAssets(props) {
       </Show>
 
       <Modal open={why.open} title="Another client uses this" onClose={() => setWhy("open", false)}>
-        <p class="text-sm text-[#990010] mb-3">{why.message}</p>
+        <p class="text-sm text-brand-crimson dark:text-brand-crimson-light mb-3">{why.message}</p>
         <Field label="Why may both clients be advertised on it? This is kept with the approval.">
           <textarea class={inputCls} rows="3" maxlength="300" value={why.reason} onInput={(e) => setWhy("reason", e.currentTarget.value)}
             placeholder="e.g. The builder's own Page, shared by both channel partners" />

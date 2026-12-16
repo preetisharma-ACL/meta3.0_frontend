@@ -160,16 +160,16 @@ function AnimatedCollapse(props) {
 }
 
 // ── Nav item class sets (project theme) ───────────────────────────────────────
-// Crimson #990010 / navy #141826 / gold #e8571c — the same palette every ledger
+// Crimson #990010 / navy #141826 (src/styles/brand.js) — the same palette every ledger
 // and KPI card on this dashboard uses. The nav used to be blue-500/blue-50,
 // which belonged to no other screen in the product.
 const NAV_BASE =
-  "group relative flex items-center gap-2.5 px-2.5 min-h-[44px] rounded-[10px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#e8571c]";
+  "group relative flex items-center gap-2.5 px-2.5 min-h-[44px] rounded-[10px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand-crimson-light";
 
 // Tinted wash + a hairline inset ring, so the active row reads as a raised
 // surface rather than a flat colour block.
 const NAV_ACTIVE =
-  "bg-gradient-to-r from-[#990010] to-[#e8571c] text-white shadow-[0_8px_18px_-10px_rgba(232,87,28,.8)]";
+  "bg-brand-crimson text-white shadow-[0_8px_18px_-10px_rgba(153,0,16,.8)]";
 
 const NAV_INACTIVE = "text-[#e6e8f2] hover:bg-white/[.05]";
 
@@ -507,7 +507,7 @@ export default function Sidebar() {
             isCollapsed() ? "justify-center" : ""
           }`}
         >
-          <span class="w-9 h-9 flex-none rounded-[10px] bg-gradient-to-br from-[#990010] to-[#e8571c] grid place-items-center text-white font-extrabold text-[15px] shadow-[0_6px_14px_-6px_rgba(232,87,28,.7)]">
+          <span class="w-9 h-9 flex-none rounded-[10px] bg-gradient-to-br from-brand-crimson to-brand-crimson-dark grid place-items-center text-white font-extrabold text-[15px] shadow-[0_6px_14px_-6px_rgba(153,0,16,.7)]">
             A
           </span>
           <Show when={!isCollapsed()}>
@@ -536,7 +536,7 @@ export default function Sidebar() {
                     <span class="relative flex-shrink-0 opacity-90">
                       {item.icon()}
                       <Show when={isCollapsed() && item.badge}>
-                        <span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#e8571c] ring-2 ring-[#0f1424]" />
+                        <span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-brand-crimson-light ring-2 ring-brand-navy" />
                       </Show>
                     </span>
                     <Show when={!isCollapsed()}>
@@ -553,7 +553,7 @@ export default function Sidebar() {
                 <div>
                   <button
                     title={isCollapsed() ? item.name : undefined}
-                    class={`group w-full flex items-center gap-2.5 px-2.5 min-h-[44px] rounded-[10px] text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#e8571c] ${
+                    class={`group w-full flex items-center gap-2.5 px-2.5 min-h-[44px] rounded-[10px] text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand-crimson-light ${
                       openMenu() === item.name ? "text-white" : "text-[#e6e8f2] hover:bg-white/[.05]"
                     } ${isCollapsed() ? "justify-center" : ""}`}
                     onClick={() => setOpenMenu(openMenu() === item.name ? null : item.name)}
@@ -561,7 +561,7 @@ export default function Sidebar() {
                     <span class="relative flex-shrink-0 opacity-85">
                       {item.icon()}
                       <Show when={openMenu() !== item.name && subBadge(item)}>
-                        <span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#e8571c] ring-2 ring-[#0f1424]" />
+                        <span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-brand-crimson-light ring-2 ring-brand-navy" />
                       </Show>
                     </span>
                     <Show when={!isCollapsed()}>
@@ -590,11 +590,11 @@ export default function Sidebar() {
                           <A
                             href={sub.path}
                             title={isCollapsed() ? sub.name : undefined}
-                            class={`relative flex items-center gap-2 rounded-[9px] min-h-[38px] text-[14.5px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#e8571c] ${
+                            class={`relative flex items-center gap-2 rounded-[9px] min-h-[38px] text-[14.5px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-brand-crimson-light ${
                               isCollapsed() ? "justify-center px-0" : "px-3"
                             } ${
                               isActive(sub.path)
-                                ? "bg-gradient-to-r from-[#990010] to-[#e8571c] text-white font-semibold shadow-[0_8px_18px_-10px_rgba(232,87,28,.8)]"
+                                ? "bg-brand-crimson text-white font-semibold shadow-[0_8px_18px_-10px_rgba(153,0,16,.8)]"
                                 : "text-[#c9cee0] hover:bg-white/[.05] hover:text-white"
                             }`}
                           >
@@ -602,7 +602,7 @@ export default function Sidebar() {
                               <span class="relative">
                                 {sub.icon?.()}
                                 <Show when={sub.badge}>
-                                  <span class="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-[#e8571c] ring-2 ring-[#0f1424]" />
+                                  <span class="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-brand-crimson-light ring-2 ring-brand-navy" />
                                 </Show>
                               </span>
                             </Show>

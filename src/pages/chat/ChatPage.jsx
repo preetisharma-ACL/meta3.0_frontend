@@ -74,7 +74,7 @@ function StartScreen(props) {
       <PageHeader
         title="Launch by chat"
         sub="Tell Claude about the campaign in your own words. It reads the client's past campaigns, fills the draft and asks only what it can't work out. Nothing is created in Meta until you press “Create paused in Meta”, and it spends only after a Tier 1 manager or an admin approves it."
-        actions={<a class="text-sm font-semibold text-[#990010]" href="/campaigns/launch">Quick launch and the full form →</a>}
+        actions={<a class="text-sm font-semibold text-brand-crimson dark:text-brand-crimson-light" href="/campaigns/launch">Quick launch and the full form →</a>}
       />
       <Card class="p-4 sm:p-5 mb-5">
         <form onSubmit={start}>
@@ -98,7 +98,7 @@ function StartScreen(props) {
             <p class="mb-3 rounded-lg border border-[#F2DFB6] bg-[#FBF3E2] px-3 py-2 text-sm text-[#7a5410]">{refused()}</p>
           </Show>
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <p class="text-xs text-[#8f96ad] max-w-xl">
+            <p class="text-xs text-brand-grey max-w-xl">
               Don't type phone numbers or emails of leads: Claude never needs them. You can attach the videos and the image once the chat is open.
             </p>
             <Button kind="primary" type="submit" disabled={!ready() || busy()}>{busy() ? "Starting…" : "Start"}</Button>
@@ -106,7 +106,7 @@ function StartScreen(props) {
         </form>
       </Card>
 
-      <h2 class="mb-2 text-sm font-bold text-[#141826] dark:text-gray-50">{isAdmin() ? "All chats" : "Your chats"}</h2>
+      <h2 class="mb-2 text-sm font-bold text-brand-ink dark:text-gray-50">{isAdmin() ? "All chats" : "Your chats"}</h2>
       <ErrorNote error={chats()?.failed} />
       <Card>
         <Show when={!chats.loading || chats()} fallback={<Loading />}>

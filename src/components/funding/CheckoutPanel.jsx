@@ -95,7 +95,7 @@ function AskAmount(props) {
             type="button"
             onClick={start}
             disabled={!props.canEdit}
-            class="mt-1 block text-left text-[56px] leading-none font-extrabold tabular-nums tracking-tight text-[#141826] dark:text-gray-50 disabled:cursor-default rounded-lg focus:outline-none focus:ring-2 focus:ring-[#e8571c]/30"
+            class="mt-1 block text-left text-[56px] leading-none font-extrabold tabular-nums tracking-tight text-[#141826] dark:text-gray-50 disabled:cursor-default rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-crimson/30"
             title={props.canEdit ? "Tap to change" : undefined}
           >
             {money(props.amount)}

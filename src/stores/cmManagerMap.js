@@ -29,7 +29,7 @@ const PALETTE = [
   "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-300",
   "bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300",
   "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300",
-  "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300",
+  "bg-[#EEF2F7] text-brand-ink dark:bg-[#1A2B45] dark:text-[#A9C1E0]",
   "bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-300",
 ];
 

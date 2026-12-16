@@ -1,11 +1,12 @@
 import { createSignal, createEffect, For, Show, onCleanup } from "solid-js";
 import { Check, ArrowRight, X } from "lucide-solid";
+import { BRAND, STATUS } from "../../styles/brand";
 
 // ─── Profile saved — celebration popup ────────────────────────────────────────
 // Shown by Settings after PATCH /auth/me/ succeeds. Lists exactly what changed
 // (old → new) so the user can see the save landed, with party bubbles rising
 // through the card and a confetti burst from the check badge. Brand colours
-// throughout (crimson #990010 → gold #e8571c).
+// throughout (crimson #990010 → dark crimson #7E1522; see src/styles/brand.js).
 //
 // Props: data — null (closed) or { changes: [{ label, from, to }], emailChanged }
 //        onClose — called on Done, ×, backdrop click, Esc, or the auto-close.
@@ -14,12 +15,12 @@ const AUTO_CLOSE_MS = 8000;
 
 const BUBBLE_TINTS = [
   "172, 35, 52", // crimson
-  "216, 154, 43", // gold
-  "196, 85, 47", // ember
+  "228, 86, 106", // light crimson
+  "126, 21, 34", // dark crimson
   "199, 158, 238", // lavender (the page wash)
-  "233, 174, 92", // marigold
+  "243, 203, 209", // pale crimson
 ];
-const CONFETTI_COLORS = ["#990010", "#e8571c", "#C4552F", "#E9AE5C", "#7E1522", "#C79EEE"];
+const CONFETTI_COLORS = [BRAND.crimson, BRAND["crimson-dark"], BRAND["crimson-light"], STATUS["amber-light"], BRAND.ink, "#C79EEE"];
 
 const makeBubbles = () =>
   Array.from({ length: 16 }, (_, i) => ({
@@ -133,12 +134,12 @@ export default function ProfileSavedPopup(props) {
           <div class="relative px-6 sm:px-8 pt-9 pb-6 text-center">
             {/* Check badge with pulse rings and a confetti burst */}
             <div class="relative mx-auto w-20 h-20">
-              <span class="psp-ring absolute inset-0 rounded-full border-2 border-[#e8571c]/60" />
+              <span class="psp-ring absolute inset-0 rounded-full border-2 border-brand-crimson/60" />
               <span
                 class="psp-ring absolute inset-0 rounded-full border-2 border-[#990010]/40"
                 style={{ "animation-delay": "0.5s" }}
               />
-              <div class="psp-pop relative w-20 h-20 rounded-full bg-[linear-gradient(135deg,#7E1522,#990010_45%,#e8571c)] shadow-[0_10px_25px_-6px_rgba(153,0,16,0.55)] flex items-center justify-center ring-4 ring-white dark:ring-gray-800">
+              <div class="psp-pop relative w-20 h-20 rounded-full bg-gradient-to-br from-brand-crimson-dark to-brand-crimson shadow-[0_10px_25px_-6px_rgba(153,0,16,0.55)] flex items-center justify-center ring-4 ring-white dark:ring-gray-800">
                 <Check class="w-9 h-9 text-white" stroke-width={3} />
               </div>
               <div class="pointer-events-none absolute left-1/2 top-1/2">
@@ -163,7 +164,7 @@ export default function ProfileSavedPopup(props) {
 
             <h2
               id="profile-saved-title"
-              class="mt-5 text-2xl font-bold tracking-tight bg-gradient-to-r from-[#7E1522] via-[#990010] to-[#C4802B] dark:from-[#E4566A] dark:to-[#E9AE5C] bg-clip-text text-transparent"
+              class="mt-5 text-2xl font-bold tracking-tight bg-gradient-to-r from-brand-crimson-dark to-brand-crimson dark:from-brand-crimson-light dark:to-brand-crimson-pale bg-clip-text text-transparent"
             >
               Profile updated!
             </h2>
@@ -188,7 +189,7 @@ export default function ProfileSavedPopup(props) {
                         {c.from || "Not set"}
                       </p>
                       <p class="mt-0.5 flex items-start gap-1.5 text-sm font-semibold text-gray-900 dark:text-white min-w-0">
-                        <ArrowRight class="w-3.5 h-3.5 mt-[3px] shrink-0 text-[#e8571c]" />
+                        <ArrowRight class="w-3.5 h-3.5 mt-[3px] shrink-0 text-brand-crimson dark:text-brand-crimson-light" />
                         <span class="[overflow-wrap:anywhere]">
                           {c.to || "Removed"}
                         </span>
@@ -208,7 +209,7 @@ export default function ProfileSavedPopup(props) {
             <button
               type="button"
               onClick={close}
-              class="mt-6 w-full h-11 rounded-xl text-sm font-semibold text-white shadow-sm bg-[linear-gradient(115deg,#990010,#C4552F_60%,#e8571c)] hover:shadow-md hover:brightness-105 transition"
+              class="mt-6 w-full h-11 rounded-xl text-sm font-semibold text-white shadow-sm bg-brand-crimson hover:bg-brand-crimson-dark hover:shadow-md transition"
             >
               Done
             </button>
@@ -217,7 +218,7 @@ export default function ProfileSavedPopup(props) {
           {/* Auto-close countdown */}
           <div class="absolute bottom-0 left-0 h-[3px] w-full bg-gray-100 dark:bg-gray-700">
             <div
-              class="psp-timer h-full bg-[linear-gradient(90deg,#990010,#e8571c)]"
+              class="psp-timer h-full bg-brand-crimson"
               style={{ "animation-duration": `${AUTO_CLOSE_MS}ms` }}
             />
           </div>
@@ -226,7 +227,7 @@ export default function ProfileSavedPopup(props) {
 
       <style>{`
         .psp-rail {
-          background: linear-gradient(90deg, #990010, #C4552F, #e8571c, #C4552F, #990010);
+          background: linear-gradient(90deg, var(--brand-crimson), var(--brand-crimson-dark), var(--brand-crimson-light), var(--brand-crimson-dark), var(--brand-crimson));
           background-size: 200% 100%;
           animation: psp-rail 3s linear infinite;
         }

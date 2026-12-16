@@ -25,28 +25,28 @@ import { errorMessage, loadErrorMessage } from "../../utils/apiErrors";
 
 const REFRESH_MS = 60_000;
 
-const EYEBROW = "text-[11px] font-bold uppercase tracking-[0.12em] text-[#8f96ad] dark:text-gray-500";
-const INK = "text-[#141826] dark:text-gray-50";
-const MUTED = "text-[#5d6478] dark:text-gray-400";
-const FAINT = "text-[#8f96ad] dark:text-gray-500";
-const RED = "text-[#990010] dark:text-[#E4566A]";
-const GREEN = "text-[#15966A] dark:text-emerald-300";
+const EYEBROW = "text-[11px] font-bold uppercase tracking-[0.12em] text-brand-grey dark:text-gray-500";
+const INK = "text-brand-ink dark:text-gray-50";
+const MUTED = "text-brand-mute dark:text-gray-400";
+const FAINT = "text-brand-grey dark:text-gray-500";
+const RED = "text-brand-crimson dark:text-brand-crimson-light";
+const GREEN = "text-status-green dark:text-emerald-300";
 const GRADIENT_TEXT =
-  "bg-gradient-to-r from-[#990010] to-[#e8571c] dark:from-[#E4566A] dark:to-[#F0834A] bg-clip-text text-transparent";
+  "text-brand-crimson dark:text-brand-crimson-light";
 const CARD =
-  "rounded-[18px] border bg-white dark:bg-[#121729] border-[#e3e5ee] dark:border-[#232a42] " +
+  "rounded-[18px] border bg-white dark:bg-[#121729] border-brand-line dark:border-[#232a42] " +
   "shadow-[0_1px_2px_rgba(20,24,38,0.04),0_6px_18px_rgba(20,24,38,0.04)]";
 const CARD_RED =
-  "rounded-[18px] border bg-gradient-to-b from-white to-[#fff6f3] border-[#f4c4ae] " +
-  "dark:from-[#121729] dark:to-[#1c1621] dark:border-[#5a3328] " +
-  "shadow-[0_1px_2px_rgba(20,24,38,0.04),0_6px_18px_rgba(232,87,28,0.08)]";
+  "rounded-[18px] border bg-gradient-to-b from-white to-[#FDF2F4] border-brand-crimson-pale " +
+  "dark:from-[#121729] dark:to-[#1c1420] dark:border-[#5a2630] " +
+  "shadow-[0_1px_2px_rgba(20,24,38,0.04),0_6px_18px_rgba(153,0,16,0.08)]";
 const BTN_DARK =
-  "inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-[13px] font-bold text-white bg-[#141826] hover:bg-[#1f2740] " +
-  "dark:bg-gray-50 dark:text-[#141826] dark:hover:bg-white disabled:opacity-50 transition";
+  "inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-[13px] font-bold text-white bg-brand-ink hover:bg-[#1f2740] " +
+  "dark:bg-gray-50 dark:text-brand-ink dark:hover:bg-white disabled:opacity-50 transition";
 const BTN_GHOST =
-  "inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-[13px] font-bold border border-[#e3e5ee] dark:border-[#2a3350] " +
-  "text-[#141826] dark:text-gray-100 bg-white dark:bg-transparent hover:bg-[#f3f4f8] dark:hover:bg-[#1a2138] disabled:opacity-50 transition";
-const LINK = "text-sm font-semibold text-[#5d6478] hover:text-[#141826] dark:text-gray-400 dark:hover:text-gray-100 transition-colors";
+  "inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-[13px] font-bold border border-brand-line dark:border-[#2a3350] " +
+  "text-brand-ink dark:text-gray-100 bg-white dark:bg-transparent hover:bg-[#f3f4f8] dark:hover:bg-[#1a2138] disabled:opacity-50 transition";
+const LINK = "text-sm font-semibold text-brand-mute hover:text-brand-ink dark:text-gray-400 dark:hover:text-gray-100 transition-colors";
 
 const text = (v) => (v == null ? "" : String(v));
 const int = (v) => (v == null || v === "" ? "—" : Number(v).toLocaleString("en-IN"));
@@ -115,7 +115,7 @@ function CampaignLine(props) {
           <p class={`text-sm font-semibold ${INK} break-words`}>
             {text(c().name) || `Campaign ${text(c().campaign_id)}`}
             <Show when={c().ignored_today}>
-              <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F1F4F9] text-[#5d6478] dark:bg-gray-800 dark:text-gray-400">
+              <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F1F4F9] text-brand-mute dark:bg-gray-800 dark:text-gray-400">
                 ignored today
               </span>
             </Show>
@@ -130,7 +130,7 @@ function CampaignLine(props) {
             <div class="mt-1 flex flex-wrap gap-1">
               <For each={c().missing_meta_ids}>
                 {(id) => (
-                  <code class="px-1.5 py-0.5 rounded bg-[#F1F4F9] dark:bg-gray-800 text-[11px] text-[#141826] dark:text-gray-200">
+                  <code class="px-1.5 py-0.5 rounded bg-[#F1F4F9] dark:bg-gray-800 text-[11px] text-brand-ink dark:text-gray-200">
                     {text(id)}
                   </code>
                 )}
@@ -200,7 +200,7 @@ function ClientCard(props) {
       <div class="mt-4 space-y-4">
         <For each={cl().projects ?? []}>
           {(p) => (
-            <section class="rounded-xl border border-[#e3e5ee] dark:border-[#2a3350] bg-white/70 dark:bg-[#0f1424]/60 px-4 py-3">
+            <section class="rounded-xl border border-brand-line dark:border-[#2a3350] bg-white/70 dark:bg-brand-navy/60 px-4 py-3">
               <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <p class={`text-sm font-bold ${INK}`}>{text(p.project) || `Project ${text(p.project_id)}`}</p>
                 <p class={`text-xs ${MUTED} tabular-nums`}>
@@ -208,7 +208,7 @@ function ClientCard(props) {
                   <span class={`font-bold ${Number(p.gap) > 0 ? RED : GREEN}`}>gap {int(p.gap)}</span>
                 </p>
               </div>
-              <ul class="mt-3 divide-y divide-[#e3e5ee] dark:divide-[#2a3350]">
+              <ul class="mt-3 divide-y divide-brand-line dark:divide-[#2a3350]">
                 <For each={p.campaigns ?? []}>
                   {(c) => <CampaignLine campaign={c} canFetch={props.canFetch} onChanged={props.onChanged} />}
                 </For>
@@ -351,7 +351,7 @@ export default function LeadCheck() {
               <p class={`text-sm ${MUTED} mb-3`}>
                 Usually a lead entered by hand, or Meta revising its count down. Nothing is lost here, so this is never alerted.
               </p>
-              <ul class="divide-y divide-[#e3e5ee] dark:divide-[#232a42]">
+              <ul class="divide-y divide-brand-line dark:divide-[#232a42]">
                 <For each={crmHigher()}>
                   {(r) => (
                     <li class="py-2 first:pt-0 last:pb-0 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
@@ -375,7 +375,7 @@ export default function LeadCheck() {
           <section class="mb-8">
             <h2 class={`${EYEBROW} mb-3 px-1`}>Last 7 days</h2>
             <div class={`${CARD} px-5 py-4 overflow-x-auto`}>
-              <ul class="divide-y divide-[#e3e5ee] dark:divide-[#232a42] min-w-[560px]">
+              <ul class="divide-y divide-brand-line dark:divide-[#232a42] min-w-[560px]">
                 <For each={strip()}>
                   {(row) => (
                     <li class="py-2.5 first:pt-0 last:pb-0 flex items-center gap-3">
@@ -388,10 +388,10 @@ export default function LeadCheck() {
                             <div
                               class={`rounded-lg px-2 py-1.5 text-center text-[12px] font-bold tabular-nums ${
                                 day.status === "gap"
-                                  ? "bg-[#fbe9ea] text-[#990010] dark:bg-red-900/30 dark:text-red-300"
+                                  ? "bg-brand-crimson-tint text-brand-crimson dark:bg-red-900/30 dark:text-red-300"
                                   : day.status === "match"
-                                    ? "bg-[#E9F7F1] text-[#15966A] dark:bg-green-900/30 dark:text-green-300"
-                                    : "bg-[#F1F4F9] text-[#8f96ad] dark:bg-gray-800 dark:text-gray-500"
+                                    ? "bg-[#E9F7F1] text-status-green dark:bg-green-900/30 dark:text-green-300"
+                                    : "bg-[#F1F4F9] text-brand-grey dark:bg-gray-800 dark:text-gray-500"
                               }`}
                               title={text(day.date)}
                             >

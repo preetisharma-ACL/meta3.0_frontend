@@ -7,20 +7,20 @@
 export const NODE_DOT = {
   green: "bg-emerald-500",
   gold: "bg-amber-500",
-  clay: "bg-orange-500",
+  clay: "bg-brand-crimson",
 };
 
 export const NODE_SOFT = {
   green:
     "bg-emerald-50 dark:bg-emerald-900/15 border-emerald-200 dark:border-emerald-900/40",
   gold: "bg-amber-50 dark:bg-amber-900/15 border-amber-200 dark:border-amber-900/40",
-  clay: "bg-orange-50 dark:bg-orange-900/15 border-orange-200 dark:border-orange-900/40",
+  clay: "bg-brand-crimson-tint dark:bg-red-900/15 border-brand-crimson-pale dark:border-red-900/40",
 };
 
 export const NODE_TEXT = {
   green: "text-emerald-700 dark:text-emerald-300",
   gold: "text-amber-700 dark:text-amber-300",
-  clay: "text-orange-700 dark:text-orange-300",
+  clay: "text-brand-crimson dark:text-brand-crimson-light",
 };
 
 // A My Work row's node colour derives from its kind: complaint → clay, task → gold.
@@ -31,7 +31,7 @@ export const kindNode = (kind) => (kind === "complaint" ? "clay" : "gold");
 export const LEVEL_CHIP = {
   urgent: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300",
   critical: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300",
-  high: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300",
+  high: "bg-amber-200 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200",
   medium: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300",
   low: "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300",
 };

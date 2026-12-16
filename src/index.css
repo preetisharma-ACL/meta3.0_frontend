@@ -11,20 +11,46 @@
 :root.dark { color-scheme: dark; }
 
 @layer base {
+  /* AAJneeti brand palette as custom properties, for inline styles and plain CSS.
+     The values are the ones in src/styles/brand.js (Tailwind's brand.* / status.*
+     read that file); scripts/verify-colours.mjs fails if the two disagree.
+     The role variables (--brand-accent-text, --brand-surface ...) flip in .dark so
+     a style can say "crimson text" once and stay readable in both modes. */
   :root {
-    --color-bg-primary: 249 250 251;
-    --color-bg-secondary: 255 255 255;
-    --color-text-primary: 17 24 39;
-    --color-text-secondary: 107 114 128;
-    --color-border: 229 231 235;
+    --brand-crimson: #990010;
+    --brand-crimson-dark: #7E1522;
+    --brand-crimson-light: #E4566A;
+    --brand-crimson-pale: #F3CBD1;
+    --brand-crimson-tint: #fbe9ea;
+    --brand-navy: #0f1424;
+    --brand-navy2: #161c33;
+    --brand-ink: #141826;
+    --brand-mute: #5d6478;
+    --brand-grey: #8f96ad;
+    --brand-line: #e3e5ee;
+    --status-green: #15966A;
+    --status-amber: #B07A14;
+    --status-amber-light: #E9AE5C;
+    --status-amber-bar: #C4802B;
+    --status-red: #990010;
+    /* roles */
+    --brand-accent-text: var(--brand-crimson);
+    --brand-accent-soft: var(--brand-crimson-tint);
+    --brand-surface: #ffffff;
+    --brand-surface-line: var(--brand-line);
+    --brand-text: var(--brand-ink);
+    --brand-text-muted: var(--brand-mute);
+    --status-amber-text: var(--status-amber);
   }
 
   .dark {
-    --color-bg-primary: 17 24 39;
-    --color-bg-secondary: 31 41 55;
-    --color-text-primary: 243 244 246;
-    --color-text-secondary: 156 163 175;
-    --color-border: 55 65 81;
+    --brand-accent-text: var(--brand-crimson-light);
+    --brand-accent-soft: rgba(153, 0, 16, 0.22);
+    --brand-surface: #121729;
+    --brand-surface-line: #232a42;
+    --brand-text: #f9fafb;
+    --brand-text-muted: #9ca3af;
+    --status-amber-text: var(--status-amber-light);
   }
 
   * {
@@ -59,11 +85,11 @@
   }
 }
 
-/* ── Custom scrollbar (crimson → gold) ──────────────────────────────────────
+/* ── Custom scrollbar (dark crimson → crimson) ──────────────────────────────
    Every wide ledger on this dashboard is read by dragging a horizontal bar,
    so that bar is furniture people look at all day — it gets the brand accents
-   rather than the browser's grey. The thumb runs #990010 into #e8571c, the
-   same crimson-to-gold the sidebar's active rail uses.
+   rather than the browser's grey. The thumb runs #7E1522 into #990010 and on
+   to a lighter crimson, the brand ramp (no orange: Alok, Dec 2026).
 
    The track is a faint recessed channel, and the thumb is inset from it by a
    2px transparent border (background-clip: padding-box) so it reads as a pill
@@ -86,20 +112,18 @@
   border-radius: 9999px;
   border: 2px solid transparent;
   background-clip: padding-box;
-  /* Mid-ramp fallback for engines that drop the gradient — deliberately not
-     pure crimson, so a failure looks wrong instead of looking intentional. */
-  background-color: #c2662a;
+  /* Fallback for engines that drop the gradient: plain brand crimson. */
+  background-color: #990010;
   /* A hairline of light along the top edge: the sheen that makes the pill
      read as a rounded object rather than a flat stripe. */
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
   /* Vertical bars read top-to-bottom … */
   background-image: linear-gradient(
     180deg,
-    #990010 0%,
-    #c14b2a 30%,
-    #d07d29 60%,
-    #e8571c 82%,
-    #e7bc5e 100%
+    #7E1522 0%,
+    #990010 45%,
+    #B2283A 80%,
+    #C9374B 100%
   );
 }
 
@@ -108,33 +132,30 @@
 ::-webkit-scrollbar-thumb:horizontal {
   background-image: linear-gradient(
     90deg,
-    #990010 0%,
-    #c14b2a 30%,
-    #d07d29 60%,
-    #e8571c 82%,
-    #e7bc5e 100%
+    #7E1522 0%,
+    #990010 45%,
+    #B2283A 80%,
+    #C9374B 100%
   );
 }
 
 ::-webkit-scrollbar-thumb:hover {
   background-image: linear-gradient(
     180deg,
-    #931d2c 0%,
-    #b23c26 30%,
-    #c26c1f 60%,
-    #c98a1f 82%,
-    #dcaa47 100%
+    #5E0F1A 0%,
+    #7E1522 45%,
+    #990010 80%,
+    #B2283A 100%
   );
 }
 
 ::-webkit-scrollbar-thumb:horizontal:hover {
   background-image: linear-gradient(
     90deg,
-    #931d2c 0%,
-    #b23c26 30%,
-    #c26c1f 60%,
-    #c98a1f 82%,
-    #dcaa47 100%
+    #5E0F1A 0%,
+    #7E1522 45%,
+    #990010 80%,
+    #B2283A 100%
   );
 }
 
@@ -166,12 +187,12 @@
   }
 
   html.dark * {
-    scrollbar-color: rgba(216, 154, 43, 0.7) rgba(255, 255, 255, 0.08);
+    scrollbar-color: rgba(228, 86, 106, 0.7) rgba(255, 255, 255, 0.08);
   }
 }
 
 /* ── Sidebar scroller ───────────────────────────────────────────────────────
-   Same crimson→gold pill as the ledgers, always visible so the nav visibly has
+   Same crimson pill as the ledgers, always visible so the nav visibly has
    more below the fold — an earlier hover-only version just read as a missing
    scrollbar. Narrower (7px) and on a faint channel, because this one sits
    inside the chrome rather than under a wide table. */
@@ -271,7 +292,7 @@
 .ss-twinkle-2 { animation-delay: 0.55s; }
 .ss-bob { animation: ss-bob 1.35s ease-in-out infinite; }
 .ss-hint-text {
-  background: linear-gradient(90deg, #990010 0%, #E0823C 25%, #990010 50%, #E0823C 75%, #990010 100%);
+  background: linear-gradient(90deg, #990010 0%, #E4566A 25%, #990010 50%, #E4566A 75%, #990010 100%);
   background-size: 200% auto;
   -webkit-background-clip: text;
   background-clip: text;
@@ -399,7 +420,7 @@
 
 .left-tagline em {
   font-style: italic;
-  color: #e8571c;
+  color: #990010;
 }
 
 .left-desc {
@@ -441,7 +462,7 @@
 
 /* Colours were inline on the elements until the mobile design needed to
    restate them; an inline style would have forced !important. */
-.brand-dot:nth-child(1) { background: #e8571c; animation: dotPulse 3s ease-in-out 0s   infinite; }
+.brand-dot:nth-child(1) { background: #7E1522; animation: dotPulse 3s ease-in-out 0s   infinite; }
 .brand-dot:nth-child(2) { background: #990010; animation: dotPulse 3s ease-in-out 0.6s infinite; }
 .brand-dot:nth-child(3) { background: #f0a8b8; animation: dotPulse 3s ease-in-out 1.2s infinite; }
 
@@ -485,7 +506,7 @@
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #e8571c, #990010);
+  background: linear-gradient(135deg, #990010, #7E1522);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -547,7 +568,7 @@
 
 .input-field:focus {
   border-color: #c7b2c2;
-  box-shadow: 0 0 0 3px rgba(232, 87, 28, 0.12);
+  box-shadow: 0 0 0 3px rgba(153, 0, 16, 0.12);
 }
 
 /* ── Autofill ──────────────────────────────────────────────────────────────
@@ -571,8 +592,8 @@
 /* The rule above replaces box-shadow outright, which would swallow the focus
    ring while a field is autofilled — so re-state the ring alongside the fill. */
 .login-root .input-field:-webkit-autofill:focus {
-  -webkit-box-shadow: 0 0 0 1000px #faf5f9 inset, 0 0 0 3px rgba(232, 87, 28, 0.12);
-  box-shadow: 0 0 0 1000px #faf5f9 inset, 0 0 0 3px rgba(232, 87, 28, 0.12);
+  -webkit-box-shadow: 0 0 0 1000px #faf5f9 inset, 0 0 0 3px rgba(153, 0, 16, 0.12);
+  box-shadow: 0 0 0 1000px #faf5f9 inset, 0 0 0 3px rgba(153, 0, 16, 0.12);
   -webkit-text-fill-color: #0f1424;
   caret-color: #0f1424;
 }
@@ -672,7 +693,7 @@
   outline: none;
   box-shadow:
     0 0 0 3px rgba(255, 255, 255, 0.9),
-    0 0 0 5px rgba(232, 87, 28, 0.55),
+    0 0 0 5px rgba(153, 0, 16, 0.55),
     0 5px 20px rgba(15, 20, 36, 0.28);
 }
 
@@ -854,9 +875,8 @@
    What keeps it from being the washed-out chip it replaced is everything
    AROUND the glass, not the glass itself: a brand-hue tint drifting inside it,
    a coloured halo bled underneath in all three panel hues, a wider body, and a
-   far larger glyph. The tint is the panel's exact ramp — #e8571c → #990010 →
-   #f0a8b8, the three .brand-dot colours in order, #e8571c also being the
-   tagline <em>.
+   far larger glyph. The tint is the panel's exact ramp — #7E1522 → #990010 →
+   #f0a8b8, the three .brand-dot colours in order (crimson, no orange).
 
    The gradient is sized 220% and its POSITION animated — that's the slow colour
    drift. Because background-position is already spoken for, the sheen lives on
@@ -884,11 +904,11 @@
      the tile stays lighter than the artwork behind it. */
   background-image: linear-gradient(
     115deg,
-    rgba(232, 87, 28, 0.2) 0%,
+    rgba(153, 0, 16, 0.14) 0%,
     rgba(114, 118, 184, 0.17) 26%,
     rgba(138, 111, 196, 0.18) 50%,
     rgba(240, 168, 184, 0.22) 78%,
-    rgba(232, 87, 28, 0.2) 100%
+    rgba(153, 0, 16, 0.14) 100%
   );
   background-size: 220% 100%;
   background-position: 0% 50%;
@@ -912,7 +932,7 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
     inset 0 -3px 10px rgba(120, 130, 175, 0.08),
     0 2px 6px rgba(80, 100, 150, 0.08),
-    0 5px 14px rgba(232, 87, 28, 0.16),
+    0 5px 14px rgba(153, 0, 16, 0.16),
     0 10px 26px rgba(138, 111, 196, 0.15),
     0 16px 36px rgba(240, 168, 184, 0.14);
   cursor: pointer;
@@ -970,7 +990,7 @@
 
 /* The return arrow, in BRAND VIOLET. Three colours were tried before this and
    each failed at one end or the other: white worked while the tile was solid
-   but vanishes on frost this pale; #e8571c is on-brand but only ~4:1 here, so
+   but vanishes on frost this pale; the old orange was on-brand but only ~4:1, so
    it read as a faded watermark; and #0f1424 — the tagline's ink — was legible
    at 13:1 but so dark it just read as black, which is a colour the panel does
    not otherwise contain.
@@ -1014,7 +1034,7 @@
     inset 0 1px 0 rgba(255, 255, 255, 1),
     inset 0 -3px 10px rgba(120, 130, 175, 0.06),
     0 3px 8px rgba(80, 100, 150, 0.08),
-    0 8px 20px rgba(232, 87, 28, 0.22),
+    0 8px 20px rgba(153, 0, 16, 0.22),
     0 14px 34px rgba(138, 111, 196, 0.2),
     0 22px 46px rgba(240, 168, 184, 0.18);
 }
@@ -1034,7 +1054,7 @@
   background-color: rgba(255, 255, 255, 0.6);
   box-shadow:
     inset 0 2px 6px rgba(120, 130, 175, 0.2),
-    0 2px 8px rgba(232, 87, 28, 0.16);
+    0 2px 8px rgba(153, 0, 16, 0.16);
 }
 
 /* A white halo inside the accent ring — the ring alone would be lost against
@@ -1044,7 +1064,7 @@
   box-shadow:
     0 0 0 3px rgba(255, 255, 255, 0.95),
     0 0 0 5.5px rgba(138, 111, 196, 0.75),
-    0 8px 22px rgba(232, 87, 28, 0.22);
+    0 8px 22px rgba(153, 0, 16, 0.22);
 }
 
 /* Reduced motion: keep the colour and the glass, drop everything that moves —
@@ -1104,7 +1124,7 @@
   color: #0f1424;
   letter-spacing: 0.01em;
   line-height: 1.3;
-  background: linear-gradient(135deg, #e8571c, #990010);
+  background: linear-gradient(135deg, #990010, #7E1522);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -1865,21 +1885,21 @@
     color: #9dabbc;       /* slightly brighter on hover */
 }
 /* ── Page ambience ──────────────────────────────────────────────────────────
-   A gold-to-lilac wash that started from the tiranga idea and ended up in the
+   A rose-to-lilac wash that started from the tiranga idea and ended up in the
    app's own palette. The earlier theme (removed in 857ece2) painted literal
    saffron across the top of the viewport and literal green across the bottom;
    green at the bottom is exactly what made it read as the flag, so the far end
    is a pale lilac instead — no third band, and nothing at either end that could
    be mistaken for a tricolour:
 
-     marigold  #FAF0E3   warm top — the gold end of the crimson→gold headings
+     rose      #FBEFF0   warm top — the brand crimson at about 3% over white
      white     the middle — untouched, which is what keeps the working area
                          legible
      lilac     #F5EAFD   pale bottom, specified exactly, and reached by MULTIPLY
                          rather than alpha (see the rule) so the hex lands as
                          given rather than as a tint of it
 
-   The geometry is a TOP-TO-BOTTOM read: marigold across the top of the
+   The geometry is a TOP-TO-BOTTOM read: rose across the top of the
    viewport, clear through the middle, lilac across the bottom. The layer is
    fixed to the viewport rather than the document, so the bands stay put while a
    long page scrolls under them — the ambience belongs to the window, not to
@@ -1892,7 +1912,7 @@
    chrome stays untinted and the colour lives on the working canvas.
 
    The run, top to bottom:
-     • top     #FAF0E3 marigold at the very top, where the page is chrome and
+     • top     #FBEFF0 rose at the very top, where the page is chrome and
                margin rather than cards
      • middle  36%–62% of the viewport height is #FFFFFF — under multiply that
                is a literal no-op, so the band where forms, tables and readable
@@ -1922,16 +1942,16 @@
     background:
         /* depth at the two ends of the run — alpha layers, composited onto the
            opaque gradient below before the whole thing multiplies */
-        radial-gradient(64% 26% at 12% 0%, rgba(217, 142, 43, 0.05), rgba(217, 142, 43, 0) 74%),
+        radial-gradient(64% 26% at 12% 0%, rgba(153, 0, 16, 0.035), rgba(153, 0, 16, 0) 74%),
         radial-gradient(64% 24% at 88% 100%, rgba(199, 158, 238, 0.13), rgba(199, 158, 238, 0) 74%),
-        /* The run itself: marigold → white → #F5EAFD, top to bottom. #FAF0E3 at
-           the top is the marigold tint the old 13% alpha resolved to, so the
-           warm end is unchanged; only the cool end moved. */
+        /* The run itself: rose → white → #F5EAFD, top to bottom. #FBEFF0 at
+           the top is the brand crimson at about 3% over white — the weight the
+           old marigold had, in the brand's own hue (no orange). */
         linear-gradient(
             180deg,
-            #faf0e3 0%,
-            #fcf5ec 14%,
-            #fefcf8 30%,
+            #fbeff0 0%,
+            #fdf5f6 14%,
+            #fefbfb 30%,
             #ffffff 36%,
             #ffffff 62%,
             #fcf9fe 72%,
@@ -1946,13 +1966,13 @@
 :root.dark .tricolour-wash {
     mix-blend-mode: normal;
     background:
-        radial-gradient(64% 26% at 12% 0%, rgba(233, 174, 92, 0.03), rgba(233, 174, 92, 0) 74%),
+        radial-gradient(64% 26% at 12% 0%, rgba(228, 86, 106, 0.03), rgba(228, 86, 106, 0) 74%),
         radial-gradient(64% 24% at 88% 100%, rgba(191, 150, 235, 0.04), rgba(191, 150, 235, 0) 74%),
         linear-gradient(
             180deg,
-            rgba(233, 174, 92, 0.07) 0%,
-            rgba(233, 174, 92, 0.04) 14%,
-            rgba(233, 174, 92, 0.012) 30%,
+            rgba(228, 86, 106, 0.07) 0%,
+            rgba(228, 86, 106, 0.04) 14%,
+            rgba(228, 86, 106, 0.012) 30%,
             rgba(255, 255, 255, 0) 36%,
             rgba(255, 255, 255, 0) 62%,
             rgba(191, 150, 235, 0.03) 72%,
@@ -2072,10 +2092,10 @@
 }
 
 /* ── Header user menu: the 2px brand rail across the top ───────────────────
-   Crimson → gold → crimson on a 200%-wide background, slid left to right so
+   Crimson → dark → light crimson and back on a 200%-wide background, slid so
    the colour travels across the rail. The repeat makes the loop seamless. */
 .user-menu-rail {
-  background: linear-gradient(90deg, #990010, #C4552F, #e8571c, #C4552F, #990010);
+  background: linear-gradient(90deg, var(--brand-crimson), var(--brand-crimson-dark), var(--brand-crimson-light), var(--brand-crimson-dark), var(--brand-crimson));
   background-size: 200% 100%;
   animation: user-menu-rail-slide 3s linear infinite;
 }

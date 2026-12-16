@@ -217,7 +217,7 @@ export default function SalesLeaderboard() {
       : i === 1
         ? "bg-[#EEF2F7] text-[#5d6478] dark:bg-gray-700 dark:text-gray-200"
         : i === 2
-          ? "bg-[#F5EEE7] text-[#9A6A3A] dark:bg-orange-900/30 dark:text-orange-300"
+          ? "bg-[#F5EEE7] text-[#9A6A3A] dark:bg-amber-900/30 dark:text-amber-300"
           : "bg-[#F1F4F9] text-[#8f96ad] dark:bg-gray-700 dark:text-gray-300";
 
   return (

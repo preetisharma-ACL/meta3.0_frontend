@@ -209,7 +209,7 @@ export default function ClientStatusBoard() {
               the heading text rather than under the icon. */}
          
           <h1 class="flex items-center gap-2.5 text-2xl font-semibold tracking-tight">
-            <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#7E1522] via-[#990010] via-70% to-[#C4802B] text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
+            <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-crimson-dark to-brand-crimson text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
               <svg
                 class="w-5 h-5"
                 fill="none"
@@ -224,7 +224,7 @@ export default function ClientStatusBoard() {
                 />
               </svg>
             </span>
-            <span class="inline-block pb-0.5 leading-tight bg-gradient-to-r from-[#7E1522] via-[#990010] via-72% to-[#C4802B] dark:from-[#D9455E] dark:via-[#E4566A] dark:to-[#E9AE5C] bg-clip-text text-transparent">
+            <span class="inline-block pb-0.5 leading-tight bg-gradient-to-r from-brand-crimson-dark to-brand-crimson dark:from-brand-crimson-light dark:to-brand-crimson-pale bg-clip-text text-transparent">
               Client Status
             </span>
           </h1>

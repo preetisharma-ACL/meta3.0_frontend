@@ -25,6 +25,7 @@ import CreativeModal from "../../components/creatives/CreativeModal";
 import DeleteCreativeDialog from "../../components/creatives/DeleteCreativeDialog";
 import CreativeTagsPanel from "../../components/growth/CreativeTagsPanel";
 import WearingOutChip from "../../components/growth/WearingOutChip";
+import { BRAND, DARK } from "../../styles/brand";
 import {
   PageShell,
   ErrorBox,
@@ -303,7 +304,7 @@ function DailyChart(props) {
         { name: "Leads", type: "column", data: leads },
         { name: "CPL", type: "line", data: cpl },
       ],
-      colors: ["#990010", "#e8571c"],
+      colors: [BRAND.crimson, isDark() ? DARK.navyText : BRAND.ink],
       stroke: { width: [0, 3], curve: "smooth" },
       plotOptions: { bar: { columnWidth: "55%", borderRadius: 3 } },
       dataLabels: { enabled: false },

@@ -21,7 +21,7 @@ export function MetricsLine(p) {
     m().frequency != null && `freq ${Number(m().frequency).toFixed(1)}`,
     m().good_pct_7d != null && `good ${Number(m().good_pct_7d).toFixed(0)}% (7d)`,
   ].filter(Boolean);
-  return <p class="text-xs text-[#5d6478] tabular-nums">{bits().join(" · ")}</p>;
+  return <p class="text-xs text-brand-mute tabular-nums">{bits().join(" · ")}</p>;
 }
 
 export function ConditionsText(p) {

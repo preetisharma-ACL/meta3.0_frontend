@@ -2659,9 +2659,9 @@ const colorMap = {
     iconColor: "text-red-600 dark:text-red-800",
   },
   orange: {
-    card: "bg-orange-50 dark:bg-gray-800 border-orange-200 dark:border-gray-600",
-    text: "text-orange-800 dark:text-gray-300",
-    icon: "bg-orange-100 dark:bg-orange-300",
-    iconColor: "text-orange-600 dark:text-orange-800",
+    card: "bg-amber-50 dark:bg-gray-800 border-amber-200 dark:border-gray-600",
+    text: "text-amber-800 dark:text-gray-300",
+    icon: "bg-amber-100 dark:bg-amber-300",
+    iconColor: "text-amber-600 dark:text-amber-800",
   },
 };

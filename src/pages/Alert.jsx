@@ -84,10 +84,10 @@ const TYPE_CONFIG = {
     label: "Danger",
   },
   warning: {
-    icon: "bg-orange-100 text-orange-500 dark:bg-orange-500/20 dark:text-orange-400",
-    badge: "bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300",
-    bar: "bg-orange-500",
-    dot: "bg-orange-500",
+    icon: "bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400",
+    badge: "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300",
+    bar: "bg-amber-500",
+    dot: "bg-amber-500",
     label: "Warning",
   },
   info: {

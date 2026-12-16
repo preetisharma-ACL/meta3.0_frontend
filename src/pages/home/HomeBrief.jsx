@@ -47,39 +47,39 @@ const STAFF_WITH_RAIL_CARD = new Set(["admin", "coordination", "accounts"]);
 const OVERSPEND_CARD_ROLES = new Set(["admin", "coordination"]);
 
 // ── palette (same tokens as the Budget Guard risk board) ──────────────────────
-const EYEBROW = "text-[11px] font-bold uppercase tracking-[0.12em] text-[#8f96ad] dark:text-gray-500";
-const INK = "text-[#141826] dark:text-gray-50";
-const MUTED = "text-[#5d6478] dark:text-gray-400";
-const FAINT = "text-[#8f96ad] dark:text-gray-500";
+const EYEBROW = "text-[11px] font-bold uppercase tracking-[0.12em] text-brand-grey dark:text-gray-500";
+const INK = "text-brand-ink dark:text-gray-50";
+const MUTED = "text-brand-mute dark:text-gray-400";
+const FAINT = "text-brand-grey dark:text-gray-500";
 const GRADIENT_TEXT =
-  "bg-gradient-to-r from-[#990010] to-[#e8571c] dark:from-[#E4566A] dark:to-[#F0834A] bg-clip-text text-transparent";
+  "text-brand-crimson dark:text-brand-crimson-light";
 
 const CARD =
-  "rounded-[18px] border bg-white dark:bg-[#121729] border-[#e3e5ee] dark:border-[#232a42] " +
+  "rounded-[18px] border bg-white dark:bg-[#121729] border-brand-line dark:border-[#232a42] " +
   "shadow-[0_1px_2px_rgba(20,24,38,0.04),0_6px_18px_rgba(20,24,38,0.04)]";
-// Fix now rows carry a warm tint and a soft orange outline, so the group that
+// Fix now rows carry a rose tint and a soft crimson outline, so the group that
 // loses money reads differently from the one that only needs a look.
 const CARD_RED =
-  "rounded-[18px] border bg-gradient-to-b from-white to-[#fff6f3] border-[#f4c4ae] " +
-  "dark:from-[#121729] dark:to-[#1c1621] dark:border-[#5a3328] " +
-  "shadow-[0_1px_2px_rgba(20,24,38,0.04),0_6px_18px_rgba(232,87,28,0.08)]";
+  "rounded-[18px] border bg-gradient-to-b from-white to-[#FDF2F4] border-brand-crimson-pale " +
+  "dark:from-[#121729] dark:to-[#1c1420] dark:border-[#5a2630] " +
+  "shadow-[0_1px_2px_rgba(20,24,38,0.04),0_6px_18px_rgba(153,0,16,0.08)]";
 
 const BTN_GRADIENT =
   "inline-flex items-center justify-center gap-1 px-5 py-2.5 rounded-xl text-sm font-bold text-white " +
-  "bg-gradient-to-r from-[#990010] to-[#e8571c] hover:brightness-110 shadow-[0_8px_18px_-10px_rgba(232,87,28,.9)] transition whitespace-nowrap";
+  "bg-brand-crimson hover:bg-brand-crimson-dark shadow-[0_8px_18px_-10px_rgba(153,0,16,.9)] transition whitespace-nowrap";
 const BTN_OUTLINE =
   "inline-flex items-center justify-center gap-1 px-5 py-2.5 rounded-xl text-sm font-bold " +
-  "border border-[#e3e5ee] dark:border-[#2a3350] text-[#141826] dark:text-gray-100 bg-white dark:bg-transparent " +
+  "border border-brand-line dark:border-[#2a3350] text-brand-ink dark:text-gray-100 bg-white dark:bg-transparent " +
   "hover:bg-[#f3f4f8] dark:hover:bg-[#1a2138] transition whitespace-nowrap";
 const BTN_DARK =
-  "inline-flex items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-[#141826] hover:bg-[#1f2740] " +
-  "dark:bg-gray-50 dark:text-[#141826] dark:hover:bg-white transition";
+  "inline-flex items-center gap-1 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-brand-ink hover:bg-[#1f2740] " +
+  "dark:bg-gray-50 dark:text-brand-ink dark:hover:bg-white transition";
 
 const BIG_COLOUR = {
-  red: "text-[#990010] dark:text-[#E4566A]",
-  amber: "text-[#B07A14] dark:text-[#E9AE5C]",
+  red: "text-brand-crimson dark:text-brand-crimson-light",
+  amber: "text-status-amber dark:text-status-amber-light",
 };
-const DOT = { red: "bg-[#e8352e]", amber: "bg-[#E9AE5C]" };
+const DOT = { red: "bg-brand-crimson", amber: "bg-status-amber-light" };
 
 const text = (v) => (v == null ? "" : String(v));
 const num = (v) => {
@@ -175,7 +175,7 @@ function Rail(props) {
     const up = n >= 0;
     return {
       label: `${up ? "▲" : "▼"} ${Math.abs(Math.round(n))}% vs last ${weekdayShort()}`,
-      cls: up ? "text-[#15966A] dark:text-emerald-300" : "text-[#990010] dark:text-[#E4566A]",
+      cls: up ? "text-status-green dark:text-emerald-300" : "text-brand-crimson dark:text-brand-crimson-light",
     };
   };
   const gap = () => props.idealGap ?? {};
@@ -194,7 +194,7 @@ function Rail(props) {
         Today so far
         <Show when={props.cmView}> · your clients</Show>
       </p>
-      <div class={`${CARD} divide-y divide-[#e3e5ee] dark:divide-[#232a42]`}>
+      <div class={`${CARD} divide-y divide-brand-line dark:divide-[#232a42]`}>
         <Stat label="Spend" value={fmtMoneyShort(t().spend ?? 0)} sub={change()?.label} subClass={change()?.cls} />
         <Stat
           label="Leads"
@@ -230,7 +230,7 @@ function Rail(props) {
           first, a red dot at 3+ in the last 7 days. Hidden when nobody went over. */}
       <Show when={props.showOverspends && overspends().length}>
         <p class={`${EYEBROW} mt-8 mb-3 px-1`}>Overspends this month</p>
-        <div class={`${CARD} divide-y divide-[#e3e5ee] dark:divide-[#232a42]`}>
+        <div class={`${CARD} divide-y divide-brand-line dark:divide-[#232a42]`}>
           <For each={overspends()}>
             {(r) => (
               <A href={budgetControlLink(r.cm_id)} class="flex items-center gap-3 px-5 py-3 hover:bg-[#f8f9fb] dark:hover:bg-[#161c30] transition-colors first:rounded-t-[18px] last:rounded-b-[18px]">
@@ -243,7 +243,7 @@ function Rail(props) {
                     <Show when={r.auto_cuts != null}> · {fmtBig(r.auto_cuts)} auto-{Number(r.auto_cuts) === 1 ? "cut" : "cuts"}</Show>
                   </p>
                 </div>
-                <span class={`text-[22px] leading-none font-extrabold tabular-nums flex-none ${r.red ? "text-[#990010] dark:text-[#E4566A]" : INK}`}>{fmtBig(r.events)}</span>
+                <span class={`text-[22px] leading-none font-extrabold tabular-nums flex-none ${r.red ? "text-brand-crimson dark:text-brand-crimson-light" : INK}`}>{fmtBig(r.events)}</span>
               </A>
             )}
           </For>
@@ -260,7 +260,7 @@ function Rail(props) {
           </p>
           <p class={`mt-0.5 text-sm ${MUTED}`}>Until set, nothing can be auto-paused or judged.</p>
           <div class="mt-3 h-1 rounded-full bg-[#eef0f5] dark:bg-[#232a42] overflow-hidden" aria-hidden="true">
-            <div class="h-full rounded-full bg-gradient-to-r from-[#990010] to-[#e8571c]" style={{ width: `${barPct()}%` }} />
+            <div class="h-full rounded-full bg-brand-crimson" style={{ width: `${barPct()}%` }} />
           </div>
           <A href={idealHref()} class={`${BTN_DARK} mt-4`}>
             Set ideal CPLs ›
@@ -382,19 +382,19 @@ export default function HomeBrief(props) {
               <select
                 value={cm()}
                 onChange={(e) => setCm(e.currentTarget.value)}
-                class="appearance-none pl-4 pr-9 py-2.5 rounded-xl text-sm font-bold bg-white dark:bg-[#121729] text-[#141826] dark:text-gray-100 border border-[#e3e5ee] dark:border-[#232a42] shadow-[0_1px_2px_rgba(20,24,38,0.05)] focus:outline-none focus:ring-2 focus:ring-[#990010]/20 cursor-pointer"
+                class="appearance-none pl-4 pr-9 py-2.5 rounded-xl text-sm font-bold bg-white dark:bg-[#121729] text-brand-ink dark:text-gray-100 border border-brand-line dark:border-[#232a42] shadow-[0_1px_2px_rgba(20,24,38,0.05)] focus:outline-none focus:ring-2 focus:ring-brand-crimson/20 cursor-pointer"
               >
                 <option value="">All CMs</option>
                 <For each={cms()}>{(m) => <option value={String(m.id)}>{m.name}</option>}</For>
               </select>
-              <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#5d6478] dark:text-gray-400">▾</span>
+              <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-brand-mute dark:text-gray-400">▾</span>
             </label>
           </Show>
           <button
             type="button"
             disabled={loading()}
             onClick={load}
-            class={`text-sm font-semibold ${FAINT} hover:text-[#141826] dark:hover:text-gray-100 px-2 py-2.5 disabled:opacity-50 transition-colors`}
+            class={`text-sm font-semibold ${FAINT} hover:text-brand-ink dark:hover:text-gray-100 px-2 py-2.5 disabled:opacity-50 transition-colors`}
           >
             {loading() ? "Refreshing…" : "Refresh"}
           </button>
@@ -417,7 +417,7 @@ export default function HomeBrief(props) {
 
             <Show when={!fixNow().length && !doToday().length}>
               <div class={`${CARD} px-5 py-6 mb-8 text-sm ${MUTED}`}>
-                <span class="text-[#15966A] dark:text-emerald-300 font-bold">✓</span> Nothing needs anyone right now.
+                <span class="text-status-green dark:text-emerald-300 font-bold">✓</span> Nothing needs anyone right now.
               </div>
             </Show>
 
@@ -429,7 +429,7 @@ export default function HomeBrief(props) {
                 <For each={alsoChecked()}>
                   {(c) => (
                     <span class={MUTED} title={text(c.detail)}>
-                      <span class="text-[#15966A] dark:text-emerald-300 font-bold mr-1">✓</span>
+                      <span class="text-status-green dark:text-emerald-300 font-bold mr-1">✓</span>
                       {text(c.label)}
                       <Show when={text(c.detail)}>
                         <span class={FAINT}>, {text(c.detail)}</span>

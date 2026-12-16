@@ -1602,7 +1602,7 @@ export default function CMDashboard() {
                     <span
                       class={
                         "absolute left-0 top-0 bottom-0 w-1 " +
-                        (sig.tone === "red" ? "bg-[#990010]" : "bg-[#e8571c]")
+                        (sig.tone === "red" ? "bg-[#990010]" : "bg-status-amber-bar")
                       }
                     ></span>
                     <p
@@ -1768,7 +1768,7 @@ export default function CMDashboard() {
                     }%`}
                   ></div>
                   <div
-                    class="bg-[#e8571c]"
+                    class="bg-status-amber-bar"
                     style={`width:${
                       summary().total > 0
                         ? (ledgerStats().paused / summary().total) * 100

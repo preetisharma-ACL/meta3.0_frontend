@@ -451,7 +451,7 @@ export default function Header() {
               aria-expanded={showUserMenu()}
               class={`flex items-center gap-2.5 py-1.5 pl-1.5 pr-2.5 rounded-full border transition-all ${
                 showUserMenu()
-                  ? "border-[#e8571c]/50 bg-[#FBF3E6] dark:bg-gray-700/70 dark:border-[#e8571c]/40 shadow-sm"
+                  ? "border-brand-crimson/40 bg-brand-crimson-tint dark:bg-gray-700/70 dark:border-brand-crimson-light/40 shadow-sm"
                   : "border-transparent hover:border-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/60 dark:hover:border-gray-600"
               }`}
             >
@@ -462,8 +462,8 @@ export default function Header() {
                   <div class="w-9 h-9 bg-gray-200 dark:bg-gray-700 rounded-full animate-pulse" />
                 }
               >
-                <div class="w-9 h-9 shrink-0 rounded-full p-[2px] bg-[linear-gradient(135deg,#990010,#e8571c)]">
-                  <div class="w-full h-full rounded-full bg-[linear-gradient(135deg,#7E1522,#990010_60%,#C4802B)] flex items-center justify-center text-white font-semibold text-sm ring-2 ring-white dark:ring-gray-800">
+                <div class="w-9 h-9 shrink-0 rounded-full p-[2px] bg-gradient-to-br from-brand-crimson to-brand-crimson-dark">
+                  <div class="w-full h-full rounded-full bg-gradient-to-br from-brand-crimson-dark to-brand-crimson flex items-center justify-center text-white font-semibold text-sm ring-2 ring-white dark:ring-gray-800">
                     {getInitials(user()?.username)}
                   </div>
                 </div>
@@ -502,9 +502,9 @@ export default function Header() {
                 <div class="relative px-4 pt-4 pb-3.5 bg-[linear-gradient(115deg,rgba(153,0,16,0.08),rgba(216,154,43,0.12))] dark:bg-[linear-gradient(115deg,rgba(153,0,16,0.18),rgba(216,154,43,0.12))] border-b border-gray-100 dark:border-gray-700">
                   <div class="user-menu-rail absolute inset-x-0 top-0 h-[2px]" />
                   <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 shrink-0 rounded-full p-[2px] bg-[linear-gradient(135deg,#990010,#e8571c)]">
+                    <div class="w-11 h-11 shrink-0 rounded-full p-[2px] bg-gradient-to-br from-brand-crimson to-brand-crimson-dark">
                       <div class="w-full h-full rounded-full bg-white dark:bg-gray-800 flex items-center justify-center">
-                        <span class="text-base font-bold bg-[linear-gradient(135deg,#990010,#e8571c)] bg-clip-text text-transparent">
+                        <span class="text-base font-bold text-brand-crimson dark:text-brand-crimson-light">
                           {getInitials(user()?.username)}
                         </span>
                       </div>
@@ -517,7 +517,7 @@ export default function Header() {
                         {user()?.email}
                       </p>
                       <Show when={user()?.organization_name}>
-                        <span class="mt-1.5 inline-flex max-w-full items-center rounded-full bg-white/80 dark:bg-gray-900/50 border border-[#e8571c]/30 px-2 py-0.5 text-[11px] font-semibold text-[#9A6512] dark:text-amber-300 truncate">
+                        <span class="mt-1.5 inline-flex max-w-full items-center rounded-full bg-white/80 dark:bg-gray-900/50 border border-status-amber/30 px-2 py-0.5 text-[11px] font-semibold text-[#9A6512] dark:text-amber-300 truncate">
                           {user()?.organization_name}
                         </span>
                       </Show>

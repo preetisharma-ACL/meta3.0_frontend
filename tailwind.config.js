@@ -1,4 +1,6 @@
 /** @type {import('tailwindcss').Config} */
+import { BRAND, STATUS } from './src/styles/brand.js';
+
 export default {
     content: [
         "./index.html",
@@ -11,7 +13,10 @@ export default {
                 // META 3.0 design (Dec 2026): page background and dark surfaces follow the
                 // navy menu mockup. Only gray-50 / 900 / 950 change; the rest of gray stays.
                 gray: { 50: '#f3f4f8', 700: '#232a42', 800: '#121729', 900: '#0a0d18', 950: '#070910' },
-                brand: { crimson: '#990010', orange: '#e8571c', navy: '#0f1424', navy2: '#161c33', ink: '#141826', mute: '#5d6478', line: '#e3e5ee' },
+                // AAJneeti palette, from src/styles/brand.js (the one place it is written).
+                // bg-brand-crimson, text-brand-ink, border-brand-line, text-status-amber ...
+                brand: BRAND,
+                status: STATUS,
                 primary: {
                     50: '#f0fdf4',
                     100: '#dcfce7',

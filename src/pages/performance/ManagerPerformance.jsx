@@ -407,7 +407,7 @@ export default function ManagerPerformance() {
                     class="bg-[#15966A]"
                     style={`width:${coverageTotals().total > 0 ? (coverageTotals().priced / coverageTotals().total) * 100 : 0}%`}
                   ></div>
-                  <div class="bg-[#e8571c] flex-1"></div>
+                  <div class="bg-status-amber-bar flex-1"></div>
                 </div>
                 <div class="flex justify-between mt-2 text-xs font-medium text-[#5d6478] dark:text-gray-400">
                   <span><b class="text-[#141826] dark:text-white">{num(coverageTotals().priced)}</b> priced</span>

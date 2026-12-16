@@ -35,7 +35,7 @@ function Row(props) {
       onClick={() => props.onSelect(r().id)}
       class={`w-full text-left flex items-center gap-3 px-4 py-3 rounded-2xl border transition-all ${
         props.selected
-          ? "bg-white dark:bg-[#121729] border-[#f1a07c] dark:border-[#8a4a30] shadow-[0_1px_2px_rgba(20,24,38,0.05),0_6px_18px_rgba(232,87,28,0.08)]"
+          ? "bg-white dark:bg-[#121729] border-brand-crimson-pale dark:border-[#5a2630] shadow-[0_1px_2px_rgba(20,24,38,0.05),0_6px_18px_rgba(153,0,16,0.08)]"
           : "border-transparent hover:bg-white/70 dark:hover:bg-[#121729]/60"
       }`}
     >

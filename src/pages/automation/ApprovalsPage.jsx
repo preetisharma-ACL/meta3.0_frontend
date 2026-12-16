@@ -33,16 +33,16 @@ export default function ApprovalsPage() {
       setBusy(null);
     }
   };
-  const OPEN_CLS = { block: "text-[#990010]", warn: "text-[#B07A14]", unknown: "text-[#5d6478] dark:text-gray-400" };
+  const OPEN_CLS = { block: "text-brand-crimson", warn: "text-status-amber", unknown: "text-brand-mute dark:text-gray-400" };
   const OPEN_WORD = { block: "Must be answered", warn: "To tick", unknown: "Can't tell, to tick" };
   // The safety checklist (apps/launch/checks.py) as the approval row carries it: what was found before
   // the campaign was made in Meta, and who ticked each red line. For a new campaign the one approval
   // card (Fix 4) is shown instead and answered here; this block is the fallback for an older server,
   // and what a change to a live campaign shows.
   const ChecksBlock = (p) => (
-    <div class="mt-2 rounded-lg border border-[#e3e5ee] dark:border-gray-600 p-2.5">
+    <div class="mt-2 rounded-lg border border-brand-line dark:border-gray-600 p-2.5">
       <div class="flex items-center gap-2 flex-wrap">
-        <span class="text-xs font-semibold text-[#5d6478] dark:text-gray-400">{p.a.launch_checks.change_id ? "Checked before this change" : "Checked before launch"}</span>
+        <span class="text-xs font-semibold text-brand-mute dark:text-gray-400">{p.a.launch_checks.change_id ? "Checked before this change" : "Checked before launch"}</span>
         <Show when={p.a.launch_checks.answered.length}><Badge tone="green">{p.a.launch_checks.answered.length} answered</Badge></Show>
         <Show when={p.a.launch_checks.unanswered.length}><Badge tone="crimson">{p.a.launch_checks.unanswered.length} still to answer</Badge></Show>
         <Show when={!p.a.launch_checks.answered.length && !p.a.launch_checks.unanswered.length}>
@@ -50,7 +50,7 @@ export default function ApprovalsPage() {
         </Show>
       </div>
       <Show when={p.a.launch_checks.problem}>
-        <p class="mt-1.5 text-xs text-[#990010]"><b>It could not be approved last time.</b> {p.a.launch_checks.problem}</p>
+        <p class="mt-1.5 text-xs text-brand-crimson dark:text-brand-crimson-light"><b>It could not be approved last time.</b> {p.a.launch_checks.problem}</p>
       </Show>
       <ul class="mt-1.5 space-y-1">
         <For each={p.a.launch_checks.unanswered}>{(c) => (
@@ -60,16 +60,16 @@ export default function ApprovalsPage() {
           </li>
         )}</For>
         <For each={p.a.launch_checks.answered}>{(c) => (
-          <li class="text-xs text-[#5d6478] dark:text-gray-400">
-            <b class="text-[#141826] dark:text-gray-200">{c.title}:</b> {c.message}
-            <span class="block text-[#8f96ad]">{c.answer?.answer_label} by {c.answer?.who || "someone"}<Show when={c.answer?.note}> — “{c.answer.note}”</Show></span>
+          <li class="text-xs text-brand-mute dark:text-gray-400">
+            <b class="text-brand-ink dark:text-gray-200">{c.title}:</b> {c.message}
+            <span class="block text-brand-grey">{c.answer?.answer_label} by {c.answer?.who || "someone"}<Show when={c.answer?.note}> — “{c.answer.note}”</Show></span>
           </li>
         )}</For>
       </ul>
       <Show when={p.a.launch_checks.unanswered.length}>
-        <p class="mt-1.5 text-xs text-[#5d6478] dark:text-gray-400">
+        <p class="mt-1.5 text-xs text-brand-mute dark:text-gray-400">
           It can't be approved until each of these has an answer.{" "}
-          <a class="font-semibold text-[#990010]" href={`/campaigns/launch?launch=${p.a.launch_checks.launch_id}`}>Open it and answer →</a>
+          <a class="font-semibold text-brand-crimson dark:text-brand-crimson-light" href={`/campaigns/launch?launch=${p.a.launch_checks.launch_id}`}>Open it and answer →</a>
         </p>
       </Show>
     </div>
@@ -92,39 +92,39 @@ export default function ApprovalsPage() {
                             <Badge tone="navy">{CHANGE_BADGE[a.change_kind] || "Campaign change"}</Badge>
                           </Show>
                         </Show>
-                        <span class="text-xs text-[#8f96ad]">{ago(a.created_at)}</span>
+                        <span class="text-xs text-brand-grey">{ago(a.created_at)}</span>
                       </div>
-                      <p class="font-semibold text-[#141826] dark:text-gray-100 truncate">{a.campaign_name}</p>
-                      <p class="text-sm text-[#5d6478]">
+                      <p class="font-semibold text-brand-ink dark:text-gray-100 truncate">{a.campaign_name}</p>
+                      <p class="text-sm text-brand-mute">
                         {a.client_name}
                         <PilotBadge clientId={a.client_id} name={a.client_name} class="ml-1 mr-0.5" />
                         {" "}· {a.project_name}
                       </p>
                       <p class="text-sm mt-1">{a.reason}</p>
-                      <Show when={a.guard_note}><p class="text-xs text-[#B07A14] mt-0.5">{a.guard_note}</p></Show>
+                      <Show when={a.guard_note}><p class="text-xs text-status-amber mt-0.5">{a.guard_note}</p></Show>
                       <Show when={a.launch_id} fallback={<MetricsLine metrics={a.metrics} />}>
-                        <a class="text-sm font-semibold text-[#990010]" href={`/campaigns/launch?launch=${a.launch_id}`}>{a.change_id ? "Open the campaign and its changes →" : "Review the campaign: audience, ads and text →"}</a>
+                        <a class="text-sm font-semibold text-brand-crimson dark:text-brand-crimson-light" href={`/campaigns/launch?launch=${a.launch_id}`}>{a.change_id ? "Open the campaign and its changes →" : "Review the campaign: audience, ads and text →"}</a>
                       </Show>
                       {/* B14.2: the plan the campaign manager and Claude agreed before it was created, with the
                           points they disagreed on; and B14.3, whether Meta was asked for a cost cap. */}
                       <Show when={a.launch_plan}>
-                        <div class="mt-2 rounded-lg border border-[#e3e5ee] dark:border-gray-600 p-2.5 text-sm">
+                        <div class="mt-2 rounded-lg border border-brand-line dark:border-gray-600 p-2.5 text-sm">
                           <Show when={a.launch_plan.lines?.length}>
-                            <p class="text-xs font-semibold text-[#5d6478] dark:text-gray-400">Plan we agreed (the campaign manager and Claude)</p>
+                            <p class="text-xs font-semibold text-brand-mute dark:text-gray-400">Plan we agreed (the campaign manager and Claude)</p>
                             <ul class="mt-1 list-disc pl-5 space-y-0.5"><For each={a.launch_plan.lines}>{(x) => <li>{x}</li>}</For></ul>
                             <Show when={a.launch_plan.disagreed?.length}>
-                              <p class="mt-1.5 text-xs font-semibold text-[#B07A14]">Points we disagreed on</p>
+                              <p class="mt-1.5 text-xs font-semibold text-status-amber">Points we disagreed on</p>
                               <ul class="list-disc pl-5 text-xs text-[#7a5410] space-y-0.5"><For each={a.launch_plan.disagreed}>{(x) => <li>{x}</li>}</For></ul>
                             </Show>
                             <Show when={a.launch_plan.ideal_cpl}>
-                              <p class="mt-1.5 text-xs text-[#5d6478] dark:text-gray-400">Ideal CPL {fmtRs(a.launch_plan.ideal_cpl)}: {a.launch_plan.cpl_basis}</p>
+                              <p class="mt-1.5 text-xs text-brand-mute dark:text-gray-400">Ideal CPL {fmtRs(a.launch_plan.ideal_cpl)}: {a.launch_plan.cpl_basis}</p>
                             </Show>
                             <Show when={a.launch_plan.changed_since}>
-                              <p class="mt-1 text-xs font-semibold text-[#990010]">The draft was changed after this plan was agreed. Review the campaign before you approve.</p>
+                              <p class="mt-1 text-xs font-semibold text-brand-crimson dark:text-brand-crimson-light">The draft was changed after this plan was agreed. Review the campaign before you approve.</p>
                             </Show>
                           </Show>
                           <Show when={a.launch_plan.cost_cap}>
-                            <p class="mt-1.5 text-xs text-[#5d6478] dark:text-gray-400">
+                            <p class="mt-1.5 text-xs text-brand-mute dark:text-gray-400">
                               Optimise for this CPL in Meta: the campaign asks Meta for a cost cap of {fmtRs(a.launch_plan.cost_cap_rupees)} a lead. Meta may spend less or bring fewer leads if that is too low.
                             </p>
                           </Show>
@@ -136,7 +136,7 @@ export default function ApprovalsPage() {
                         <Show when={!a.launch_checks.change_id && a.launch_checks.launch_id} fallback={<ChecksBlock a={a} />}>
                           <ApprovalCard id={a.launch_checks.launch_id} title="Checked before launch" toast={toast}
                             canAnswer={!!a.can_decide} onAnswered={() => refetch()}
-                            class="mt-2 rounded-lg border border-[#e3e5ee] dark:border-gray-600 p-2.5"
+                            class="mt-2 rounded-lg border border-brand-line dark:border-gray-600 p-2.5"
                             fallback={<ChecksBlock a={a} />} />
                         </Show>
                       </Show>
@@ -152,27 +152,27 @@ export default function ApprovalsPage() {
                     <Show when={a.can_decide} fallback={<Badge>View only</Badge>}>
                       <div class="flex flex-col gap-2 w-full sm:w-64">
                         <Show when={a.launch_cpl}>
-                          <div class="rounded-lg border border-[#e3e5ee] dark:border-gray-600 p-2.5">
-                            <label class="block text-xs font-semibold text-[#5d6478] mb-1">{a.launch_plan?.cost_cap ? "Ideal CPL (₹): confirm" : "Ideal CPL (₹): confirm or change"}</label>
+                          <div class="rounded-lg border border-brand-line dark:border-gray-600 p-2.5">
+                            <label class="block text-xs font-semibold text-brand-mute mb-1">{a.launch_plan?.cost_cap ? "Ideal CPL (₹): confirm" : "Ideal CPL (₹): confirm or change"}</label>
                             <input class={inputCls} type="number" min="1" value={cplOf(a)} disabled={!!a.launch_plan?.cost_cap}
                               onInput={(e) => setCpls({ ...cpls(), [a.id]: e.currentTarget.value })} />
                             <Show when={a.launch_plan?.cost_cap}>
-                              <p class="text-xs text-[#5d6478] mt-1">Meta's cost cap is set at this number on every ad set, so it can't be changed here. For another CPL, turn it down: the campaign manager makes a new launch.</p>
+                              <p class="text-xs text-brand-mute mt-1">Meta's cost cap is set at this number on every ad set, so it can't be changed here. For another CPL, turn it down: the campaign manager makes a new launch.</p>
                             </Show>
                             <Show when={a.launch_cpl.suggested}>
-                              <p class="text-xs text-[#5d6478] mt-1">
+                              <p class="text-xs text-brand-mute mt-1">
                                 Suggested {fmtRs(a.launch_cpl.suggested.low)} to {fmtRs(a.launch_cpl.suggested.high)}, likely {fmtRs(a.launch_cpl.suggested.likely)} ({CPL_SOURCE_LABEL[a.launch_cpl.suggested.source] || a.launch_cpl.suggested.source}).
                               </p>
                             </Show>
-                            <Show when={a.launch_cpl.cpl_source === "manual"}><p class="text-xs text-[#5d6478] mt-1">The campaign manager typed this number.</p></Show>
+                            <Show when={a.launch_cpl.cpl_source === "manual"}><p class="text-xs text-brand-mute mt-1">The campaign manager typed this number.</p></Show>
                             <Show when={a.launch_cpl.project_ideal_cpl} fallback={
-                              <p class="text-xs text-[#B07A14] mt-1">This project has no ideal CPL yet. Your number becomes it, and Automation pauses a campaign at 2x of it.</p>
+                              <p class="text-xs text-status-amber mt-1">This project has no ideal CPL yet. Your number becomes it, and Automation pauses a campaign at 2x of it.</p>
                             }>
-                              <p class={`text-xs mt-1 ${a.launch_cpl.differs ? "text-[#990010] font-semibold" : "text-[#5d6478]"}`}>
+                              <p class={`text-xs mt-1 ${a.launch_cpl.differs ? "text-brand-crimson dark:text-brand-crimson-light font-semibold" : "text-brand-mute"}`}>
                                 This project's ideal CPL today is {fmtRs(a.launch_cpl.project_ideal_cpl)}{a.launch_cpl.differs ? ", more than 25% away from this one" : ""}. Automation keeps using {fmtRs(a.launch_cpl.project_ideal_cpl)}; change it on the CPL targets screen.
                               </p>
                             </Show>
-                            <Show when={a.launch_cpl.confirmed_by}><p class="text-xs text-[#15966A] mt-1">Confirmed by {a.launch_cpl.confirmed_by}.</p></Show>
+                            <Show when={a.launch_cpl.confirmed_by}><p class="text-xs text-status-green mt-1">Confirmed by {a.launch_cpl.confirmed_by}.</p></Show>
                           </div>
                         </Show>
                         <Button kind="primary" disabled={busy() === a.id || (a.launch_cpl && !(Number(cplOf(a)) > 0))} onClick={() => act(a, true)}>

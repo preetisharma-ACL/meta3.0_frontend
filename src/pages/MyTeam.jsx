@@ -1,20 +1,20 @@
 import { createResource, createSignal, For, Show } from "solid-js";
 import { Phone, Mail, Users, UserRound } from "lucide-solid";
 import { getMyTeam } from "../services/clientType-service";
+import { BRAND } from "../styles/brand";
 
 // ── Brand tokens ────────────────────────────────────────────────────────────
 // The reference design runs on brass over paper; this is the same layout in the
 // project's own palette. Navy (#1e3a8a — the seed MyWork and the payments
 // screens already use) carries the routine contacts, and crimson (#990010) →
-// gold (#e8571c) is the ramp already running through the scrollbars, the
-// sidebar's active rail and the section headings.
+// dark crimson (#7E1522) is the ramp the scrollbars and section headings run.
 //
 // Crimson is reserved for the Head of Operations: it reads as "escalation
 // path", so spending it anywhere else on this page would dilute that.
 const NAVY = "#1e3a8a";
-const NAVY_DEEP = "#141826";
-const RED = "#990010";
-const GOLD = "#e8571c";
+const NAVY_DEEP = BRAND.ink;
+const RED = BRAND.crimson;
+const CRIMSON_DARK = BRAND["crimson-dark"];
 // WhatsApp keeps its own green even inside the navy/crimson theme — the colour
 // IS the affordance, and recolouring it to navy makes the glyph unrecognisable.
 // It sits as a glyph on a navy button, exactly as the reference does it.
@@ -296,7 +296,7 @@ function FeaturedCard(props) {
         aria-hidden="true"
         class="absolute inset-x-0 top-0 h-[3px]"
         style={{
-          "background-image": `linear-gradient(90deg, ${RED} 0%, ${GOLD} 100%)`,
+          "background-image": `linear-gradient(90deg, ${RED} 0%, ${CRIMSON_DARK} 100%)`,
         }}
       />
 
@@ -655,7 +655,7 @@ export default function MyTeam() {
                 aria-hidden="true"
                 class="hidden md:block absolute left-[15px] top-[34px] bottom-3 w-px"
                 style={{
-                  "background-image": `linear-gradient(180deg, ${RED} 0%, ${GOLD} 55%, rgba(216,154,43,0) 100%)`,
+                  "background-image": `linear-gradient(180deg, ${RED} 0%, ${CRIMSON_DARK} 55%, rgba(126,21,34,0) 100%)`,
                   opacity: "0.55",
                 }}
               />

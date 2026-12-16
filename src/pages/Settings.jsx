@@ -39,7 +39,7 @@ import { collectFieldErrors, errorBanner } from "../utils/apiErrors";
 //
 // Not here by decision: a change-password section (R4 declined).
 //
-// Look: brand crimson (#990010) → gold (#e8571c), the same run the sidebar
+// Look: brand crimson (#990010) → dark crimson (#7E1522), the same run the sidebar
 // rail and scrollbar use, over the page's marigold/lavender wash. Inputs use
 // their own classes rather than .input-field — the unlayered .input-field rule
 // in index.css would beat Tailwind utilities on padding and background.
@@ -223,7 +223,7 @@ export default function Settings() {
     (fieldErr(k)
       ? "border-[#990010] ring-4 ring-[#990010]/10"
       : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 " +
-        "focus:border-[#e8571c] focus:ring-4 focus:ring-[#e8571c]/15");
+        "focus:border-brand-crimson focus:ring-4 focus:ring-brand-crimson/15");
   const iconCls = (k) =>
     `pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] ${
       fieldErr(k) ? "text-[#990010]" : "text-gray-400 dark:text-gray-500"
@@ -264,10 +264,10 @@ export default function Settings() {
           gap (10px) so it starts under the heading text. */}
       <div class="mb-6">
         <h1 class="flex items-center gap-2.5 text-2xl font-semibold tracking-tight">
-          <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#7E1522] via-[#990010] via-70% to-[#C4802B] text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
+          <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-crimson-dark to-brand-crimson text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
             <Settings2 class="w-5 h-5" stroke-width={2} />
           </span>
-          <span class="inline-block pb-0.5 leading-tight bg-gradient-to-r from-[#7E1522] via-[#990010] via-72% to-[#C4802B] dark:from-[#D9455E] dark:via-[#E4566A] dark:to-[#E9AE5C] bg-clip-text text-transparent">
+          <span class="inline-block pb-0.5 leading-tight bg-gradient-to-r from-brand-crimson-dark to-brand-crimson dark:from-brand-crimson-light dark:to-brand-crimson-pale bg-clip-text text-transparent">
             Settings
           </span>
         </h1>
@@ -303,7 +303,7 @@ export default function Settings() {
       >
         {/* ── Identity banner ─────────────────────────────────────────────── */}
         <section class="relative overflow-hidden rounded-2xl border border-gray-200/80 dark:border-gray-700 bg-white/85 dark:bg-gray-800/85 shadow-sm backdrop-blur">
-          <div class="h-24 sm:h-28 bg-[linear-gradient(115deg,#990010_0%,#C4552F_45%,#e8571c_100%)] relative overflow-hidden">
+          <div class="h-24 sm:h-28 bg-[linear-gradient(115deg,var(--brand-crimson-dark)_0%,var(--brand-crimson)_55%,var(--brand-crimson-dark)_100%)] relative overflow-hidden">
             <div class="absolute inset-0 opacity-30 bg-[radial-gradient(circle_at_85%_20%,rgba(255,255,255,0.55),transparent_45%),radial-gradient(circle_at_10%_120%,rgba(255,255,255,0.35),transparent_40%)]" />
             {/* Layered waves running left → right; stretched to the band's
                 width (preserveAspectRatio none) so they span any card size. */}
@@ -336,9 +336,9 @@ export default function Settings() {
             </svg>
           </div>
           <div class="px-5 sm:px-8 pb-6 flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-6">
-            <div class="relative -mt-8 sm:-mt-9 w-16 h-16 sm:w-[72px] sm:h-[72px] shrink-0 rounded-full p-[2.5px] bg-[linear-gradient(135deg,#990010,#e8571c)] shadow-lg">
+            <div class="relative -mt-8 sm:-mt-9 w-16 h-16 sm:w-[72px] sm:h-[72px] shrink-0 rounded-full p-[2.5px] bg-gradient-to-br from-brand-crimson to-brand-crimson-dark shadow-lg">
               <div class="w-full h-full rounded-full bg-white dark:bg-gray-800 flex items-center justify-center">
-                <span class="text-xl sm:text-2xl font-bold bg-[linear-gradient(135deg,#990010,#e8571c)] bg-clip-text text-transparent">
+                <span class="text-xl sm:text-2xl font-bold text-brand-crimson dark:text-brand-crimson-light">
                   {initialsOf(currentUser.username)}
                 </span>
               </div>
@@ -360,7 +360,7 @@ export default function Settings() {
                 {roleLabel(currentUser.role)}
               </span>
               <Show when={cmTierLine()}>
-                <span class="inline-flex items-center rounded-full border border-[#e8571c]/30 bg-[#FBF3E6] dark:bg-amber-900/20 dark:border-amber-800 px-3 py-1 text-xs font-semibold text-[#9A6512] dark:text-amber-300">
+                <span class="inline-flex items-center rounded-full border border-status-amber/30 bg-[#FBF3E6] dark:bg-amber-900/20 dark:border-amber-800 px-3 py-1 text-xs font-semibold text-[#9A6512] dark:text-amber-300">
                   {cmTierLine()}
                 </span>
               </Show>
@@ -502,7 +502,7 @@ export default function Settings() {
                     </>
                   }
                 >
-                  <span class="w-2 h-2 rounded-full bg-[#e8571c] animate-pulse" />
+                  <span class="w-2 h-2 rounded-full bg-brand-crimson animate-pulse" />
                   Unsaved changes
                 </Show>
               </p>
@@ -519,7 +519,7 @@ export default function Settings() {
                 </button>
                 <button
                   type="submit"
-                  class="h-10 px-6 inline-flex items-center gap-2 rounded-xl text-sm font-semibold text-white shadow-sm bg-[linear-gradient(115deg,#990010,#C4552F_60%,#e8571c)] hover:shadow-md hover:brightness-105 transition disabled:opacity-45 disabled:shadow-none disabled:hover:brightness-100 disabled:cursor-not-allowed"
+                  class="h-10 px-6 inline-flex items-center gap-2 rounded-xl text-sm font-semibold text-white shadow-sm bg-brand-crimson hover:bg-brand-crimson-dark hover:shadow-md transition disabled:opacity-45 disabled:shadow-none disabled:hover:brightness-100 disabled:cursor-not-allowed"
                   disabled={saving() || !dirty()}
                 >
                   <Show when={saving()}>

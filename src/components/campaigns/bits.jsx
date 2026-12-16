@@ -14,11 +14,11 @@ export const RANGES = [
 ];
 
 export const COLOURS = {
-  green: "bg-[#E9F7F1] text-[#15966A] ring-1 ring-[#C6EBDB] dark:bg-emerald-900/30 dark:text-emerald-300",
-  amber: "bg-[#FBF3E2] text-[#B07A14] ring-1 ring-[#F0DDB3] dark:bg-amber-900/30 dark:text-[#E9AE5C]",
-  red: "bg-[#fbe9ea] text-[#990010] ring-1 ring-[#F3CBD1] dark:bg-red-900/30 dark:text-[#E4566A]",
-  grey: "bg-[#F1F4F9] text-[#5d6478] ring-1 ring-[#e3e5ee] dark:bg-gray-800 dark:text-gray-400",
-  too_early: "bg-[#F1F4F9] text-[#8f96ad] ring-1 ring-[#e3e5ee] dark:bg-gray-800 dark:text-gray-500",
+  green: "bg-[#E9F7F1] text-status-green ring-1 ring-[#C6EBDB] dark:bg-emerald-900/30 dark:text-emerald-300",
+  amber: "bg-[#FBF3E2] text-status-amber ring-1 ring-[#F0DDB3] dark:bg-amber-900/30 dark:text-status-amber-light",
+  red: "bg-brand-crimson-tint text-brand-crimson ring-1 ring-brand-crimson-pale dark:bg-red-900/30 dark:text-brand-crimson-light",
+  grey: "bg-[#F1F4F9] text-brand-mute ring-1 ring-brand-line dark:bg-gray-800 dark:text-gray-400",
+  too_early: "bg-[#F1F4F9] text-brand-grey ring-1 ring-brand-line dark:bg-gray-800 dark:text-gray-500",
 };
 
 // Indian short form, because a crore of spend in full digits is unreadable at a glance.
@@ -58,7 +58,7 @@ export function CplBar(props) {
     <Show when={props.x != null}>
       <div class="mt-1 h-1 w-24 rounded-full bg-[#F1F4F9] dark:bg-gray-700 relative overflow-visible">
         <div class="h-full rounded-full" style={{ width: `${pct()}%`, background: tone() }} />
-        <span class="absolute top-[-2px] h-2 w-px bg-[#5d6478] dark:bg-gray-400" style={{ left: "50%" }} />
+        <span class="absolute top-[-2px] h-2 w-px bg-brand-mute dark:bg-gray-400" style={{ left: "50%" }} />
       </div>
     </Show>
   );
@@ -96,8 +96,8 @@ export function RangeChips(props) {
               onClick={() => pick(r.key)}
               class={`px-3 py-1.5 rounded-full text-[13px] font-semibold transition ${
                 active() === r.key
-                  ? "bg-[#141826] text-white dark:bg-gray-100 dark:text-gray-900"
-                  : "bg-white text-[#5d6478] ring-1 ring-[#e3e5ee] hover:text-[#141826] dark:bg-gray-900 dark:text-gray-400 dark:ring-gray-700"
+                  ? "bg-brand-ink text-white dark:bg-gray-100 dark:text-gray-900"
+                  : "bg-white text-brand-mute ring-1 ring-brand-line hover:text-brand-ink dark:bg-gray-900 dark:text-gray-400 dark:ring-gray-700"
               }`}
             >
               {r.label}
@@ -106,7 +106,7 @@ export function RangeChips(props) {
         </For>
       </div>
       <Show when={open() || active() === "custom"}>
-        <div class="flex flex-wrap items-center gap-2 text-[13px] text-[#5d6478] dark:text-gray-400">
+        <div class="flex flex-wrap items-center gap-2 text-[13px] text-brand-mute dark:text-gray-400">
           <span>From</span>
           <input type="date" class={`${inputCls} !w-auto`} value={from()} max={to()}
                  onInput={(e) => setFrom(e.currentTarget.value)} />
@@ -115,7 +115,7 @@ export function RangeChips(props) {
                  max={isoDay(new Date())} onInput={(e) => setTo(e.currentTarget.value)} />
           <button
             disabled={!valid()}
-            class="px-3 py-1.5 rounded-lg text-[13px] font-semibold text-white bg-[#990010] disabled:opacity-50"
+            class="px-3 py-1.5 rounded-lg text-[13px] font-semibold text-white bg-brand-crimson disabled:opacity-50"
             onClick={() => props.onRange({ range: undefined, from: from(), to: to() })}
           >
             Show
@@ -132,22 +132,22 @@ export function RangeChips(props) {
 export function BalanceCell(props) {
   const b = () => props.b;
   const tone = () =>
-    b()?.days_left != null && b().days_left < 3 ? "text-[#990010] font-semibold"
-      : b()?.days_left != null && b().days_left < 7 ? "text-[#B07A14]" : "text-[#8f96ad]";
+    b()?.days_left != null && b().days_left < 3 ? "text-brand-crimson dark:text-brand-crimson-light font-semibold"
+      : b()?.days_left != null && b().days_left < 7 ? "text-status-amber" : "text-brand-grey";
   return (
     <Show when={b()?.balance != null} fallback={
-      <Show when={props.loading} fallback={<span class="text-[#8f96ad]" title="The balance could not be worked out">—</span>}>
+      <Show when={props.loading} fallback={<span class="text-brand-grey" title="The balance could not be worked out">—</span>}>
         <div class="h-4 w-20 rounded bg-[#F1F4F9] dark:bg-gray-800 animate-pulse" />
       </Show>
     }>
-      <p class="text-[15px] font-bold tabular-nums text-[#141826] dark:text-gray-100">{shortRs(b().balance)}</p>
+      <p class="text-[15px] font-bold tabular-nums text-brand-ink dark:text-gray-100">{shortRs(b().balance)}</p>
       <p class={`text-[12.5px] tabular-nums ${tone()}`}>
         <Show when={b().leads_left != null} fallback="balance only">
           ≈ {fmtInt(b().leads_left)} leads · {b().days_left ?? "—"} day{b().days_left === 1 ? "" : "s"} left
         </Show>
       </p>
       <Show when={b().balance_stale && b().balance_as_of}>
-        <p class="text-[11.5px] text-[#8f96ad]">as of {timeLabel(b().balance_as_of)}</p>
+        <p class="text-[11.5px] text-brand-grey">as of {timeLabel(b().balance_as_of)}</p>
       </Show>
     </Show>
   );
@@ -172,22 +172,22 @@ export function SearchableSelect(props) {
     setOpen(true);
     queueMicrotask(() => box?.focus());
   };
-  const row = "px-3 py-2 text-[13.5px] cursor-pointer truncate flex items-center justify-between gap-3 hover:bg-[#fbe9ea] dark:hover:bg-red-900/20";
-  const on = "text-[#990010] dark:text-red-300 font-semibold bg-[#fbe9ea]/60 dark:bg-red-900/20";
-  const off = "text-[#141826] dark:text-gray-100";
+  const row = "px-3 py-2 text-[13.5px] cursor-pointer truncate flex items-center justify-between gap-3 hover:bg-brand-crimson-tint dark:hover:bg-red-900/20";
+  const on = "text-brand-crimson dark:text-red-300 font-semibold bg-brand-crimson-tint/60 dark:bg-red-900/20";
+  const off = "text-brand-ink dark:text-gray-100";
   return (
     <div class="relative">
       <button
         type="button" onClick={toggle} aria-haspopup="listbox" aria-expanded={open()}
         class={`${inputCls} !w-auto min-w-[170px] max-w-[260px] flex items-center justify-between gap-2 text-left ${
-          props.value ? "!border-[#990010] dark:!border-red-400" : ""}`}
+          props.value ? "!border-brand-crimson dark:!border-red-400" : ""}`}
       >
         <span class="truncate">{picked()?.name ?? (props.value ? props.loadingLabel ?? props.placeholder : props.placeholder)}</span>
-        <span class={`text-[#8f96ad] text-[11px] transition-transform ${open() ? "rotate-180" : ""}`}>▼</span>
+        <span class={`text-brand-grey text-[11px] transition-transform ${open() ? "rotate-180" : ""}`}>▼</span>
       </button>
       <Show when={open()}>
         <div class="fixed inset-0 z-40" onClick={close} />
-        <div class="absolute z-50 mt-1 w-[300px] max-w-[85vw] rounded-xl border border-[#e3e5ee] dark:border-gray-600 bg-white dark:bg-gray-800 shadow-xl overflow-hidden">
+        <div class="absolute z-50 mt-1 w-[300px] max-w-[85vw] rounded-xl border border-brand-line dark:border-gray-600 bg-white dark:bg-gray-800 shadow-xl overflow-hidden">
           <div class="p-2 border-b border-[#F0F3F8] dark:border-gray-700">
             <input
               ref={box} class={inputCls} value={query()} placeholder="Type to search"
@@ -209,13 +209,13 @@ export function SearchableSelect(props) {
                     class={`${row} ${props.value === o.id ? on : off}`} onClick={() => choose(o.id)}>
                   <span class="truncate">{o.name}</span>
                   <Show when={o.count != null}>
-                    <span class="shrink-0 text-[12px] tabular-nums text-[#8f96ad]">{fmtInt(o.count)}</span>
+                    <span class="shrink-0 text-[12px] tabular-nums text-brand-grey">{fmtInt(o.count)}</span>
                   </Show>
                 </li>
               )}
             </For>
             <Show when={!shown().length}>
-              <li class="px-3 py-4 text-center text-[13px] text-[#8f96ad]">
+              <li class="px-3 py-4 text-center text-[13px] text-brand-grey">
                 {props.options.length ? "Nothing matches" : props.emptyLabel ?? "Nothing to choose from"}
               </li>
             </Show>
@@ -230,7 +230,7 @@ export function SearchableSelect(props) {
 export function ColourLegend() {
   const chip = "inline-flex items-center rounded-full px-2 py-0.5 text-[12px] font-semibold";
   return (
-    <p class="flex flex-wrap items-center gap-1.5 text-[12.5px] text-[#8f96ad]">
+    <p class="flex flex-wrap items-center gap-1.5 text-[12.5px] text-brand-grey">
       <span>CPL against the ideal CPL:</span>
       <span class={`${chip} ${COLOURS.green}`}>at or under ideal</span>
       <span class={`${chip} ${COLOURS.amber}`}>up to 1.5×</span>

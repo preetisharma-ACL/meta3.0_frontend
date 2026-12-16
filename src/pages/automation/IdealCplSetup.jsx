@@ -39,15 +39,15 @@ const lakh = (v) => `₹${num(v, 2)} lakh${Number(v) >= 100 ? ` (₹${num(Number
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const firstOf = (x) => (Array.isArray(x) ? x[0] : x) || "";
 
-const MUTED = "text-[#5d6478] dark:text-gray-400";
-const INK = "text-[#141826] dark:text-gray-100";
+const MUTED = "text-brand-mute dark:text-gray-400";
+const INK = "text-brand-ink dark:text-gray-100";
 const WARN = "text-[#8A5A00] dark:text-amber-300";
-const BAD = "text-[#990010] dark:text-red-300";
+const BAD = "text-brand-crimson dark:text-red-300";
 const LABEL = `text-[18px] font-semibold ${MUTED}`;
 const BOX =
-  "w-full rounded-lg border-2 border-[#e3e5ee] dark:border-gray-600 bg-white dark:bg-gray-900 px-3 py-2 text-[20px] text-[#141826] dark:text-gray-100 focus:outline-none focus:border-[#990010]";
-const SMALL_LINK = `text-[18px] underline ${MUTED} hover:text-[#990010] dark:hover:text-red-300`;
-const PANEL = "rounded-xl border border-[#e3e5ee] dark:border-[#232a42] bg-white dark:bg-[#121729]";
+  "w-full rounded-lg border-2 border-brand-line dark:border-gray-600 bg-white dark:bg-gray-900 px-3 py-2 text-[20px] text-brand-ink dark:text-gray-100 focus:outline-none focus:border-brand-crimson";
+const SMALL_LINK = `text-[18px] underline ${MUTED} hover:text-brand-crimson dark:hover:text-red-300`;
+const PANEL = "rounded-xl border border-brand-line dark:border-[#232a42] bg-white dark:bg-[#121729]";
 
 // The kit's Button at this page's size.
 const Btn = (props) => (
@@ -101,7 +101,7 @@ function useBigToast() {
     <div aria-live="polite" class="fixed top-5 inset-x-0 z-[90] flex justify-center px-4 pointer-events-none">
       <Show when={msg()}>
         <div class={`pointer-events-auto max-w-[760px] rounded-2xl px-6 py-4 text-[20px] font-semibold text-white shadow-xl ${
-          msg().tone === "crimson" ? "bg-[#990010]" : "bg-[#15805B]"}`}>
+          msg().tone === "crimson" ? "bg-brand-crimson" : "bg-[#15805B]"}`}>
           {msg().m}
         </div>
       </Show>
@@ -135,7 +135,7 @@ function Progress(props) {
         </span>
       </div>
       <div class="h-2 mt-2 rounded-full bg-[#F1F4F9] dark:bg-gray-700 overflow-hidden">
-        <div class="h-full rounded-full bg-gradient-to-r from-[#990010] to-[#E8630A]"
+        <div class="h-full rounded-full bg-brand-crimson"
           style={{ width: `${pctDone()}%` }} />
       </div>
     </div>
@@ -146,7 +146,7 @@ function Progress(props) {
 function RequestBanner(props) {
   const r = () => props.request;
   return (
-    <div class="mt-4 rounded-xl border border-[#f4c4ae] dark:border-[#5a3328] bg-gradient-to-b from-white to-[#fff7f4] dark:from-[#121729] dark:to-[#1c1621] px-4 py-3 text-[18px]">
+    <div class="mt-4 rounded-xl border border-brand-crimson-pale dark:border-[#5a2630] bg-gradient-to-b from-white to-[#FDF2F4] dark:from-[#121729] dark:to-[#1c1420] px-4 py-3 text-[18px]">
       <p class={INK}>
         <b>Asked by {r().asked_by || "a colleague"}</b>
         <Show when={r().asked_at}>, {ago(r().asked_at)}</Show>
@@ -180,7 +180,7 @@ function ClientRow(props) {
     if (ok) { setEditing(false); setValue(""); setReason(""); setOther(""); }
   };
   return (
-    <tr class={`border-t border-[#e3e5ee] dark:border-gray-700 ${c().is_live ? "" : "opacity-80"}`}>
+    <tr class={`border-t border-brand-line dark:border-gray-700 ${c().is_live ? "" : "opacity-80"}`}>
       <td class={td}>
         <p class="font-semibold">
           {c().client_name}
@@ -494,7 +494,7 @@ function BigCard(props) {
                   }
                 >
                   <input
-                    class={`${BOX} mt-1 ${fieldErrors()[t.edit] ? "!border-[#990010]" : ""}`}
+                    class={`${BOX} mt-1 ${fieldErrors()[t.edit] ? "!border-brand-crimson" : ""}`}
                     placeholder={t.placeholder}
                     aria-label={t.label}
                     inputmode={t.price ? "decimal" : "text"}
@@ -574,10 +574,10 @@ function BigCard(props) {
                   aria-pressed={picked() === key}
                   class={`px-6 py-4 rounded-2xl border-2 text-left transition ${
                     picked() === key
-                      ? "border-[#990010] bg-[#990010]/5 dark:bg-[#990010]/20"
+                      ? "border-brand-crimson bg-brand-crimson/5 dark:bg-brand-crimson/20"
                       : key === "likely"
-                        ? "border-[#141826] dark:border-gray-300"
-                        : "border-[#e3e5ee] dark:border-gray-700"
+                        ? "border-brand-ink dark:border-gray-300"
+                        : "border-brand-line dark:border-gray-700"
                   }`}
                 >
                   <span class={`block ${LABEL}`}>{label}</span>
@@ -619,8 +619,8 @@ function BigCard(props) {
           <input
             id="ideal-cpl-box"
             ref={cplBox}
-            class={`w-[260px] max-w-full text-[40px] font-bold px-4 py-2 rounded-xl border-2 bg-white dark:bg-gray-900 ${INK} focus:outline-none focus:border-[#990010] ${
-              fieldErrors().ideal_cpl ? "border-[#990010]" : "border-[#e3e5ee] dark:border-gray-700"}`}
+            class={`w-[260px] max-w-full text-[40px] font-bold px-4 py-2 rounded-xl border-2 bg-white dark:bg-gray-900 ${INK} focus:outline-none focus:border-brand-crimson ${
+              fieldErrors().ideal_cpl ? "border-brand-crimson" : "border-brand-line dark:border-gray-700"}`}
             inputmode="decimal"
             autocomplete="off"
             value={cpl()}
@@ -656,7 +656,7 @@ function BigCard(props) {
           type="button"
           onClick={save}
           disabled={busy() || rowBusy()}
-          class="px-8 py-4 rounded-2xl text-[22px] font-bold text-white bg-gradient-to-r from-[#990010] to-[#E8630A] disabled:opacity-60"
+          class="px-8 py-4 rounded-2xl text-[22px] font-bold text-white bg-brand-crimson hover:bg-brand-crimson-dark disabled:opacity-60"
         >
           {saveLabel(card(), { busy: busy() })}
         </button>
@@ -664,13 +664,13 @@ function BigCard(props) {
           when={!fromList()}
           fallback={
             <button type="button" onClick={props.onBack} disabled={busy()}
-              class={`px-6 py-4 rounded-2xl text-[20px] font-semibold border-2 border-[#e3e5ee] dark:border-gray-700 ${MUTED}`}>
+              class={`px-6 py-4 rounded-2xl text-[20px] font-semibold border-2 border-brand-line dark:border-gray-700 ${MUTED}`}>
               Back to the list
             </button>
           }
         >
           <button type="button" onClick={skip} disabled={busy() || rowBusy()}
-            class={`px-6 py-4 rounded-2xl text-[20px] font-semibold border-2 border-[#e3e5ee] dark:border-gray-700 ${MUTED}`}>
+            class={`px-6 py-4 rounded-2xl text-[20px] font-semibold border-2 border-brand-line dark:border-gray-700 ${MUTED}`}>
             Skip
           </button>
         </Show>
@@ -700,7 +700,7 @@ function History(props) {
           <tbody>
             <For each={props.rows}>
               {(h) => (
-                <tr class="border-t border-[#e3e5ee] dark:border-gray-700">
+                <tr class="border-t border-brand-line dark:border-gray-700">
                   <td class="px-3 py-2 whitespace-nowrap">{fmtWhen(h.at)}</td>
                   <td class="px-3 py-2">{what(h)}</td>
                   <td class="px-3 py-2 tabular-nums">{rupees(h.previous_cpl, 2)}</td>
@@ -771,15 +771,15 @@ function AllProjects(props) {
               aria-pressed={status() === v}
               class={`px-5 py-2 rounded-full text-[18px] font-semibold inline-flex items-center gap-2 ${
                 status() === v
-                  ? "bg-[#141826] text-white dark:bg-gray-100 dark:text-[#141826]"
-                  : "bg-[#F1F4F9] text-[#5d6478] dark:bg-gray-800 dark:text-gray-300"}`}
+                  ? "bg-brand-ink text-white dark:bg-gray-100 dark:text-brand-ink"
+                  : "bg-[#F1F4F9] text-brand-mute dark:bg-gray-800 dark:text-gray-300"}`}
               onClick={() => { setStatus(v); setPage(1); props.onFilter?.(v); }}
             >
               {label}
               <Show when={count(v) != null}>
                 <span class={`rounded-full px-2 text-[16px] tabular-nums ${
                   v === "asked" && count(v) > 0
-                    ? "bg-[#FBF3E2] text-[#B07A14] dark:bg-amber-900/40 dark:text-[#E9AE5C]"
+                    ? "bg-[#FBF3E2] text-status-amber dark:bg-amber-900/40 dark:text-status-amber-light"
                     : status() === v ? "bg-white/20 dark:bg-black/10" : "bg-white dark:bg-gray-700"}`}>
                   {num(count(v))}
                 </span>
@@ -810,7 +810,7 @@ function AllProjects(props) {
                 <tbody>
                   <For each={rows()}>
                     {(r) => (
-                      <tr class="border-t border-[#e3e5ee] dark:border-gray-700 cursor-pointer hover:bg-[#F8FAFC] dark:hover:bg-gray-800/60"
+                      <tr class="border-t border-brand-line dark:border-gray-700 cursor-pointer hover:bg-[#F8FAFC] dark:hover:bg-gray-800/60"
                         onClick={() => props.onOpen(r)}>
                         <td class={td}>
                           <p class="font-semibold">{r.name}</p>
@@ -837,7 +837,7 @@ function AllProjects(props) {
                         </td>
                         <td class={td}>
                           <Show when={r.asked} fallback={<span class={MUTED}>—</span>}>
-                            <span class="inline-flex items-center rounded-full bg-[#FBF3E2] dark:bg-amber-900/30 px-3 py-0.5 text-[16px] font-semibold text-[#B07A14] dark:text-[#E9AE5C]">
+                            <span class="inline-flex items-center rounded-full bg-[#FBF3E2] dark:bg-amber-900/30 px-3 py-0.5 text-[16px] font-semibold text-status-amber dark:text-status-amber-light">
                               Asked · waiting
                             </span>
                           </Show>
@@ -993,7 +993,7 @@ export default function IdealCplSetup() {
         <Btn onClick={toggleFull}>{full() ? "Leave full screen (Esc)" : "Full screen"}</Btn>
       </div>
 
-      <div class="flex flex-wrap gap-2 border-b border-[#e3e5ee] dark:border-gray-700 mb-6" role="tablist">
+      <div class="flex flex-wrap gap-2 border-b border-brand-line dark:border-gray-700 mb-6" role="tablist">
         <For each={[["one", "One by one"], ["all", "All projects"]]}>
           {([key, label]) => (
             <button
@@ -1003,7 +1003,7 @@ export default function IdealCplSetup() {
               onClick={() => showTab(key)}
               class={`px-4 py-2 -mb-px text-[18px] font-semibold border-b-[3px] ${
                 tab() === key
-                  ? "border-[#990010] text-[#990010] dark:text-red-300"
+                  ? "border-brand-crimson text-brand-crimson dark:text-red-300"
                   : `border-transparent ${MUTED}`}`}
             >
               {label}

@@ -21,7 +21,7 @@ export default function GetMoreLeadsCard() {
           </div>
           <Show when={d().get_more_leads}>
             {(g) => (
-              <div class="rounded-xl p-4 text-white bg-gradient-to-br from-[#990010] to-[#D9602B] shadow-[0_6px_18px_rgba(153,0,16,.25)]">
+              <div class="rounded-xl p-4 text-white bg-gradient-to-br from-brand-crimson to-brand-crimson-dark shadow-[0_6px_18px_rgba(153,0,16,.25)]">
                 <p class="text-sm font-semibold opacity-90">Get more leads</p>
                 <p class="mt-1 text-2xl font-bold tabular-nums">{g().balance_available != null ? fmtRs(g().balance_available) : "—"}</p>
                 <p class="text-xs opacity-90">balance available · {fmtInt(d().leads_7d)} leads in the last 7 days</p>

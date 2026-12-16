@@ -96,7 +96,7 @@ const TYPE_TINTS = [
     dot: "bg-[#3E6BB5]",
   },
   {
-    pill: "bg-[#FCEFE6] text-[#9A5312] ring-[#9A5312]/20 dark:bg-orange-900/30 dark:text-orange-200 dark:ring-orange-400/25",
+    pill: "bg-[#FCEFE6] text-[#9A5312] ring-[#9A5312]/20 dark:bg-amber-900/30 dark:text-amber-200 dark:ring-amber-400/25",
     dot: "bg-[#C97220]",
   },
   {

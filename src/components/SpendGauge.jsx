@@ -135,7 +135,7 @@ export default function SpendGauge(props) {
       good: "bg-[#E7F6EF] text-[#0F7A55] border-[#15966A]/25 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800",
       bad: "bg-[#fbe9ea] text-[#990010] border-[#990010]/25 dark:bg-red-900/25 dark:text-red-300 dark:border-red-800",
       neutral:
-        "bg-[#FBF3E6] text-[#9A6512] border-[#e8571c]/30 dark:bg-amber-900/25 dark:text-amber-300 dark:border-amber-800",
+        "bg-[#FBF3E6] text-[#9A6512] border-status-amber/30 dark:bg-amber-900/25 dark:text-amber-300 dark:border-amber-800",
     })[props.status?.tone ?? "neutral"];
 
   const labelCls = "fill-[#8f96ad] dark:fill-gray-500";

@@ -183,7 +183,7 @@ export default function BulkBar(props) {
 
   return (
     <>
-      <div class="flex flex-wrap items-center gap-2 rounded-xl bg-[#141826] dark:bg-gray-800 px-3 py-2 mb-3 text-white">
+      <div class="flex flex-wrap items-center gap-2 rounded-xl bg-brand-ink dark:bg-gray-800 px-3 py-2 mb-3 text-white">
         <span class="text-[14px] font-bold tabular-nums mr-1">{fmtInt(props.rows.length)} ticked</span>
         <Show when={queue().length} fallback={
           <>
@@ -222,7 +222,7 @@ export default function BulkBar(props) {
         </button>
       </div>
       <Show when={refused()}>
-        <p class="-mt-1 mb-3 rounded-lg bg-[#fbe9ea] px-3 py-2 text-[13.5px] font-semibold text-[#990010]">{refused()}</p>
+        <p class="-mt-1 mb-3 rounded-lg bg-brand-crimson-tint px-3 py-2 text-[13.5px] font-semibold text-brand-crimson">{refused()}</p>
       </Show>
 
       <CampaignReassignModal
@@ -233,12 +233,12 @@ export default function BulkBar(props) {
 
       <Modal open={!!action()} title={WORDS[action()]?.title ?? ""} onClose={() => !busy() && close()}>
         <Show when={error()}>
-          <p class="mb-3 rounded-lg bg-[#fbe9ea] px-3 py-2 text-[13.5px] font-semibold text-[#990010]">{error()}</p>
+          <p class="mb-3 rounded-lg bg-brand-crimson-tint px-3 py-2 text-[13.5px] font-semibold text-brand-crimson">{error()}</p>
         </Show>
 
         {/* Over a client's allowed daily budget: stop it at the door. */}
         <Show when={over() && !result()}>
-          <div class="mb-3 rounded-lg bg-[#fbe9ea] dark:bg-red-900/20 border border-[#990010]/25 px-3 py-2.5 text-[13px] text-[#990010] dark:text-red-200">
+          <div class="mb-3 rounded-lg bg-brand-crimson-tint dark:bg-red-900/20 border border-brand-crimson/25 px-3 py-2.5 text-[13px] text-brand-crimson dark:text-red-200">
             <p class="font-semibold leading-relaxed">{over().message}</p>
             <Show when={over().allowed != null || over().would_be != null}>
               <p class="mt-1 text-[12px] tabular-nums opacity-80">Allowed {rupees(over().allowed)} a day · would be {rupees(over().would_be)}</p>
@@ -266,12 +266,12 @@ export default function BulkBar(props) {
         </Show>
 
         <Show when={action() === "budget" && !preview() && !result() && !over()}>
-          <label class="block text-[13.5px] font-semibold text-[#141826] dark:text-gray-100 mb-1">
+          <label class="block text-[13.5px] font-semibold text-brand-ink dark:text-gray-100 mb-1">
             New daily budget for each ticked campaign (₹)
           </label>
           <input class={inputCls} type="number" min={BUDGET_MIN} max={BUDGET_MAX} value={budget()}
                  onInput={(e) => setBudget(e.currentTarget.value)} />
-          <p class="mt-1 text-[12.5px] text-[#5d6478]">
+          <p class="mt-1 text-[12.5px] text-brand-mute">
             Between {fmtRs(BUDGET_MIN)} and {fmtRs(BUDGET_MAX)} a day.
           </p>
           <div class="mt-4 flex justify-end gap-2">
@@ -283,27 +283,27 @@ export default function BulkBar(props) {
         </Show>
 
         <Show when={!preview() && !result() && action() !== "budget" && busy()}>
-          <p class="text-[14px] text-[#5d6478]">Checking what would change…</p>
+          <p class="text-[14px] text-brand-mute">Checking what would change…</p>
         </Show>
 
         <Show when={preview() && !result() && !progress()}>
-          <p class="text-[15px] text-[#141826] dark:text-gray-100">
+          <p class="text-[15px] text-brand-ink dark:text-gray-100">
             <b>{fmtInt(will())}</b> of {fmtInt(preview().counts?.total_requested ?? ids().length)} ticked
             campaigns will be {WORDS[action()]?.done}.
           </p>
           <Show when={override()}>
-            <p class="mt-1 text-[12.5px] text-[#990010]">Over the allowed budget; your override reason is logged: “{override()}”</p>
+            <p class="mt-1 text-[12.5px] text-brand-crimson dark:text-brand-crimson-light">Over the allowed budget; your override reason is logged: “{override()}”</p>
           </Show>
           <Show when={preview().totals}>
-            <p class="mt-1 text-[13.5px] text-[#5d6478] tabular-nums">
+            <p class="mt-1 text-[13.5px] text-brand-mute tabular-nums">
               Daily budget in total: {fmtRs(preview().totals.current_daily_total)} → {fmtRs(preview().totals.new_daily_total)}
             </p>
           </Show>
           <Show when={(preview().skipped ?? []).length}>
-            <p class="mt-3 text-[13px] font-semibold text-[#5d6478]">
+            <p class="mt-3 text-[13px] font-semibold text-brand-mute">
               {fmtInt(preview().skipped.length)} will be left as they are:
             </p>
-            <ul class="mt-1 max-h-32 overflow-y-auto text-[12.5px] text-[#5d6478] list-disc pl-5">
+            <ul class="mt-1 max-h-32 overflow-y-auto text-[12.5px] text-brand-mute list-disc pl-5">
               <For each={preview().skipped.slice(0, 20)}>
                 {(s) => <li>{s.campaign_name ?? s.name ?? `Campaign ${s.campaign_id ?? ""}`} — {s.reason}</li>}
               </For>
@@ -312,7 +312,7 @@ export default function BulkBar(props) {
           <Show when={will() > 0} fallback={
             <div class="mt-4 flex justify-end"><Button kind="ghost" onClick={close}>Close</Button></div>
           }>
-            <label class="mt-4 block text-[13.5px] font-semibold text-[#141826] dark:text-gray-100 mb-1">
+            <label class="mt-4 block text-[13.5px] font-semibold text-brand-ink dark:text-gray-100 mb-1">
               Type {will()} to confirm
             </label>
             <input class={inputCls} inputmode="numeric" value={typed()}
@@ -327,22 +327,22 @@ export default function BulkBar(props) {
         </Show>
 
         <Show when={progress() && !result()}>
-          <p class="text-[14px] text-[#141826] dark:text-gray-100 tabular-nums">
+          <p class="text-[14px] text-brand-ink dark:text-gray-100 tabular-nums">
             Working… {fmtInt(progress().done)} of {fmtInt(progress().total)} done.
           </p>
-          <p class="mt-1 text-[12.5px] text-[#5d6478]">
+          <p class="mt-1 text-[12.5px] text-brand-mute">
             You can leave this open. Resuming can take a few minutes per campaign.
           </p>
         </Show>
 
         <Show when={result()}>
           <Show when={!result().unknown}>
-            <p class="text-[15px] text-[#141826] dark:text-gray-100 tabular-nums">
+            <p class="text-[15px] text-brand-ink dark:text-gray-100 tabular-nums">
               <b>{fmtInt(result().succeeded)}</b> {WORDS[action()]?.done}
               <Show when={result().skipped}> · {fmtInt(result().skipped)} left as they were</Show>.
             </p>
             <Show when={result().failed}>
-              <p class="mt-2 rounded-lg bg-[#fbe9ea] px-3 py-2 text-[13.5px] font-semibold text-[#990010]">
+              <p class="mt-2 rounded-lg bg-brand-crimson-tint px-3 py-2 text-[13.5px] font-semibold text-brand-crimson">
                 {fmtInt(result().failed)} could not be changed, so they are exactly as they were.
                 Bulk changes ▸ History shows why.
               </p>

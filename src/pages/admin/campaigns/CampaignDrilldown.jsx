@@ -69,7 +69,7 @@ function ClientHeader(props) {
   return (
     <Card class="p-4 mb-4">
       <div class="flex flex-wrap items-start gap-4">
-        <span class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#990010] to-[#e8571c] text-[15px] font-bold text-white">
+        <span class="inline-flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-brand-crimson to-brand-crimson-dark text-[15px] font-bold text-white">
           {c().initials}
         </span>
         <div class="min-w-0 flex-1">

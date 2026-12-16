@@ -9,6 +9,7 @@ import {
 import { DateRangeFilter } from "../components/DateRangeFilter";
 import { A, useParams } from "@solidjs/router";
 import { useLocation } from "@solidjs/router";
+import { BRAND } from "../styles/brand";
 import {
   Users,
   PhoneCall,
@@ -122,8 +123,8 @@ export default function ProjectDetails() {
       barBorder: dark ? "#A78BFA" : "#6D28D9",
 
       // Spend line
-      lineBorder: dark ? "#FB923C" : "#EA580C", // orange-400 / orange-600
-      lineFill: dark ? "rgba(251,146,60,0.10)" : "rgba(234,88,12,0.08)",
+      lineBorder: dark ? BRAND["crimson-light"] : BRAND.crimson, // brand crimson
+      lineFill: dark ? "rgba(228,86,106,0.10)" : "rgba(153,0,16,0.08)",
 
       // Grid
       grid: dark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.06)",
@@ -133,7 +134,7 @@ export default function ProjectDetails() {
 
       // Axis titles
       leadsTitle: dark ? "#C4B5FD" : "#5B21B6", // violet-300 / violet-800
-      spentTitle: dark ? "#FCA5A5" : "#C2410C", // orange-300 / orange-700
+      spentTitle: dark ? BRAND["crimson-light"] : BRAND.crimson, // brand crimson
 
       // Tooltip
       tipBg: dark ? "#1F2937" : "#ffffff",
@@ -151,7 +152,7 @@ export default function ProjectDetails() {
       ["#2F55C8", "#141826"], // sapphire → navy
       ["#B3507A", "#6A1F45"], // rose → plum
       ["#14A37F", "#0B4A3A"], // emerald → forest
-      ["#E07A2E", "#7A3510"], // amber → burnt orange
+      ["#6E7FA8", "#0f1424"], // slate blue → navy
       ["#C33A4D", "#7E1522"], // crimson → wine
       ["#D9A441", "#8A6410"], // gold → bronze
       ["#5B8DB8", "#1F3F5F"], // steel → slate
@@ -1859,9 +1860,9 @@ export default function ProjectDetails() {
               Leads (bar)
             </span>
             <span class="flex items-center gap-2">
-              <span class="relative w-5 h-0.5 bg-orange-500 dark:bg-orange-400 inline-block">
+              <span class="relative w-5 h-0.5 bg-brand-crimson dark:bg-brand-crimson-light inline-block">
                 <span
-                  class="w-2 h-2 rounded-full bg-orange-500 dark:bg-orange-400
+                  class="w-2 h-2 rounded-full bg-brand-crimson dark:bg-brand-crimson-light
                                  absolute -top-[3px] left-1/2 -translate-x-1/2"
                 />
               </span>
@@ -1920,7 +1921,7 @@ export default function ProjectDetails() {
                         border border-gray-200 dark:border-gray-700/50
                         shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:shadow-md transition-shadow"
             >
-              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-orange-600 ring-1 ring-inset ring-orange-100 dark:bg-orange-900/30 dark:text-orange-300 dark:ring-orange-800/50">
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-crimson-tint text-brand-crimson ring-1 ring-inset ring-brand-crimson-pale dark:bg-red-900/30 dark:text-brand-crimson-light dark:ring-red-800/50">
                 <IndianRupee size={18} />
               </span>
               <div class="min-w-0">

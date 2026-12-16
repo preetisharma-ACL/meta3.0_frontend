@@ -27,10 +27,10 @@ export default function PayingAsPill(props) {
         aria-expanded={open()}
         onClick={() => (open() ? close() : setOpen(true))}
         class={`inline-flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-full bg-white dark:bg-[#121729] border shadow-[0_1px_2px_rgba(20,24,38,0.05),0_4px_12px_rgba(20,24,38,0.05)] text-sm transition-colors ${
-          props.ask ? "border-[#e8571c] ring-2 ring-[#e8571c]/20" : "border-[#e3e5ee] dark:border-[#232a42] hover:border-[#c3c8d4] dark:hover:border-[#2a3350]"
+          props.ask ? "border-brand-crimson ring-2 ring-brand-crimson/20" : "border-[#e3e5ee] dark:border-[#232a42] hover:border-[#c3c8d4] dark:hover:border-[#2a3350]"
         }`}
       >
-        <span class="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-extrabold text-white bg-gradient-to-br from-[#990010] to-[#e8571c]">
+        <span class="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-extrabold text-white bg-gradient-to-br from-brand-crimson to-brand-crimson-dark">
           {name() ? initials(name()) : "?"}
         </span>
         <span class="text-[#5d6478] dark:text-gray-400">

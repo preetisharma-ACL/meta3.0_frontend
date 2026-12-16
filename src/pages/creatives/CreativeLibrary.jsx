@@ -40,7 +40,7 @@ import Avatar from "../../components/common/Avatar";
 const WAVE_TONES = {
   blue: { trace: "#3B6FE0", chip: "bg-[#E6EEFC] text-[#2F5FCC] dark:bg-blue-900/40 dark:text-blue-300", from: "#F6CBD1", to: "#E3899A", wash: "#F7D9DE" },
   green: { trace: "#1E9A5C", chip: "bg-[#DDF3E6] text-[#17804B] dark:bg-emerald-900/40 dark:text-emerald-300", from: "#A9D6B6", to: "#D6AE7A", wash: "#E7F2EA" },
-  gold: { trace: "#E0A030", chip: "bg-[#FCEBCB] text-[#C4801A] dark:bg-amber-900/40 dark:text-amber-300", from: "#F8D9B2", to: "#EEA25A", wash: "#FBEBD8" },
+  gold: { trace: "#E0A030", chip: "bg-[#FCEBCB] text-[#C4801A] dark:bg-amber-900/40 dark:text-amber-300", from: "#F6E3BE", to: "#D9A441", wash: "#FBEBD8" },
   red: { trace: "#D92D45", chip: "bg-[#FBDDE2] text-[#C8243B] dark:bg-red-900/40 dark:text-red-300", from: "#F5C9CF", to: "#E06A7C", wash: "#F9E0E4" },
 };
 
@@ -307,7 +307,7 @@ export default function CreativeLibrary() {
                       onClick={() => setEditing(c)}
                       title="Edit creative"
                       aria-label={`Edit ${c.code ?? "creative"}`}
-                      class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-[#e8571c]/30 bg-[#FBF3E6] text-[#9A6512] hover:bg-[#e8571c] hover:border-[#e8571c] hover:text-white dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-300 dark:hover:bg-amber-600 dark:hover:text-white transition-colors"
+                      class="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-status-amber/30 bg-[#FBF3E6] text-[#9A6512] hover:bg-status-amber hover:border-status-amber hover:text-white dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-300 dark:hover:bg-amber-600 dark:hover:text-white transition-colors"
                     >
                       <Pencil size={15} />
                     </button>

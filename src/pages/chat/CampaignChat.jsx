@@ -117,31 +117,31 @@ export default function CampaignChatDrawer(props) {
     <Show when={props.open}>
       <Portal>
         <div class="fixed inset-0 z-[80] flex">
-          <div class="fixed inset-0 bg-[#141826]/40 backdrop-blur-[1px]" aria-hidden="true" onClick={() => props.onClose?.()} />
+          <div class="fixed inset-0 bg-brand-ink/40 backdrop-blur-[1px]" aria-hidden="true" onClick={() => props.onClose?.()} />
           <div
             role="dialog"
             aria-modal="true"
             aria-label="Chat with Claude about this campaign"
-            class="fixed inset-y-0 right-0 z-[81] w-full md:max-w-2xl bg-white dark:bg-gray-900 border-l border-[#e3e5ee] dark:border-gray-700 shadow-2xl flex flex-col"
+            class="fixed inset-y-0 right-0 z-[81] w-full md:max-w-2xl bg-white dark:bg-gray-900 border-l border-brand-line dark:border-gray-700 shadow-2xl flex flex-col"
           >
-            <div class="flex items-start justify-between gap-3 px-4 sm:px-5 py-3 border-b border-[#e3e5ee] dark:border-gray-700 bg-[#F8FAFC] dark:bg-gray-800">
+            <div class="flex items-start justify-between gap-3 px-4 sm:px-5 py-3 border-b border-brand-line dark:border-gray-700 bg-[#F8FAFC] dark:bg-gray-800">
               <div class="min-w-0">
-                <h2 class="text-base font-bold text-[#141826] dark:text-white">Chat with Claude</h2>
-                <p class="text-xs text-[#5d6478] dark:text-gray-400 truncate">{props.campaignName}</p>
+                <h2 class="text-base font-bold text-brand-ink dark:text-white">Chat with Claude</h2>
+                <p class="text-xs text-brand-mute dark:text-gray-400 truncate">{props.campaignName}</p>
                 <Show when={campaign()}>
                   <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
-                    <span class="text-[#5d6478] dark:text-gray-400">Who makes changes:</span>
+                    <span class="text-brand-mute dark:text-gray-400">Who makes changes:</span>
                     <Badge tone={mode() === "propose" ? "slate" : "gold"}>{APPLY_MODE_LABEL[mode()]}</Badge>
-                    <span class="text-[#8f96ad]">({SET_ON[campaign().apply_mode_set_on] || SET_ON.server})</span>
+                    <span class="text-brand-grey">({SET_ON[campaign().apply_mode_set_on] || SET_ON.server})</span>
                     <Show when={canSet()}>
-                      <button type="button" class="font-semibold text-[#990010]" onClick={toggleSettings}>
+                      <button type="button" class="font-semibold text-brand-crimson dark:text-brand-crimson-light" onClick={toggleSettings}>
                         {settings() ? "Close" : "Change"}
                       </button>
                     </Show>
                   </div>
                 </Show>
               </div>
-              <button type="button" class="text-2xl leading-none text-[#8f96ad] hover:text-[#141826] dark:hover:text-white" title="Close" onClick={() => props.onClose?.()}>
+              <button type="button" class="text-2xl leading-none text-brand-grey hover:text-brand-ink dark:hover:text-white" title="Close" onClick={() => props.onClose?.()}>
                 ×
               </button>
             </div>
@@ -155,8 +155,8 @@ export default function CampaignChatDrawer(props) {
             </Show>
 
             <Show when={settings() && row()}>
-              <div class="px-4 sm:px-5 py-3 border-b border-[#e3e5ee] dark:border-gray-700 text-sm space-y-2">
-                <p class="text-xs text-[#5d6478] dark:text-gray-400">
+              <div class="px-4 sm:px-5 py-3 border-b border-brand-line dark:border-gray-700 text-sm space-y-2">
+                <p class="text-xs text-brand-mute dark:text-gray-400">
                   Small changes are: pausing or switching on one ad, pausing the campaign, a lower budget, a small
                   audience tweak (radius up to 10 km, age up to 5 years, up to 3 interests or 1 city), new words on one
                   ad, and an ad from a file attached in this chat. The limits always apply: a budget goes up by at most
@@ -165,16 +165,16 @@ export default function CampaignChatDrawer(props) {
                   client outside the pilot. Every change Claude makes itself can be undone.
                 </p>
                 <label class="flex flex-wrap items-center gap-2">
-                  <span class="w-48 font-semibold text-[#141826] dark:text-gray-100">This campaign</span>
-                  <select class="rounded-lg border border-[#e3e5ee] dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-1.5 text-sm" disabled={saving()}
+                  <span class="w-48 font-semibold text-brand-ink dark:text-gray-100">This campaign</span>
+                  <select class="rounded-lg border border-brand-line dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-1.5 text-sm" disabled={saving()}
                           onChange={(e) => save(e.currentTarget.value, "campaign")}>
                     <option value="" selected={!row().campaign}>As for the client</option>
                     <For each={row().choices || []}>{(c) => <option value={c.value} selected={row().campaign === c.value}>{c.label}</option>}</For>
                   </select>
                 </label>
                 <label class="flex flex-wrap items-center gap-2">
-                  <span class="w-48 font-semibold text-[#141826] dark:text-gray-100">Every campaign of this client</span>
-                  <select class="rounded-lg border border-[#e3e5ee] dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-1.5 text-sm" disabled={saving()}
+                  <span class="w-48 font-semibold text-brand-ink dark:text-gray-100">Every campaign of this client</span>
+                  <select class="rounded-lg border border-brand-line dark:border-gray-600 bg-white dark:bg-gray-800 px-2 py-1.5 text-sm" disabled={saving()}
                           onChange={(e) => save(e.currentTarget.value, "client")}>
                     <option value="" selected={!row().client}>The usual setting ({APPLY_MODE_LABEL[row().server] || row().server})</option>
                     <For each={row().choices || []}>{(c) => <option value={c.value} selected={row().client === c.value}>{c.label}</option>}</For>
@@ -186,7 +186,7 @@ export default function CampaignChatDrawer(props) {
             <div class="flex-1 min-h-0 overflow-y-auto">
               <Show when={threadId()} fallback={
                 <Show when={error()} fallback={<div class="p-6"><Loading /></div>}>
-                  <p class="m-4 rounded-lg border border-[#F3CBD1] bg-[#fbe9ea] px-4 py-3 text-sm text-[#990010]">{error()}</p>
+                  <p class="m-4 rounded-lg border border-brand-crimson-pale bg-brand-crimson-tint px-4 py-3 text-sm text-brand-crimson">{error()}</p>
                 </Show>
               }>
                 <ChatThread

@@ -867,7 +867,7 @@ export default function OnboardingWizard() {
           <Show when={result().billing_setup_pending}>
             <div
               role="alert"
-              class="mt-4 rounded-2xl border border-[#e8571c]/40 bg-[#FDF6E7] dark:bg-yellow-900/15 dark:border-yellow-700/50 px-5 py-4"
+              class="mt-4 rounded-2xl border border-status-amber/40 bg-[#FDF6E7] dark:bg-yellow-900/15 dark:border-yellow-700/50 px-5 py-4"
             >
               <div class="flex items-start gap-3">
                 <svg

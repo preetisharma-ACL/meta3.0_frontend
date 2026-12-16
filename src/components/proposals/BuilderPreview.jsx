@@ -153,7 +153,7 @@ export default function BuilderPreview(props) {
       <div class="flex-1 overflow-y-auto bg-[#d9dde3] dark:bg-gray-900 p-3">
         <div ref={box} class="w-full">
           <Show when={error()}>
-            <div class="rounded-lg border border-[#e8571c]/40 bg-[#FDF6E9] dark:bg-yellow-900/20 px-4 py-3 text-sm text-[#7A5410] dark:text-yellow-200">
+            <div class="rounded-lg border border-status-amber/40 bg-[#FDF6E9] dark:bg-yellow-900/20 px-4 py-3 text-sm text-[#7A5410] dark:text-yellow-200">
               {error()}
             </div>
           </Show>

@@ -382,7 +382,7 @@ function CreativeCell(props) {
         </span>
       }>
         <a href={r().onedrive_url} target="_blank" rel="noopener noreferrer" title="Open in OneDrive"
-           class="shrink-0 w-10 h-10 rounded-lg bg-gradient-to-br from-[#990010] to-[#e8571c] grid place-items-center text-white hover:brightness-110">
+           class="shrink-0 w-10 h-10 rounded-lg bg-gradient-to-br from-brand-crimson to-brand-crimson-dark grid place-items-center text-white hover:brightness-110">
           <KindIcon kind={r().kind} />
         </a>
       </Show>

@@ -136,7 +136,7 @@ function SummaryStrip(props) {
 
 function Initials(props) {
   return (
-    <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#990010] to-[#e8571c] text-[12.5px] font-bold text-white">
+    <span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-crimson to-brand-crimson-dark text-[12.5px] font-bold text-white">
       {props.children}
     </span>
   );

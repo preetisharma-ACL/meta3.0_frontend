@@ -272,7 +272,7 @@ export default function CreativeModal(props) {
               <Show when={fixResult().warning}>
                 <div
                   role="status"
-                  class="mt-2 rounded-lg border border-[#e8571c]/40 bg-[#FDF6E9] dark:bg-yellow-900/20 px-4 py-3 text-left text-sm text-[#7A5410] dark:text-yellow-200"
+                  class="mt-2 rounded-lg border border-status-amber/40 bg-[#FDF6E9] dark:bg-yellow-900/20 px-4 py-3 text-left text-sm text-[#7A5410] dark:text-yellow-200"
                 >
                   {fixResult().warning}
                 </div>
@@ -471,7 +471,7 @@ export default function CreativeModal(props) {
               </Show>
 
               <Show when={dupe()}>
-                <div class="md:col-span-2 rounded-lg border border-[#e8571c]/40 bg-[#FDF6E9] dark:bg-yellow-900/20 px-4 py-3 text-sm text-[#7A5410] dark:text-yellow-200">
+                <div class="md:col-span-2 rounded-lg border border-status-amber/40 bg-[#FDF6E9] dark:bg-yellow-900/20 px-4 py-3 text-sm text-[#7A5410] dark:text-yellow-200">
                   <p class="font-semibold">
                     This OneDrive link is already in the library as{" "}
                     <span class="font-mono">{dupe()}</span>.
@@ -596,14 +596,14 @@ function NewProjectPanel(props) {
         <p class="text-sm font-medium text-[#990010] dark:text-red-300">{error()}</p>
       </Show>
       <Show when={similar()}>
-        <div class="rounded-md border border-[#e8571c]/40 bg-[#FDF6E9] dark:bg-yellow-900/20 px-3 py-2.5 text-sm text-[#7A5410] dark:text-yellow-200">
+        <div class="rounded-md border border-status-amber/40 bg-[#FDF6E9] dark:bg-yellow-900/20 px-3 py-2.5 text-sm text-[#7A5410] dark:text-yellow-200">
           <p class="font-semibold">Similar projects already exist. Use one of these?</p>
           <div class="mt-2 flex flex-wrap gap-2">
             <For each={similar()}>
               {(p) => (
                 <button
                   type="button"
-                  class="px-2.5 py-1 rounded-md bg-white dark:bg-gray-800 border border-[#e8571c]/50 font-mono text-sm font-semibold text-[#141826] dark:text-gray-100 hover:border-[#990010] hover:text-[#990010]"
+                  class="px-2.5 py-1 rounded-md bg-white dark:bg-gray-800 border border-status-amber/50 font-mono text-sm font-semibold text-[#141826] dark:text-gray-100 hover:border-[#990010] hover:text-[#990010]"
                   onClick={() => props.onPicked({ id: p.id, name: p.name }, false)}
                 >
                   {p.name}

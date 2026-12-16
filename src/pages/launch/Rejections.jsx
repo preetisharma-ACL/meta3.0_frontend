@@ -49,7 +49,7 @@ export default function Rejections(props) {
         <For each={[[true, "Waiting for you"], [false, "Everything"]]}>
           {([v, label]) => (
             <button
-              class={`px-3 py-1.5 rounded-full text-sm font-semibold border ${onlyOpen() === v ? "bg-[#141826] text-white border-[#141826]" : "bg-white dark:bg-gray-800 border-[#e3e5ee] dark:border-gray-600 text-[#5d6478]"}`}
+              class={`px-3 py-1.5 rounded-full text-sm font-semibold border ${onlyOpen() === v ? "bg-brand-ink text-white border-brand-ink" : "bg-white dark:bg-gray-800 border-brand-line dark:border-gray-600 text-brand-mute"}`}
               onClick={() => setOnlyOpen(v)}
             >
               {label}
@@ -68,7 +68,7 @@ export default function Rejections(props) {
                 <div class="flex items-start justify-between gap-3 flex-wrap">
                   <div class="min-w-0">
                     <div class="flex items-center gap-2 flex-wrap">
-                      <span class="text-sm font-bold text-[#141826] dark:text-gray-50">{r.campaign_name}</span>
+                      <span class="text-sm font-bold text-brand-ink dark:text-gray-50">{r.campaign_name}</span>
                       <Badge tone="navy">{r.client_name}</Badge>
                       <PilotBadge name={r.client_name} class="" />
                       <Badge tone="crimson">{r.effective_status === "WITH_ISSUES" ? "Has a problem" : "Turned down"}</Badge>
@@ -80,13 +80,13 @@ export default function Rejections(props) {
                         <Badge tone="gold">Client told · {fmtWhen(r.client_told_at)}</Badge>
                       </Show>
                     </div>
-                    <p class="text-xs text-[#8f96ad] mt-0.5">
+                    <p class="text-xs text-brand-grey mt-0.5">
                       {r.ad_name || `Ad ${r.meta_ad_id}`}<Show when={r.creative_code}> · creative {r.creative_code}</Show> · found {fmtWhen(r.found_at)}
                     </p>
-                    <p class="text-sm mt-2 text-[#990010]"><b>Meta's words:</b> {r.reason || "Meta gave no reason."}</p>
+                    <p class="text-sm mt-2 text-brand-crimson dark:text-brand-crimson-light"><b>Meta's words:</b> {r.reason || "Meta gave no reason."}</p>
                     <p class="text-sm mt-1"><b>What the client would read:</b> {r.client_will_read}</p>
                     <Show when={r.decided_by}>
-                      <p class="text-xs text-[#8f96ad] mt-1">{r.cm_decision_label} by {r.decided_by} · {fmtWhen(r.decided_at)}</p>
+                      <p class="text-xs text-brand-grey mt-1">{r.cm_decision_label} by {r.decided_by} · {fmtWhen(r.decided_at)}</p>
                     </Show>
                   </div>
                   <Show when={!r.client_told_at && r.cm_decision === "pending"}>
@@ -101,7 +101,7 @@ export default function Rejections(props) {
                   </Show>
                 </div>
                 <Show when={r.launch_id}>
-                  <a class="inline-block mt-2 text-xs font-semibold text-[#990010] underline"
+                  <a class="inline-block mt-2 text-xs font-semibold text-brand-crimson dark:text-brand-crimson-light underline"
                     href={`/campaigns/launch?launch=${r.launch_id}`}>Open the campaign</a>
                 </Show>
               </Card>

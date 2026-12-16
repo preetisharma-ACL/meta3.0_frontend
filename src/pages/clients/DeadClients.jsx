@@ -173,7 +173,7 @@ export default function DeadClients() {
       <div class="flex items-start justify-between gap-3 flex-wrap mb-6">
         <div>
           <h1 class="flex items-center gap-2.5 text-2xl font-semibold tracking-tight">
-            <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#7E1522] via-[#990010] via-70% to-[#C4802B] text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
+            <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-crimson-dark to-brand-crimson text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
               <svg
                 class="w-5 h-5"
                 fill="none"
@@ -186,7 +186,7 @@ export default function DeadClients() {
                 <path d="M12 3a7 7 0 00-7 7v3l-1 3h4v3h2v-3h4v3h2v-3h4l-1-3v-3a7 7 0 00-7-7zM9.5 11h.01M14.5 11h.01" />
               </svg>
             </span>
-            <span class="inline-block pb-0.5 leading-tight bg-gradient-to-r from-[#7E1522] via-[#990010] via-72% to-[#C4802B] dark:from-[#D9455E] dark:via-[#E4566A] dark:to-[#E9AE5C] bg-clip-text text-transparent">
+            <span class="inline-block pb-0.5 leading-tight bg-gradient-to-r from-brand-crimson-dark to-brand-crimson dark:from-brand-crimson-light dark:to-brand-crimson-pale bg-clip-text text-transparent">
               Dead Clients
             </span>
           </h1>

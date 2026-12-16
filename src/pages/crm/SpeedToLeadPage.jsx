@@ -182,7 +182,7 @@ export default function SpeedToLeadPage() {
                   <div class="grid grid-cols-[112px_1fr_84px] items-center gap-2 text-sm">
                     <span class="text-[#5d6478] dark:text-gray-400 tabular-nums">{dayText(w.from)} – {dayText(w.to)}</span>
                     <div class="h-2.5 rounded-full bg-[#F1F4F9] dark:bg-gray-800 overflow-hidden">
-                      <div class="h-full rounded-full bg-gradient-to-r from-[#990010] to-[#e8571c]"
+                      <div class="h-full rounded-full bg-brand-crimson"
                         style={{ width: `${off(w) ? 0 : Math.max(0, Math.min(100, w.within_15_pct ?? 0))}%` }} />
                     </div>
                     <span class="text-right tabular-nums text-[#141826] dark:text-gray-200">

@@ -453,7 +453,7 @@ export default function FundRequestsCheckout(props) {
           <p class={EYEBROW}>Fund requests</p>
           <h1 class="mt-1.5 text-[34px] leading-[1.1] font-extrabold tracking-tight text-[#141826] dark:text-gray-50">
             Top-ups ·{" "}
-            <span class="bg-gradient-to-r from-[#990010] to-[#e8571c] dark:from-[#E4566A] dark:to-[#F0834A] bg-clip-text text-transparent tabular-nums">
+            <span class="text-brand-crimson dark:text-brand-crimson-light tabular-nums">
               {queue() ? waiting() : "…"}
             </span>{" "}
             waiting

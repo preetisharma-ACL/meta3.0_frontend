@@ -242,7 +242,7 @@ export default function LeadDisqualifications() {
     }
   };
 
-  const TH = "p-3 text-left text-xs font-bold uppercase tracking-wider text-[#5d6478] dark:text-gray-400";
+  const TH = "p-3 text-left text-xs font-bold uppercase tracking-wider text-brand-mute dark:text-gray-400";
   // One fewer column than the replacement table (no cost), and the Actions
   // column only exists for an admin — kept in one place so the empty/loading/
   // error rows can never span the wrong width.
@@ -257,7 +257,7 @@ export default function LeadDisqualifications() {
               this section's sidebar glyph, gradient wordmark, description
               indented by tile (36px) + gap (10px). */}
           <h1 class="flex items-center gap-2.5 text-2xl font-bold tracking-tight">
-            <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#7E1522] via-[#990010] via-70% to-[#C4802B] text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
+            <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-crimson-dark to-brand-crimson text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
               <svg
                 class="w-5 h-5"
                 fill="none"
@@ -272,11 +272,11 @@ export default function LeadDisqualifications() {
                 />
               </svg>
             </span>
-            <span class="inline-block pb-0.5 leading-tight bg-gradient-to-r from-[#7E1522] via-[#990010] via-72% to-[#C4802B] dark:from-[#D9455E] dark:via-[#E4566A] dark:to-[#E9AE5C] bg-clip-text text-transparent">
+            <span class="inline-block pb-0.5 leading-tight bg-gradient-to-r from-brand-crimson-dark to-brand-crimson dark:from-brand-crimson-light dark:to-brand-crimson-pale bg-clip-text text-transparent">
               Lead Disqualifications
             </span>
           </h1>
-          <p class="pl-[46px] text-sm text-[#5d6478] dark:text-gray-400 mt-0.5">
+          <p class="pl-[46px] text-sm text-brand-mute dark:text-gray-400 mt-0.5">
             Unbillable leads for CPL clients. Qualified leads = generated −
             replaced − disqualified.
           </p>
@@ -284,7 +284,7 @@ export default function LeadDisqualifications() {
         <Show when={canRecordReplacement()}>
           <button
             onClick={() => setShowForm(true)}
-            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#990010] text-white text-sm font-semibold hover:bg-[#93192a] transition shadow-sm"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-brand-crimson text-white text-sm font-semibold hover:bg-[#93192a] transition shadow-sm"
           >
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -299,40 +299,40 @@ export default function LeadDisqualifications() {
           says so rather than leaving a revoked batch looking like it still
           counts. The share bar underneath splits the rows in view into active
           vs revoked, which is the only breakdown this list has. */}
-      <div class="bg-gray-50 dark:bg-gray-800 border border-[#e3e5ee] dark:border-gray-700 rounded-2xl shadow-[0_1px_2px_rgba(16,29,49,.05),0_4px_14px_rgba(16,29,49,.04)] px-5 sm:px-7 py-6 mb-6">
+      <div class="bg-gray-50 dark:bg-gray-800 border border-brand-line dark:border-gray-700 rounded-2xl shadow-[0_1px_2px_rgba(16,29,49,.05),0_4px_14px_rgba(16,29,49,.04)] px-5 sm:px-7 py-6 mb-6">
         <div class="flex flex-wrap items-stretch gap-y-5">
           <div class="px-0 sm:pr-7 flex-1 min-w-[170px]">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-[#8f96ad] dark:text-gray-400">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-brand-grey dark:text-gray-400">
               Active batches
             </p>
-            <p class="text-xl sm:text-2xl font-bold tabular-nums text-[#141826] dark:text-white mt-2">
+            <p class="text-xl sm:text-2xl font-bold tabular-nums text-brand-ink dark:text-white mt-2">
               {totals().batches.toLocaleString("en-IN")}
             </p>
-            <p class="text-xs text-[#5d6478] dark:text-gray-400 mt-2">
+            <p class="text-xs text-brand-mute dark:text-gray-400 mt-2">
               revoked batches excluded
             </p>
           </div>
 
-          <div class="px-5 sm:px-7 flex-1 min-w-[170px] border-l border-[#e3e5ee] dark:border-gray-700">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-[#8f96ad] dark:text-gray-400">
+          <div class="px-5 sm:px-7 flex-1 min-w-[170px] border-l border-brand-line dark:border-gray-700">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-brand-grey dark:text-gray-400">
               Leads disqualified
             </p>
-            <p class="text-xl sm:text-2xl font-bold tabular-nums text-[#990010] dark:text-red-400 mt-2">
+            <p class="text-xl sm:text-2xl font-bold tabular-nums text-brand-crimson dark:text-red-400 mt-2">
               {totals().leads.toLocaleString("en-IN")}
             </p>
-            <p class="text-xs text-[#5d6478] dark:text-gray-400 mt-2">
+            <p class="text-xs text-brand-mute dark:text-gray-400 mt-2">
               removed from the billable count
             </p>
           </div>
 
-          <div class="px-5 sm:pl-7 flex-1 min-w-[170px] border-l border-[#e3e5ee] dark:border-gray-700">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-[#8f96ad] dark:text-gray-400">
+          <div class="px-5 sm:pl-7 flex-1 min-w-[170px] border-l border-brand-line dark:border-gray-700">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-brand-grey dark:text-gray-400">
               Batches in view
             </p>
-            <p class="text-xl sm:text-2xl font-bold tabular-nums text-[#141826] dark:text-white mt-2">
+            <p class="text-xl sm:text-2xl font-bold tabular-nums text-brand-ink dark:text-white mt-2">
               {filtered().length.toLocaleString("en-IN")}
             </p>
-            <p class="text-xs text-[#5d6478] dark:text-gray-400 mt-2">
+            <p class="text-xs text-brand-mute dark:text-gray-400 mt-2">
               <span class="font-semibold">{revokedCount()}</span> revoked
             </p>
           </div>
@@ -341,39 +341,39 @@ export default function LeadDisqualifications() {
         {/* Active vs revoked across the rows in view. Hidden when there's
             nothing to split — an empty bar reads as a broken one. */}
         <Show when={filtered().length > 0}>
-          <div class="mt-6 pt-5 border-t border-[#e3e5ee] dark:border-gray-700">
+          <div class="mt-6 pt-5 border-t border-brand-line dark:border-gray-700">
             <div class="flex items-center justify-between gap-3">
-              <p class="text-[11px] font-bold uppercase tracking-wider text-[#8f96ad] dark:text-gray-400">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-brand-grey dark:text-gray-400">
                 Batch status across {filtered().length} in view
               </p>
-              <p class="text-xs font-semibold text-[#5d6478] dark:text-gray-300">
+              <p class="text-xs font-semibold text-brand-mute dark:text-gray-300">
                 {activeShare()}% active
               </p>
             </div>
 
-            <div class="mt-2.5 flex h-2 w-full overflow-hidden rounded-full bg-[#e3e5ee] dark:bg-gray-700">
+            <div class="mt-2.5 flex h-2 w-full overflow-hidden rounded-full bg-brand-line dark:bg-gray-700">
               <div
-                class="bg-[#15966A]"
+                class="bg-status-green"
                 style={{ width: `${activeShare()}%` }}
               />
               <div
-                class="bg-[#990010]"
+                class="bg-brand-crimson"
                 style={{ width: `${100 - activeShare()}%` }}
               />
             </div>
 
-            <div class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#5d6478] dark:text-gray-300">
+            <div class="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-brand-mute dark:text-gray-300">
               <span class="inline-flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#15966A]" />
+                <span class="w-2.5 h-2.5 rounded-full bg-status-green" />
                 Active
-                <b class="text-[#141826] dark:text-white">
+                <b class="text-brand-ink dark:text-white">
                   {totals().batches}
                 </b>
               </span>
               <span class="inline-flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#990010]" />
+                <span class="w-2.5 h-2.5 rounded-full bg-brand-crimson" />
                 Revoked
-                <b class="text-[#141826] dark:text-white">{revokedCount()}</b>
+                <b class="text-brand-ink dark:text-white">{revokedCount()}</b>
               </span>
             </div>
           </div>
@@ -387,7 +387,7 @@ export default function LeadDisqualifications() {
           value={search()}
           onInput={(e) => setSearch(e.currentTarget.value)}
           placeholder="Search client, project, notes…"
-          class="flex-1 min-w-[220px] px-3 py-2 rounded-lg border border-[#e3e5ee] dark:border-gray-600 bg-white dark:bg-gray-800 text-sm outline-none focus:ring-2 focus:ring-[#990010]/30"
+          class="flex-1 min-w-[220px] px-3 py-2 rounded-lg border border-brand-line dark:border-gray-600 bg-white dark:bg-gray-800 text-sm outline-none focus:ring-2 focus:ring-brand-crimson/30"
         />
         <div class="flex gap-1.5">
           <For
@@ -402,8 +402,8 @@ export default function LeadDisqualifications() {
                 onClick={() => setStatusFilter(f.id)}
                 class={`px-3.5 py-2 rounded-full text-sm font-medium border transition ${
                   statusFilter() === f.id
-                    ? "bg-[#990010] text-white border-[#990010]"
-                    : "bg-white dark:bg-gray-800 text-[#5d6478] dark:text-gray-300 border-[#e3e5ee] dark:border-gray-600 hover:border-[#990010]/40"
+                    ? "bg-brand-crimson text-white border-brand-crimson"
+                    : "bg-white dark:bg-gray-800 text-brand-mute dark:text-gray-300 border-brand-line dark:border-gray-600 hover:border-brand-crimson/40"
                 }`}
               >
                 {f.label}
@@ -414,10 +414,10 @@ export default function LeadDisqualifications() {
       </div>
 
       {/* Table */}
-      <div class="rounded-xl border border-[#e3e5ee] dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden">
+      <div class="rounded-xl border border-brand-line dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden">
         <div class="overflow-auto max-h-[calc(100vh-16rem)]">
           <table class="w-full text-sm">
-            <thead class="sticky top-0 z-20 bg-[#F8FAFC] dark:bg-gray-900 border-b border-[#e3e5ee] dark:border-gray-700">
+            <thead class="sticky top-0 z-20 bg-[#F8FAFC] dark:bg-gray-900 border-b border-brand-line dark:border-gray-700">
               <tr>
                 <th class={`${TH} w-12 text-center`}>S.No</th>
                 {/* The batch id keeps its own column: it's the handle the revoke
@@ -445,7 +445,7 @@ export default function LeadDisqualifications() {
                 when={!loading()}
                 fallback={
                   <tr>
-                    <td colspan={COLSPAN()} class="p-8 text-center text-[#5d6478] dark:text-gray-400">
+                    <td colspan={COLSPAN()} class="p-8 text-center text-brand-mute dark:text-gray-400">
                       Loading disqualification batches…
                     </td>
                   </tr>
@@ -454,8 +454,8 @@ export default function LeadDisqualifications() {
                 <Show when={!error()} fallback={
                   <tr>
                     <td colspan={COLSPAN()} class="p-8 text-center">
-                      <p class="text-[#990010] dark:text-red-400 font-medium">{error()}</p>
-                      <button onClick={() => load(1)} class="mt-2 text-sm underline text-[#5d6478]">
+                      <p class="text-brand-crimson dark:text-red-400 font-medium">{error()}</p>
+                      <button onClick={() => load(1)} class="mt-2 text-sm underline text-brand-mute">
                         Retry
                       </button>
                     </td>
@@ -465,7 +465,7 @@ export default function LeadDisqualifications() {
                     when={filtered().length}
                     fallback={
                       <tr>
-                        <td colspan={COLSPAN()} class="p-8 text-center text-[#5d6478] dark:text-gray-400">
+                        <td colspan={COLSPAN()} class="p-8 text-center text-brand-mute dark:text-gray-400">
                           No disqualification batches recorded yet.
                         </td>
                       </tr>
@@ -474,7 +474,7 @@ export default function LeadDisqualifications() {
                     <For each={sorted()}>
                       {(r, i) => (
                         <tr
-                          class={`border-b border-[#e3e5ee] dark:border-gray-700 last:border-0 ${
+                          class={`border-b border-brand-line dark:border-gray-700 last:border-0 ${
                             i() % 2 ? "bg-[#FAFBFD] dark:bg-gray-900/30" : ""
                           } ${
                             // Faded cell by cell, skipping the pinned Actions
@@ -486,11 +486,11 @@ export default function LeadDisqualifications() {
                           {/* S.No — same badge as the dashboard ledgers. Position
                               in the current page/filter, not an id. */}
                           <td class="px-1 py-2 w-12 text-center">
-                            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#fbe9ea] dark:bg-red-900/30 text-[#990010] dark:text-red-300 text-xs font-bold">
+                            <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-brand-crimson-tint dark:bg-red-900/30 text-brand-crimson dark:text-red-300 text-xs font-bold">
                               {i() + 1}
                             </span>
                           </td>
-                          <td class="p-3 tabular-nums text-[#8f96ad] whitespace-nowrap">
+                          <td class="p-3 tabular-nums text-brand-grey whitespace-nowrap">
                             {r.id != null ? `#${r.id}` : "—"}
                           </td>
                           <td class="p-3">
@@ -501,46 +501,46 @@ export default function LeadDisqualifications() {
                                 textSize="text-[10px]"
                               />
                               <div class="min-w-0">
-                                <div class="font-medium text-[#141826] dark:text-gray-100">
+                                <div class="font-medium text-brand-ink dark:text-gray-100">
                                   {r.clientName ?? "—"}
                                   <Show when={r.clientName}><PilotBadge name={r.clientName} /></Show>
                                 </div>
                                 <Show when={r.clientEmail}>
-                                  <div class="text-xs text-[#8f96ad] truncate">
+                                  <div class="text-xs text-brand-grey truncate">
                                     {r.clientEmail}
                                   </div>
                                 </Show>
                               </div>
                             </div>
                           </td>
-                          <td class="p-3 text-[#5d6478] dark:text-gray-300">
+                          <td class="p-3 text-brand-mute dark:text-gray-300">
                             {r.projectName ?? "—"}
                           </td>
-                          <td class="p-3 text-right tabular-nums font-bold text-[#990010] dark:text-red-400">
+                          <td class="p-3 text-right tabular-nums font-bold text-brand-crimson dark:text-red-400">
                             {r.disqualifiedCount == null
                               ? "—"
                               : `−${Number(r.disqualifiedCount).toLocaleString("en-IN")}`}
                           </td>
-                          <td class="p-3 text-[#5d6478] dark:text-gray-300 whitespace-nowrap">
+                          <td class="p-3 text-brand-mute dark:text-gray-300 whitespace-nowrap">
                             {fmtDate(r.receivedDate ?? r.createdAt)}
                           </td>
-                          <td class="p-3 text-[#5d6478] dark:text-gray-300">
+                          <td class="p-3 text-brand-mute dark:text-gray-300">
                             {r.recordedBy ?? "—"}
                           </td>
-                          <td class="p-3 text-[#5d6478] dark:text-gray-300 max-w-[240px]">
+                          <td class="p-3 text-brand-mute dark:text-gray-300 max-w-[240px]">
                             <span class="line-clamp-2">{r.notes ?? "—"}</span>
                           </td>
                           <td class="p-3">
                             <Show
                               when={r.isRevoked}
                               fallback={
-                                <span class="inline-flex rounded-full bg-[#E9F7F1] dark:bg-green-900/30 px-2.5 py-0.5 text-xs font-bold text-[#15966A] dark:text-green-400">
+                                <span class="inline-flex rounded-full bg-[#E9F7F1] dark:bg-green-900/30 px-2.5 py-0.5 text-xs font-bold text-status-green dark:text-green-400">
                                   Active
                                 </span>
                               }
                             >
                               <span
-                                class="inline-flex rounded-full bg-[#e3e5ee] dark:bg-gray-700 px-2.5 py-0.5 text-xs font-bold text-[#5d6478] dark:text-gray-300"
+                                class="inline-flex rounded-full bg-brand-line dark:bg-gray-700 px-2.5 py-0.5 text-xs font-bold text-brand-mute dark:text-gray-300"
                                 title={r.revokeReason || undefined}
                               >
                                 Revoked
@@ -577,7 +577,7 @@ export default function LeadDisqualifications() {
                                     setRevokeReason("");
                                     setRevokeError(null);
                                   }}
-                                  class="ml-3 text-xs font-semibold text-[#990010] hover:underline"
+                                  class="ml-3 text-xs font-semibold text-brand-crimson dark:text-brand-crimson-light hover:underline"
                                 >
                                   Revoke
                                 </button>
@@ -595,32 +595,32 @@ export default function LeadDisqualifications() {
         </div>
 
         {/* Pagination */}
-        <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-[#e3e5ee] dark:border-gray-700 bg-[#F8FAFC] dark:bg-gray-900/40">
-          <div class="flex items-center gap-3 text-sm text-[#5d6478] dark:text-gray-400">
+        <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-brand-line dark:border-gray-700 bg-[#F8FAFC] dark:bg-gray-900/40">
+          <div class="flex items-center gap-3 text-sm text-brand-mute dark:text-gray-400">
             <RowsPerPageSelect value={pageSize()} onChange={changeRowsPerPage} />
             <span>
               {total().toLocaleString("en-IN")} batch
               {total() === 1 ? "" : "es"}
             </span>
             <Show when={sort() && totalPages() > 1}>
-              <span class="text-xs text-[#8f96ad]">· sorted within this page</span>
+              <span class="text-xs text-brand-grey">· sorted within this page</span>
             </Show>
           </div>
           <div class="flex items-center gap-2">
             <button
               disabled={!hasPrev() || loading()}
               onClick={() => load(page() - 1)}
-              class="px-3 py-1.5 rounded-lg border border-[#e3e5ee] dark:border-gray-600 text-sm font-medium disabled:opacity-40"
+              class="px-3 py-1.5 rounded-lg border border-brand-line dark:border-gray-600 text-sm font-medium disabled:opacity-40"
             >
               Previous
             </button>
-            <span class="text-sm text-[#5d6478] dark:text-gray-400">
+            <span class="text-sm text-brand-mute dark:text-gray-400">
               Page {page()} of {totalPages()}
             </span>
             <button
               disabled={!hasNext() || loading()}
               onClick={() => load(page() + 1)}
-              class="px-3 py-1.5 rounded-lg border border-[#e3e5ee] dark:border-gray-600 text-sm font-medium disabled:opacity-40"
+              class="px-3 py-1.5 rounded-lg border border-brand-line dark:border-gray-600 text-sm font-medium disabled:opacity-40"
             >
               Next
             </button>
@@ -639,20 +639,20 @@ export default function LeadDisqualifications() {
           <div
             role="dialog"
             aria-modal="true"
-            class="relative w-full max-w-md rounded-2xl border border-[#e3e5ee] dark:border-gray-700 bg-white dark:bg-gray-900 p-6 shadow-2xl"
+            class="relative w-full max-w-md rounded-2xl border border-brand-line dark:border-gray-700 bg-white dark:bg-gray-900 p-6 shadow-2xl"
           >
-            <h3 class="text-lg font-bold text-[#141826] dark:text-white">
+            <h3 class="text-lg font-bold text-brand-ink dark:text-white">
               Revoke batch #{revokeTarget().id}?
             </h3>
-            <p class="mt-1 text-sm text-[#5d6478] dark:text-gray-400">
+            <p class="mt-1 text-sm text-brand-mute dark:text-gray-400">
               The {Number(revokeTarget().disqualifiedCount || 0).toLocaleString("en-IN")}{" "}
               disqualified lead{Number(revokeTarget().disqualifiedCount) === 1 ? "" : "s"} for{" "}
-              <b class="text-[#141826] dark:text-gray-100">
+              <b class="text-brand-ink dark:text-gray-100">
                 {revokeTarget().clientName ?? "this client"}
               </b>{" "}
               will go back to being billable.
             </p>
-            <label class="block text-sm font-semibold text-[#141826] dark:text-gray-200 mt-4 mb-1.5">
+            <label class="block text-sm font-semibold text-brand-ink dark:text-gray-200 mt-4 mb-1.5">
               Reason
             </label>
             <textarea
@@ -660,24 +660,24 @@ export default function LeadDisqualifications() {
               value={revokeReason()}
               onInput={(e) => setRevokeReason(e.currentTarget.value)}
               placeholder="Why is this disqualification being reversed?"
-              class="w-full px-3 py-2.5 rounded-lg border border-[#e3e5ee] dark:border-gray-600 bg-white dark:bg-gray-800 outline-none focus:ring-2 focus:ring-[#990010]/30 resize-none"
+              class="w-full px-3 py-2.5 rounded-lg border border-brand-line dark:border-gray-600 bg-white dark:bg-gray-800 outline-none focus:ring-2 focus:ring-brand-crimson/30 resize-none"
             />
             <Show when={revokeError()}>
-              <p role="alert" class="mt-2 text-sm font-medium text-[#990010] dark:text-red-400">
+              <p role="alert" class="mt-2 text-sm font-medium text-brand-crimson dark:text-red-400">
                 {revokeError()}
               </p>
             </Show>
             <div class="mt-5 flex gap-3">
               <button
                 onClick={() => setRevokeTarget(null)}
-                class="flex-1 px-4 py-2.5 rounded-lg border border-[#e3e5ee] dark:border-gray-600 font-semibold text-[#5d6478] dark:text-gray-300"
+                class="flex-1 px-4 py-2.5 rounded-lg border border-brand-line dark:border-gray-600 font-semibold text-brand-mute dark:text-gray-300"
               >
                 Cancel
               </button>
               <button
                 onClick={doRevoke}
                 disabled={revoking() || !revokeReason().trim()}
-                class="flex-1 px-4 py-2.5 rounded-lg bg-[#990010] text-white font-semibold hover:bg-[#93192a] disabled:opacity-40 transition"
+                class="flex-1 px-4 py-2.5 rounded-lg bg-brand-crimson text-white font-semibold hover:bg-[#93192a] disabled:opacity-40 transition"
               >
                 {revoking() ? "Revoking…" : "Revoke"}
               </button>
@@ -697,16 +697,16 @@ export default function LeadDisqualifications() {
           <div
             role="dialog"
             aria-modal="true"
-            class="relative w-full max-w-lg max-h-[80vh] overflow-y-auto rounded-2xl border border-[#e3e5ee] dark:border-gray-700 bg-white dark:bg-gray-900 p-6 shadow-2xl"
+            class="relative w-full max-w-lg max-h-[80vh] overflow-y-auto rounded-2xl border border-brand-line dark:border-gray-700 bg-white dark:bg-gray-900 p-6 shadow-2xl"
           >
             <div class="flex items-start justify-between gap-3">
-              <h3 class="text-lg font-bold text-[#141826] dark:text-white">
+              <h3 class="text-lg font-bold text-brand-ink dark:text-white">
                 Audit log · batch #{auditFor().id}
               </h3>
               <button
                 onClick={() => setAuditFor(null)}
                 aria-label="Close"
-                class="w-8 h-8 rounded-full flex items-center justify-center text-[#5d6478] hover:bg-[#e3e5ee] dark:hover:bg-gray-700"
+                class="w-8 h-8 rounded-full flex items-center justify-center text-brand-mute hover:bg-brand-line dark:hover:bg-gray-700"
               >
                 ✕
               </button>
@@ -714,13 +714,13 @@ export default function LeadDisqualifications() {
             <Show
               when={!auditLoading()}
               fallback={
-                <p class="mt-4 text-sm text-[#5d6478] dark:text-gray-400">Loading…</p>
+                <p class="mt-4 text-sm text-brand-mute dark:text-gray-400">Loading…</p>
               }
             >
               <Show
                 when={!auditError()}
                 fallback={
-                  <p role="alert" class="mt-4 text-sm font-medium text-[#990010]">
+                  <p role="alert" class="mt-4 text-sm font-medium text-brand-crimson dark:text-brand-crimson-light">
                     {auditError()}
                   </p>
                 }
@@ -728,7 +728,7 @@ export default function LeadDisqualifications() {
                 <Show
                   when={auditRows().length}
                   fallback={
-                    <p class="mt-4 text-sm text-[#5d6478] dark:text-gray-400">
+                    <p class="mt-4 text-sm text-brand-mute dark:text-gray-400">
                       No audit entries for this batch.
                     </p>
                   }
@@ -736,19 +736,19 @@ export default function LeadDisqualifications() {
                   <ol class="mt-4 space-y-3">
                     <For each={auditRows()}>
                       {(entry) => (
-                        <li class="rounded-lg border border-[#e3e5ee] dark:border-gray-700 p-3">
+                        <li class="rounded-lg border border-brand-line dark:border-gray-700 p-3">
                           <div class="flex flex-wrap items-baseline justify-between gap-2">
-                            <span class="text-sm font-semibold text-[#141826] dark:text-gray-100">
+                            <span class="text-sm font-semibold text-brand-ink dark:text-gray-100">
                               {first(entry, ["action", "event", "change", "type"]) ??
                                 "Change"}
                             </span>
-                            <span class="text-xs text-[#8f96ad]">
+                            <span class="text-xs text-brand-grey">
                               {fmtDate(
                                 first(entry, ["timestamp", "created_at", "at", "date"]),
                               )}
                             </span>
                           </div>
-                          <p class="mt-1 text-sm text-[#5d6478] dark:text-gray-400">
+                          <p class="mt-1 text-sm text-brand-mute dark:text-gray-400">
                             {first(entry, [
                               "detail",
                               "details",
@@ -768,7 +768,7 @@ export default function LeadDisqualifications() {
                             ])}
                           >
                             {(who) => (
-                              <p class="mt-1 text-xs text-[#8f96ad]">by {who()}</p>
+                              <p class="mt-1 text-xs text-brand-grey">by {who()}</p>
                             )}
                           </Show>
                         </li>

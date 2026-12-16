@@ -153,7 +153,7 @@ export default function DeleteCreativeDialog(props) {
                 </form>
               }
             >
-              <div class="rounded-lg border border-[#e8571c]/40 bg-[#FDF6E9] dark:bg-yellow-900/20 px-4 py-3 text-sm text-[#7A5410] dark:text-yellow-200">
+              <div class="rounded-lg border border-status-amber/40 bg-[#FDF6E9] dark:bg-yellow-900/20 px-4 py-3 text-sm text-[#7A5410] dark:text-yellow-200">
                 This code is used in {inAds()} Meta ad{inAds() === 1 ? "" : "s"}. Deleting it makes{" "}
                 {inAds() === 1 ? "it" : "them"} show as an unknown code in Ranking. Delete anyway?
               </div>

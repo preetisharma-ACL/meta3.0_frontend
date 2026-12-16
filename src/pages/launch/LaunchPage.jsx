@@ -98,7 +98,7 @@ function LaunchList(props) {
   const resultCols = () => (!showResults(filter()) ? [] : [
     { key: "leads_7d", label: "Leads (7 days)", class: "tabular-nums", render: (r) => (
       <Show when={res(r)} fallback={dash()}>
-        <Show when={!res(r).no_data} fallback={<span class="text-xs text-[#B07A14]">No data yet. Check that Meta sync is running.</span>}>
+        <Show when={!res(r).no_data} fallback={<span class="text-xs text-status-amber">No data yet. Check that Meta sync is running.</span>}>
           {fmtInt(res(r).leads_7d)}
         </Show>
       </Show>
@@ -106,7 +106,7 @@ function LaunchList(props) {
     { key: "cpl_7d", label: "CPL vs ideal", class: "tabular-nums", render: (r) => (
       <Show when={res(r) && !res(r).no_data} fallback={dash()}>
         <span class={`font-semibold ${TONE_CLASS[res(r).tone] || ""}`}>{res(r).cpl_7d ? fmtRs(res(r).cpl_7d) : "no lead yet"}</span>
-        <Show when={res(r).ideal_cpl}><span class="text-xs text-[#8f96ad]"> / {fmtRs(res(r).ideal_cpl)}</span></Show>
+        <Show when={res(r).ideal_cpl}><span class="text-xs text-brand-grey"> / {fmtRs(res(r).ideal_cpl)}</span></Show>
       </Show>
     ) },
     { key: "spend_7d", label: "Spend (7 days)", class: "tabular-nums", render: (r) => (
@@ -149,14 +149,14 @@ function LaunchList(props) {
         <For each={FILTERS}>
           {([k, label]) => (
             <button
-              class={`px-3 py-1.5 rounded-full text-sm font-semibold border ${filter() === k ? "bg-[#141826] text-white border-[#141826]" : "bg-white dark:bg-gray-800 border-[#e3e5ee] dark:border-gray-600 text-[#5d6478]"}`}
+              class={`px-3 py-1.5 rounded-full text-sm font-semibold border ${filter() === k ? "bg-brand-ink text-white border-brand-ink" : "bg-white dark:bg-gray-800 border-brand-line dark:border-gray-600 text-brand-mute"}`}
               onClick={() => setFilter(k)}
             >
               {label}
             </button>
           )}
         </For>
-        <label class="ml-auto inline-flex items-center gap-2 text-sm text-[#5d6478] dark:text-gray-300" title="Only the campaigns you started">
+        <label class="ml-auto inline-flex items-center gap-2 text-sm text-brand-mute dark:text-gray-300" title="Only the campaigns you started">
           <input type="checkbox" checked={mine()} onChange={(e) => setMine(e.currentTarget.checked)} />
           My campaigns
         </label>
@@ -175,7 +175,7 @@ function LaunchList(props) {
               rows={data().data}
               cols={[
                 { key: "campaign_name", label: "Campaign", render: (r) => (
-                  <span class={`font-semibold ${r.campaign_name ? "" : "text-[#5d6478]"}`}>
+                  <span class={`font-semibold ${r.campaign_name ? "" : "text-brand-mute"}`}>
                     {rowName(r)}
                     <Show when={r.create_page}> <Badge tone="navy">With Claude</Badge></Show>
                     <Show when={r.quick && !r.create_page}> <Badge tone="navy">Quick</Badge></Show>
@@ -212,7 +212,7 @@ function LaunchList(props) {
             <For each={opts()?.data?.clients || []}>{(c) => <option value={c.id}>{c.name}{isPilotClient({ clientId: c.id }) ? " · Pilot" : ""}</option>}</For>
           </select>
         </Field>
-        <p class="text-xs text-[#5d6478] mb-4">
+        <p class="text-xs text-brand-mute mb-4">
           <Show when={open() === "create"} fallback={
             <Show when={open() === "quick"} fallback={"You can launch for the clients you manage. Next you choose the project, budget, audience and ads."}>
               You give the project, the Page, the lead form and the ad text. The audience and the CPL are suggested from the best past campaigns, and you can change both. You set the budget and upload the ads.

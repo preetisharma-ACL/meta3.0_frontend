@@ -2305,7 +2305,7 @@ export default function MainDashboard() {
               text is thin; `pb-0.5` keeps bg-clip-text from shaving the
               descender off the "j"-height glyphs. */}
           <h1 class="flex items-center gap-2.5 text-2xl font-bold mb-1">
-            <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#7E1522] via-[#990010] via-70% to-[#C4802B] text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
+            <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-crimson-dark to-brand-crimson text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
               <svg
                 class="w-5 h-5"
                 fill="none"
@@ -2322,7 +2322,7 @@ export default function MainDashboard() {
             </span>
             {/* Crimson holds the word; gold is a highlight on the tail, not an
                 equal partner. via-72% is what keeps the ramp off the middle. */}
-            <span class="inline-block pb-0.5 leading-tight bg-gradient-to-r from-[#7E1522] via-[#990010] via-72% to-[#C4802B] dark:from-[#D9455E] dark:via-[#E4566A] dark:to-[#E9AE5C] bg-clip-text text-transparent">
+            <span class="inline-block pb-0.5 leading-tight bg-gradient-to-r from-brand-crimson-dark to-brand-crimson dark:from-brand-crimson-light dark:to-brand-crimson-pale bg-clip-text text-transparent">
               Active Projects
             </span>
           </h1>
@@ -3529,7 +3529,7 @@ export default function MainDashboard() {
                 <span
                   class={
                     "absolute left-0 top-0 bottom-0 w-1 " +
-                    (sig.tone === "red" ? "bg-[#990010]" : "bg-[#e8571c]")
+                    (sig.tone === "red" ? "bg-[#990010]" : "bg-status-amber-bar")
                   }
                 ></span>
                 <p
@@ -3688,7 +3688,7 @@ export default function MainDashboard() {
                       : 0
                   }%`}
                 ></div>
-                <div class="bg-[#e8571c] flex-1"></div>
+                <div class="bg-status-amber-bar flex-1"></div>
               </div>
               <div class="flex justify-between mt-2 text-xs font-medium text-[#5d6478] dark:text-gray-400">
                 <span>
