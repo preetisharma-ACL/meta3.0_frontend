@@ -34,6 +34,7 @@ import CommandBoard from "./pages/command/CommandBoard";
 import DeadClients from "./pages/clients/DeadClients";
 import DriveAdmin from "./pages/drive/DriveAdmin";
 import HomeBrief from "./pages/home/HomeBrief";
+import HomeBoard from "./pages/home/HomeBoard.jsx";
 import ProjectLedger from "./pages/performance/ProjectLedger";
 import LeadCheck from "./pages/leads/LeadCheck";
 import withFallback from "./components/common/withFallback";
@@ -142,7 +143,11 @@ import {
 // IS the old Home, role by role (admin ledger, CM dashboard, coordination queue,
 // payments ledger), and stays reachable at Performance ▸ Project ledger.
 const STAFF_HOME_ROLES = new Set(["admin", "campaign_manager", "coordination", "accounts"]);
-const StaffHome = withFallback(HomeBrief, ProjectLedger, () => fetchHomeBrief(), "home-brief");
+// Two layouts read the same answer: the Section board (Batch 3 item 1, the
+// default) when the server says layout "board", else the Morning brief
+// (HOME_LAYOUT=brief brings it back exactly as it was).
+const HomeLayout = (props) => (props.initial?.layout === "board" ? <HomeBoard {...props} /> : <HomeBrief {...props} />);
+const StaffHome = withFallback(HomeLayout, ProjectLedger, () => fetchHomeBrief(), "home-brief");
 
 // The home route ("/") branches on role: staff get the Morning brief (old Home
 // behind it), everyone else keeps the existing client dashboard. Role is read

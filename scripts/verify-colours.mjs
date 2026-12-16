@@ -123,7 +123,7 @@ console.log("\nThe Batch 1 and 2 screens use brand classes");
 const TOKEN_FILES = [
   "src/pages/automation/IdealCplSetup.jsx", "src/pages/automation/ApprovalsPage.jsx", "src/pages/automation/BudgetControlPage.jsx",
   "src/pages/admin/campaigns/Campaigns.jsx", "src/components/campaigns/bits.jsx", "src/components/campaigns/BulkBar.jsx",
-  "src/pages/home/HomeBrief.jsx", "src/pages/budget/BudgetGuardBoard.jsx", "src/pages/budget/BudgetGuardHistory.jsx",
+  "src/pages/home/HomeBrief.jsx", "src/pages/home/HomeBoard.jsx", "src/pages/home/homeBoard.js", "src/pages/budget/BudgetGuardBoard.jsx", "src/pages/budget/BudgetGuardHistory.jsx",
   "src/pages/leads/LeadCheck.jsx", "src/pages/leads/LeadDisqualifications.jsx", "src/pages/leads/LeadReplacements.jsx",
   "src/pages/chat/ChatPage.jsx", "src/pages/chat/CampaignChat.jsx", "src/pages/launch/LaunchPage.jsx",
   "src/pages/launch/MetaAssets.jsx", "src/pages/launch/Rejections.jsx", "src/components/crm/ui.jsx", "src/components/common/StatTile.jsx",
