@@ -14,7 +14,11 @@ import { fmtDateTime, initialsOf } from "./worklogTokens";
 // B3 funds_short        the client's CM: Pay in Ads Manager (the Fund requests
 //                       checkout on this account), Undo (admin), Apply (when the
 //                       account's auto-adjust is off)
-// B4 no_allowed_budget  admin: a list; it closes on its own
+// B4 no_allowed_budget  admin: a list; it closes on its own. Since 16 Dec each
+//                       campaign manager also gets one (payload.cm_id) listing
+//                       their own such clients, with "Request allowed budget"
+//                       per client (the existing request flow; only an admin
+//                       sets the limit) or "Requested · waiting for an admin".
 // The buttons come from the server's `actions` list, never from the kind alone.
 // The texts follow the Tasks table in the Budget control prompt; every figure is
 // the server's payload, printed as sent. Styled inside the My work `.wl` paper
@@ -123,11 +127,15 @@ export default function BudgetTaskCard(props) {
 
   const [mode, setMode] = createSignal(null); // "okay" | "reviewed" | "undo" | "put_back" | null
   const [busy, setBusy] = createSignal(false);
+  // B4 for a campaign manager: the clients whose request went out from this card, before My work refreshes.
+  const [requestedHere, setRequestedHere] = createSignal(new Set());
+  const cmList = () => kind() === "no_allowed_budget" && !!p().cm_id;
+  const requested = (c) => !!c.requested || requestedHere().has(c.client_id);
 
   const who = () => {
     if (kind() === "overspend_repeat") return text(p().cm) || "Campaign manager";
     if (kind() === "funds_short") return text(p().account) || it().clientNomenName || "Ad account";
-    if (kind() === "no_allowed_budget") return "All clients";
+    if (kind() === "no_allowed_budget") return cmList() ? "Your clients" : "All clients";
     return text(p().client) || it().clientNomenName || `Client #${it().clientNomen ?? "—"}`;
   };
 
@@ -171,6 +179,18 @@ export default function BudgetTaskCard(props) {
       budgetKind: pre.budget_kind || "daily",
       requestedValue: pre.requested_value ?? p().allocated ?? null,
       reason: "",
+    });
+  };
+  // B4 (a campaign manager's list): ask an admin for one client's allowed daily budget, prefilled with what
+  // is running now. The same request flow as everywhere else; the row then reads "Requested".
+  const requestAllowedFor = (c) => {
+    props.onRequestBudget?.({
+      clientId: c.client_id ?? null,
+      clientName: text(c.client),
+      budgetKind: "daily",
+      requestedValue: c.allocated ?? null,
+      reason: "",
+      onSaved: () => setRequestedHere((s) => new Set([...s, c.client_id])),
     });
   };
   const pay = () => {
@@ -278,7 +298,7 @@ export default function BudgetTaskCard(props) {
       </Show>
 
       {/* ── B4: clients with live campaigns but no allowed daily budget ─── */}
-      <Show when={kind() === "no_allowed_budget"}>
+      <Show when={kind() === "no_allowed_budget" && !cmList()}>
         <p class="bc-text">
           <b>{(p().clients ?? []).length || "Some"} {(p().clients ?? []).length === 1 ? "client has" : "clients have"}</b> live campaigns but no allowed daily budget. Until it is set, nothing can be cut for them.
         </p>
@@ -298,6 +318,35 @@ export default function BudgetTaskCard(props) {
         <p class="bc-note">Closes on its own once every listed client has an allowed daily budget.</p>
       </Show>
 
+      {/* ── B4 for a campaign manager: their own clients, a request per row ── */}
+      <Show when={cmList()}>
+        <p class="bc-text">
+          <b>{(p().clients ?? []).length || "Some"} of your {(p().clients ?? []).length === 1 ? "clients has" : "clients have"}</b> live campaigns but no allowed daily budget. Only an admin can set one; ask for it here and the row closes once it is set.
+        </p>
+        <Show when={(p().clients ?? []).length}>
+          <ul class="bc-list bc-list-rows">
+            <For each={p().clients}>
+              {(c) => (
+                <li>
+                  <b>{text(c.client) || `Client ${text(c.client_id)}`}</b>
+                  <span>{text(c.live_campaigns)} live</span>
+                  <Show when={isNum(c.allocated)}><span class="num">· {rupees(c.allocated)}/day running</span></Show>
+                  <Show
+                    when={!closed() && !requested(c)}
+                    fallback={<Show when={requested(c)}><span class="waiting">Requested · waiting for an admin</span></Show>}
+                  >
+                    <button type="button" class="btn-soft mini" disabled={busy()} onClick={() => requestAllowedFor(c)}>
+                      Request allowed budget
+                    </button>
+                  </Show>
+                </li>
+              )}
+            </For>
+          </ul>
+        </Show>
+        <p class="bc-note">Closes on its own once every client listed here has an allowed daily budget.</p>
+      </Show>
+
       <Show when={closed() && text(it().closedReason)}>
         <p class="bc-note">Closed: “{it().closedReason}”</p>
       </Show>
@@ -310,7 +359,7 @@ export default function BudgetTaskCard(props) {
               Okay
             </button>
           </Show>
-          <Show when={actions().has("request_budget")}>
+          <Show when={actions().has("request_budget") && !cmList()}>
             <button type="button" class="btn-soft" disabled={busy()} onClick={requestBudget}>
               Request more budget
             </button>
@@ -340,7 +389,7 @@ export default function BudgetTaskCard(props) {
               Undo
             </button>
           </Show>
-          <Show when={kind() === "no_allowed_budget"}>
+          <Show when={kind() === "no_allowed_budget" && !cmList()}>
             <button type="button" class="btn-soft" onClick={() => navigate("/allowed-budget")}>
               Set allowed budgets ›
             </button>

@@ -186,7 +186,10 @@ export const fetchMyWork = async ({ view = "own" } = {}) => {
 //   overspend_repeat { cm_id, cm, window_days, events: [{ at, client, over, cut, reason }] }
 //   funds_short      { account_id, account, meta_account_id, balance, need, until: iso,
 //                      topup_amount, factor, changes: [...], fund_request_id, urgent, paying_now }
-//   no_allowed_budget{ clients: [{ client_id, client, live_campaigns, allocated }] }
+//   no_allowed_budget{ clients: [{ client_id, client, live_campaigns, allocated }] }   the admin's list
+//                    { cm_id, cm, clients: [{ client_id, client, client_nomen_id, live_campaigns,
+//                      allocated, requested }] }   a campaign manager's own list (16 Dec); actions
+//                      ["request_budget"]: the card asks an admin per client through the request flow
 export const taskAction = async (id, { action, reason, note } = {}) => {
   const res = await api(`/worklog/tasks/${id}/action/`, {
     method: "POST",

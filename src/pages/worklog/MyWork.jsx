@@ -59,7 +59,7 @@ export default function MyWork() {
   const [overlay, setOverlay] = createSignal(null); // null | "log" | "assign"
   const closeOverlay = () => setOverlay(null);
   // B1's "Request more budget": the prefill the card hands over.
-  const [requestFor, setRequestFor] = createSignal(null); // { clientId, clientName, budgetKind, requestedValue, reason }
+  const [requestFor, setRequestFor] = createSignal(null); // { clientId, clientName, budgetKind, requestedValue, reason, onSaved? }
 
   const items = () => data()?.items ?? [];
   const meta = () =>
@@ -316,7 +316,10 @@ export default function MyWork() {
           requestedValue={requestFor().requestedValue}
           reason={requestFor().reason}
           onClose={() => setRequestFor(null)}
-          onSaved={() => refetch()}
+          onSaved={() => {
+            requestFor()?.onSaved?.(); // the card marks its row "Requested" at once
+            refetch();
+          }}
         />
       </Show>
     </section>

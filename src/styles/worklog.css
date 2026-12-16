@@ -232,6 +232,10 @@
 .wl .bc-list li { font-size: 12.5px; color: var(--muted); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .wl .bc-list li b { color: var(--ink); font-weight: 600; }
 .wl .bc-list .num { font-variant-numeric: tabular-nums; }
+.wl .bc-list-rows li { align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.wl .bc-list-rows li:last-child { border-bottom: none; }
+.wl .bc-list-rows .btn-soft.mini { margin-left: auto; padding: 4px 10px; font-size: 11.5px; border-radius: 7px; }
+.wl .bc-list-rows .waiting { margin-left: auto; font-size: 11.5px; font-weight: 600; color: var(--muted-2); }
 .wl .bc-note { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; }
 .wl .bc-note.warn { color: var(--red); font-weight: 600; }
 .wl .bc-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
