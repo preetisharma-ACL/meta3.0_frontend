@@ -80,6 +80,7 @@ import BulkCampaignOperations from "./pages/admin/cm/BulkCampaignOperations";
 import CmProfiles from "./pages/cmProfiles/CmProfiles";
 import AccountMonitor from "./pages/monitor/AccountMonitor";
 import MyWork from "./pages/worklog/MyWork";
+import MyWorkTasks from "./pages/worklog/MyWorkTasks.jsx";
 import ClientWorkspace from "./pages/worklog/ClientWorkspace";
 import CplRules from "./pages/cpl/CplRules";
 import LeadReplacements from "./pages/leads/LeadReplacements";
@@ -971,7 +972,9 @@ function App() {
               )}
             />
             <Route path="/account-monitor" component={AccountMonitor} />
-            <Route path="/my-work" component={MyWork} />
+            {/* MY_WORK_TASKS_ENABLED: MyWorkTasks checks the API's enabled flag and
+                falls back to the old MyWork page when it is false. */}
+            <Route path="/my-work" component={MyWorkTasks} />
             <Route path="/client-workspace/:nomenId" component={ClientWorkspace} />
             <Route
               path="/cpl-rules"

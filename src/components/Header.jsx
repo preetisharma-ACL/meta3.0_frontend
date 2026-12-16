@@ -395,10 +395,13 @@ export default function Header() {
                       {(notif) => (
                         <div
                           onClick={() => {
-                            // Only account-suspension alerts navigate — to the
-                            // disabled ad-accounts view. Others keep their
-                            // existing (no-op) behavior.
-                            if (notif.category === "account_suspended") {
+                            // Alerts with a task_id open the task drawer in My work.
+                            // Account-suspension alerts navigate to the disabled ad-accounts view.
+                            // Others keep their existing (no-op) behavior.
+                            if (notif.task_id) {
+                              setShowNotifications(false);
+                              navigate(`/my-work?task=${notif.task_id}`);
+                            } else if (notif.category === "account_suspended") {
                               setShowNotifications(false);
                               navigate("/ad-accounts?status=disabled");
                             }

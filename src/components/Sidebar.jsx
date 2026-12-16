@@ -334,7 +334,8 @@ export default function Sidebar() {
         sub("Approvals", "/inbox/approvals", ["admin", "campaign_manager", "accounts", "coordination"], {
           badge: n(automationPending() + budgetGuardPending() + fundRequestsBadge()),
         }),
-        sub("Alerts", "/inbox/alerts", [...ALL_STAFF, "client"]),
+        sub("Alerts", "/my-work?filter=alerts", [...ALL_STAFF]),
+        sub("Alerts", "/inbox/alerts", ["client"]),
         sub("Wrong campaign names", "/nomen-issues", ACC, { badge: n(nomenIssuesOpen()) }),
         sub("Bank transfers to verify", "/billing/bank-transfers", ["admin", "accounts"], {
           badge: n(bankTransfersBadge()),
