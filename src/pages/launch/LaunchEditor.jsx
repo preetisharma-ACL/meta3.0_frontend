@@ -1,10 +1,16 @@
 import { For, Show, createEffect, createResource, createSignal, on, onCleanup } from "solid-js";
 import { createStore, reconcile } from "solid-js/store";
 import {
-  CTA_LABEL, STATUS_TONE, copyFrom, createInMeta, discardLaunch, getLaunch, launchOptions,
+  CTA_LABEL, STATUS_TONE, autofill, copyFrom, createInMeta, discardLaunch, getLaunch, launchOptions,
   metaForms, metaInstagram, metaPages, removeCreative, requestAsset, retryLaunch, saveLaunch,
   setCreative, suggest, uploadCreative,
 } from "../../services/launch";
+import PrelaunchList, { PreviewBanner } from "./Prelaunch";
+import LeadFormPreview from "./LeadFormPreview";
+import {
+  AUTOFILL_CHANGE, AUTOFILL_TARGET, DEFAULT_SLOTS, IMAGES_NOT_ALLOWED, adsNote, adsTitle, autofillText, canFill,
+  creativeFor, isImageFile, ratioCheck, slotsFrom, suggestedCplText, twoVideosRequired,
+} from "./launchFixes";
 import { Badge, Button, Card, ErrorNote, Field, Loading, Modal, currentRole, fmtRs, fmtWhen, inputCls, useToast } from "../../components/crm/ui";
 import CampaignInMeta from "./LaunchChanges";
 import Checklist from "./Checklist";
@@ -19,12 +25,29 @@ const FIELDS = [
   "page_id", "page_name", "instagram_user_id", "lead_form_id", "lead_form_name", "targeting", "primary_text",
   "headline", "description", "cta_type", "ticket_size_lakh",
 ];
-// The three ad slots. Shared with the Create new campaign page (CreatePage.jsx).
-export const SLOTS = [
-  { slot: "founder", label: "Founder video", kind: "video", hint: "The builder or founder speaking to camera." },
-  { slot: "project", label: "Project video", kind: "video", hint: "Walkthrough, drone or project film." },
-  { slot: "static", label: "Static image", kind: "image", hint: "One square or 4:5 creative." },
-];
+// The four video tiles (Fix 5, Batch 2 item 2): founder and project, each for Feed (4:5 or 1:1) and
+// Stories/Reels (9:16). The server's `options.slots` wins when it sends them (slotsFrom); this is the
+// default. Shared with the Create new campaign page (CreatePage.jsx). No static image at launch.
+export const SLOTS = DEFAULT_SLOTS;
+
+// How big the video is, read in the browser before it is sent (HTMLVideoElement videoWidth/videoHeight).
+// null when the browser cannot read the file: the server measures it then.
+export const measureVideo = (file) => new Promise((resolve) => {
+  try {
+    const v = document.createElement("video");
+    const url = URL.createObjectURL(file);
+    let done = false;
+    const finish = (dims) => { if (done) return; done = true; URL.revokeObjectURL(url); resolve(dims); };
+    v.preload = "metadata";
+    v.muted = true;
+    v.onloadedmetadata = () => finish(v.videoWidth && v.videoHeight ? { width: v.videoWidth, height: v.videoHeight } : null);
+    v.onerror = () => finish(null);
+    setTimeout(() => finish(null), 8000);
+    v.src = url;
+  } catch {
+    resolve(null);
+  }
+});
 
 const Step = (p) => (
   <Card class="p-5 mb-4">
@@ -93,6 +116,88 @@ export default function LaunchEditor(props) {
     setF("targeting", k, v);
     setDirty(true);
   };
+  // The draft again, keeping what is being typed (after a pre-launch button or a new lead form).
+  const reload = async () => {
+    try {
+      took((await getLaunch(props.id)).data);
+    } catch (e) {
+      setErr(e);
+    }
+  };
+  const [leadForm, setLeadForm] = createSignal(false);     // the lead-form preview (Fix 3)
+
+  // ---------------------------------------------------------------- Fix 2: auto-fill
+  // Once, when the client and the project are both set: the server's last-used ad account, Page,
+  // form, Instagram, geography and ages go into EMPTY fields only, each with a grey "Using …, ….
+  // Change?" line under it. The ideal CPL box is never filled: it gets a line and a suggestion.
+  const [filled, setFilled] = createStore({});            // key → the field the server sent
+  const [autoCpl, setAutoCpl] = createSignal(null);        // { ideal_cpl, suggested_cpl }
+  let autofilledFor = "";
+  const applyAutofill = async (d) => {
+    const fields = d.fields || {};
+    const next = {};
+    const take = (key, target, value, name) => {
+      if (!canFill(key, fields[key], f) || locked(target)) return;
+      set(target, value);
+      if (name) set(name[0], name[1]);
+      next[key] = fields[key];
+    };
+    take("ad_account", "ad_account_id", Number(fields.ad_account?.value));
+    take("page", "page_id", String(fields.page?.value ?? ""), ["page_name", fields.page?.label || ""]);
+    take("lead_form", "lead_form_id", String(fields.lead_form?.value ?? ""), ["lead_form_name", fields.lead_form?.label || ""]);
+    take("instagram", "instagram_user_id", String(fields.instagram?.value ?? ""));
+    if (canFill("geo", fields.geo, f) && !locked("targeting")) {
+      setT("cities", fields.geo.value.cities || []);
+      setT("pins", fields.geo.value.pins || []);
+      next.geo = fields.geo;
+    }
+    // Ages: the form shows 25–60 by default, so "empty" is read from the saved draft, not the form.
+    if (fields.age?.value && !locked("targeting") && (next.geo || canFill("age", fields.age, { targeting: l()?.targeting || {} }))) {
+      setT("age_min", fields.age.value.age_min);
+      setT("age_max", fields.age.value.age_max);
+      next.age = fields.age;
+    }
+    setFilled(reconcile(next));
+    setAutoCpl({ ideal_cpl: fields.ideal_cpl || null, suggested_cpl: d.suggested_cpl || null });
+    if (Object.keys(next).length) await save(true);      // so the server (and the pre-launch list) see it
+  };
+  createEffect(on(() => [l()?.client_id, l()?.project_id, editable()], async ([cid, pid, ok]) => {
+    if (!cid || !pid || !ok) return;
+    const key = `${cid}:${pid}`;
+    if (autofilledFor === key) return;
+    autofilledFor = key;
+    try {
+      const r = await autofill(cid, pid, props.id);
+      if (r?.data && r.data.enabled !== false) await applyAutofill(r.data);
+    } catch {
+      /* the form works without it */
+    }
+  }));
+  // The line is shown while the value the server filled is still the one in the form.
+  const using = (key) => {
+    const fld = filled[key];
+    if (!fld) return null;
+    const target = AUTOFILL_TARGET[key]?.[0];
+    if (target === "targeting") return fld;
+    return String(f[target] ?? "") === String(fld.value ?? "") ? fld : null;
+  };
+  // "Change?" puts the cursor in the usual picker.
+  let acctEl, pageEl, formEl, audEl;
+  const focusField = (key) => {
+    if (key === "page" || key === "instagram") setChangePage(true);
+    const el = { ad_account: acctEl, page: pageEl, instagram: pageEl, lead_form: formEl }[key] || audEl?.querySelector("input");
+    setTimeout(() => { el?.scrollIntoView?.({ behavior: "smooth", block: "center" }); el?.focus?.(); }, 50);
+  };
+  const Using = (p) => (
+    <Show when={using(p.k)}>
+      <span class="block mt-1 text-xs text-[#8f96ad]">
+        {autofillText(p.k, using(p.k))}{" "}
+        <Show when={!locked(AUTOFILL_TARGET[p.k]?.[0])}>
+          <button type="button" class="font-semibold text-[#990010] underline" onClick={() => focusField(p.k)}>{AUTOFILL_CHANGE}</button>
+        </Show>
+      </span>
+    </Show>
+  );
 
   const save = async (quiet) => {
     const body = {};
@@ -264,8 +369,9 @@ export default function LaunchEditor(props) {
     const who = t.genders?.[0] === 1 ? "men" : t.genders?.[0] === 2 ? "women" : "all genders";
     return `${(t.cities || []).map((c) => c.name).join(", ") || `${n} map pins`} · ages ${t.age_min} to ${t.age_max} · ${who} · ${(t.interests || []).length} interests`;
   };
-  // The server says whether all three ads are needed (LAUNCH_REQUIRE_THREE_FORMATS) or one is enough.
-  const allThree = () => o().three_formats_required !== false;
+  // The server says whether both videos, in both sizes, are needed (LAUNCH_REQUIRE_TWO_VIDEOS) or one is enough.
+  const twoVideos = () => twoVideosRequired(o());
+  const tiles = () => slotsFrom(o());
 
 
   // ---------------------------------------------------------------- the form's parts
@@ -301,13 +407,14 @@ export default function LaunchEditor(props) {
   const accountField = () => (
     <>
       <Field label="Meta ad account">
-        <select class={inputCls} disabled={locked("ad_account_id")} value={f.ad_account_id ?? ""}
+        <select ref={acctEl} class={inputCls} disabled={locked("ad_account_id")} value={f.ad_account_id ?? ""}
           onChange={(e) => set("ad_account_id", e.currentTarget.value ? Number(e.currentTarget.value) : "")}>
           <option value="">Choose</option>
           <For each={o().ad_accounts || []}>
             {(a) => <option value={a.id} selected={String(a.id) === String(f.ad_account_id ?? "")}>{a.name}{a.used_for_client ? " ★ used for this client" : ""}{a.balance != null ? ` · ₹${Number(a.balance).toLocaleString("en-IN")} left` : ""}</option>}
           </For>
         </select>
+        <Using k="ad_account" />
       </Field>
     </>
   );
@@ -359,6 +466,18 @@ export default function LaunchEditor(props) {
           <input class={inputCls} type="number" min="1" disabled={!editable()} value={f.ideal_cpl ?? ""}
             onInput={(e) => set("ideal_cpl", e.currentTarget.value)} placeholder="Saved when approved" />
         </Show>
+        {/* Fix 2: where the ideal CPL comes from, or a suggestion. The box is never filled by itself. */}
+        <Show when={autoCpl()?.ideal_cpl}>
+          <span class="block mt-1 text-xs text-[#8f96ad]">{autofillText("ideal_cpl", autoCpl().ideal_cpl)}</span>
+        </Show>
+        <Show when={!cplSet() && !autoCpl()?.ideal_cpl && autoCpl()?.suggested_cpl && f.ideal_cpl === ""}>
+          <span class="block mt-1 text-xs text-[#8f96ad]">
+            {suggestedCplText(autoCpl().suggested_cpl)}{" "}
+            <Show when={editable()}>
+              <button type="button" class="font-semibold text-[#990010] underline" onClick={() => set("ideal_cpl", String(Number(autoCpl().suggested_cpl.value)))}>Use it</button>
+            </Show>
+          </span>
+        </Show>
         {/* B14.3: ticked on the Create new campaign page; it is changed there, not here */}
         <Show when={l().cost_cap?.ticked}>
           <span class="block mt-1 text-xs text-[#5d6478]">Optimise for this CPL in Meta: on (Meta's cost cap at the ideal CPL).</span>
@@ -389,7 +508,7 @@ export default function LaunchEditor(props) {
                   <button type="button" class="mt-1 text-xs font-semibold text-[#990010] underline" onClick={() => setTypePage(false)}>Back to the list</button>
                 </>
               }>
-                <select class={inputCls} disabled={locked("page_id")} value={f.page_id}
+                <select ref={pageEl} class={inputCls} disabled={locked("page_id")} value={f.page_id}
                   onChange={(e) => pickPage(e.currentTarget.value, "")}>
                   <option value="">{pages.loading ? "Loading Pages…" : "Choose"}</option>
                   <Show when={f.page_id && !pageList().some((x) => x.id === f.page_id)}><option value={f.page_id}>{f.page_name || f.page_id}</option></Show>
@@ -406,6 +525,8 @@ export default function LaunchEditor(props) {
                 </Show>
               </Show>
             </Show>
+            {/* the one approved Page already says "filled in for you" above: no second line then */}
+            <Show when={!(onlyPage() && !changePage() && !typePage())}><Using k="page" /></Show>
             <p class="text-xs text-[#8f96ad] mt-1">{f.instagram_user_id ? "Also runs on the Page's Instagram account." : "No Instagram account found for this Page: Facebook placements only."}</p>
             <Show when={editable() && !locked("page_id")}>
               <Show when={canType()} fallback={
@@ -432,7 +553,7 @@ export default function LaunchEditor(props) {
                 </>
               }>
                 <div class="flex gap-2">
-                  <select class={inputCls} disabled={!editable()} value={f.lead_form_id} onChange={(e) => pickForm(e.currentTarget.value)}>
+                  <select ref={formEl} class={inputCls} disabled={!editable()} value={f.lead_form_id} onChange={(e) => pickForm(e.currentTarget.value)}>
                     <option value="">{forms.loading ? "Loading forms…" : "Choose"}</option>
                     <Show when={f.lead_form_id && !formList().some((x) => x.id === f.lead_form_id)}><option value={f.lead_form_id}>{f.lead_form_name || f.lead_form_id}</option></Show>
                     <For each={formList()}>{(x) => (
@@ -440,14 +561,20 @@ export default function LaunchEditor(props) {
                     )}</For>
                   </select>
                   <Button onClick={refetchForms} title="Reload forms">↻</Button>
+                  <Show when={editable()}>
+                    <Button class="whitespace-nowrap" onClick={() => setLeadForm(true)} title="A form built from the brief: name, phone, city, budget band and best time to call. You see it first; nothing is made in Meta until you press Create form in Meta.">
+                      Create lead form
+                    </Button>
+                  </Show>
                 </div>
+                <Using k="lead_form" />
                 <Show when={forms()?.error}>
                   <p class="text-xs text-[#B07A14] mt-1">
                     Couldn't list forms from Meta ({forms().error}).
                     {formList().length ? " These are the client's approved forms." : " Press ↻ to try again."}
                   </p>
                 </Show>
-                <p class="text-xs text-[#8f96ad] mt-1">Only this Page's forms are listed. Make new forms in Ads Manager or Meta Business Suite for now, then press ↻.</p>
+                <p class="text-xs text-[#8f96ad] mt-1">Only this Page's forms are listed. “Create lead form” makes one from the brief; a form made in Ads Manager shows after ↻.</p>
                 <Show when={canType() && editable()}>
                   <button type="button" class="mt-1 text-xs font-semibold text-[#990010] underline" onClick={() => setTypeForm(true)}>
                     Type a form ID (admins only)
@@ -476,8 +603,8 @@ export default function LaunchEditor(props) {
   );
   const adsGrid = () => (
     <>
-      <div class="grid md:grid-cols-3 gap-3">
-        <For each={SLOTS}>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <For each={tiles()}>
           {(s) => <AdSlot s={s} l={l()} opts={o()} acct={acct()} editable={editable()} source={source()} onChange={took} toast={toast} />}
         </For>
       </div>
@@ -509,6 +636,8 @@ export default function LaunchEditor(props) {
     <div class="px-4 sm:px-6 lg:px-8 py-6 max-w-[1200px]">
       <button class="text-sm text-[#5d6478] hover:text-[#990010] mb-3" onClick={props.onBack}>← All launches</button>
       <ErrorNote error={err()} />
+      {/* Fix 10: the one banner while Meta writes are off on the server */}
+      <PreviewBanner options={opts()?.data} />
       <Show when={l()} fallback={<Loading />}>
         {/* ── Status bar ─────────────────────────────────────────── */}
         <Card class="p-5 mb-4 sticky top-2 z-20">
@@ -595,6 +724,12 @@ export default function LaunchEditor(props) {
           </Show>
         </Card>
 
+        {/* ── Fix 1: every blocker and warning at once, with the button that fixes each ──────────── */}
+        <Show when={editable() && l().project_id}>
+          <PrelaunchList clientId={l().client_id} projectId={l().project_id} launchId={props.id} version={ver()} toast={toast}
+            adAccountId={f.ad_account_id} onLeadForm={() => setLeadForm(true)} onChanged={reload} />
+        </Show>
+
         {/* ── What META checked before it can be created ───────────────────── */}
         <Show when={["draft", "failed", "rejected", "waiting_approval"].includes(l().status)}>
           <Checklist id={props.id} toast={toast} canEdit={editable()} version={ver()} source={source()}
@@ -650,18 +785,21 @@ export default function LaunchEditor(props) {
 
             {/* ── 4. Audience ─────────────────────────────────────────── */}
             <Step n="4" title="Who sees it">
-              <Audience f={f} setT={setT} acct={acct()} locked={locked("targeting")} />
+              <div ref={(el) => (audEl = el)}>
+                <Using k="geo" />
+                <Using k="age" />
+                <Audience f={f} setT={setT} acct={acct()} locked={locked("targeting")} />
+              </div>
               {categoryField()}
             </Step>
 
             {/* ── 5. Ads ──────────────────────────────────────────────── */}
-            <Step n="5" title={allThree() ? "The three ads" : "The ads"}
-              note={allThree() ? "Founder video, project video and a static go live together." : "Add at least one. The ones left empty are skipped."}>
+            <Step n="5" title={adsTitle(twoVideos())} note={adsNote(twoVideos())}>
               {adsGrid()}
             </Step>
 
             {/* ── 6. Text ─────────────────────────────────────────────── */}
-            <Step n="6" title="Ad text and button" note={allThree() ? "Used by all three ads unless an ad has its own." : "Used by every ad unless an ad has its own."}>
+            <Step n="6" title="Ad text and button" note="Used by every ad unless an ad has its own.">
               {adText()}
             </Step>
           </>
@@ -690,7 +828,9 @@ export default function LaunchEditor(props) {
               onSuggest={doSuggest} onUseAudience={useAudience} onUseCpl={useCpl} />
             <details class="mt-3">
               <summary class="text-sm font-semibold text-[#5d6478] cursor-pointer">Audience now: {audienceLine()} (open to change by hand)</summary>
-              <div class="mt-3">
+              <div class="mt-3" ref={(el) => (audEl = el)}>
+                <Using k="geo" />
+                <Using k="age" />
                 <Audience f={f} setT={setT} acct={acct()} locked={locked("targeting")} />
                 {categoryField()}
               </div>
@@ -705,8 +845,7 @@ export default function LaunchEditor(props) {
             <BudgetLine b={l().budget} budget={f.daily_budget} />
           </Step>
 
-          <Step n="6" title={allThree() ? "The three ads" : "The ads"}
-            note={allThree() ? "Founder video, project video and a static go live together." : "Add at least one. The ones left empty are skipped."}>
+          <Step n="6" title={adsTitle(twoVideos())} note={adsNote(twoVideos())}>
             {adsGrid()}
           </Step>
         </Show>
@@ -735,6 +874,8 @@ export default function LaunchEditor(props) {
           <Button kind="primary" disabled={ask.busy} onClick={askForPage}>{ask.busy ? "Sending…" : "Ask"}</Button>
         </div>
       </Modal>
+      <LeadFormPreview open={leadForm()} launchId={props.id} toast={toast} onClose={() => setLeadForm(false)}
+        onAttached={(d) => { if (d?.form_id) { set("lead_form_id", String(d.form_id)); set("lead_form_name", d.name || ""); } refetchForms(); reload(); }} />
       <toast.View />
     </div>
   );
@@ -754,21 +895,28 @@ function BudgetLine(p) {
   );
 }
 
-// One ad slot: upload, choose from the library, or remove. Shared with CreatePage.jsx.
+// One video tile (slot × placement): upload, choose from the library, or remove. Shared with CreatePage.jsx.
+// Before a file is sent its size is read in the browser; the wrong shape for the tile (±2 %) and any
+// image are refused here with the server's own sentences, and width/height travel with the upload.
 export function AdSlot(p) {
-  const c = () => (p.l.creatives || []).find((x) => x.slot === p.s.slot);
+  const c = () => creativeFor(p.l.creatives, p.s);
   const [busy, setBusy] = createSignal(false);
   const [lib, setLib] = createSignal(false);
-  const codes = () => (p.opts.library_creatives || []).filter((k) => (p.s.kind === "video" ? k.kind === "video" : k.kind !== "video"));
+  const codes = () => (p.opts.library_creatives || []).filter((k) => k.kind === "video");
   const can = () => p.editable && !c()?.in_meta;
+  const placement = () => p.s.placement || "feed";
 
   const doUpload = async (file) => {
     if (!file) return;
-    const cap = p.s.kind === "video" ? p.opts.max_video_mb || 500 : p.opts.max_image_mb || 30;
+    if (isImageFile(file)) return p.toast.show(IMAGES_NOT_ALLOWED, "crimson");
+    const cap = p.opts.max_video_mb || 500;
     if (file.size > cap * 1048576) return p.toast.show(`The file is larger than ${cap} MB.`, "crimson");
     setBusy(true);
     try {
-      p.onChange((await uploadCreative(p.l.id, p.s.slot, file, { _source: p.source })).data);
+      const dims = await measureVideo(file);
+      const r = ratioCheck(dims?.width, dims?.height, placement());
+      if (!r.ok) return p.toast.show(r.message, "crimson");
+      p.onChange((await uploadCreative(p.l.id, p.s.slot, placement(), file, dims || {}, { _source: p.source })).data);
     } catch (e) {
       p.toast.show(e.message, "crimson");
     } finally {
@@ -778,7 +926,7 @@ export function AdSlot(p) {
   const update = async (body) => {
     setBusy(true);
     try {
-      p.onChange((await setCreative(p.l.id, p.s.slot, { ...body, _source: p.source })).data);
+      p.onChange((await setCreative(p.l.id, p.s.slot, { ...body, _source: p.source, placement: placement() }, placement())).data);
     } catch (e) {
       p.toast.show(e.message, "crimson");
     } finally {
@@ -788,7 +936,7 @@ export function AdSlot(p) {
   const remove = async () => {
     setBusy(true);
     try {
-      p.onChange((await removeCreative(p.l.id, p.s.slot)).data);
+      p.onChange((await removeCreative(p.l.id, p.s.slot, placement())).data);
     } catch (e) {
       p.toast.show(e.message, "crimson");
     } finally {
@@ -800,17 +948,17 @@ export function AdSlot(p) {
   return (
     <div class={`rounded-xl border p-3.5 ${has() ? "border-[#cfe9dd] bg-[#f6fbf8] dark:bg-green-900/10" : "border-dashed border-[#d5d9e4]"}`}>
       <p class="font-semibold text-sm">{p.s.label}</p>
-      <p class="text-xs text-[#8f96ad] mb-2">{p.s.hint}</p>
+      <p class="text-xs text-[#8f96ad] mb-2">{p.s.hint}<Show when={p.s.ratio}> <span class="font-semibold">{p.s.ratio}</span></Show></p>
       <Show when={has()} fallback={<p class="text-xs text-[#990010] mb-2">Not added yet</p>}>
         <Show when={c().thumbnail_url}><img src={c().thumbnail_url} class="w-full h-28 object-cover rounded-lg mb-2" alt="" /></Show>
-        <p class="text-xs mb-1 break-all">{c().file_name ? `File: ${c().file_name}${c().file_size_mb ? ` (${c().file_size_mb} MB)` : ""}` : `From the Meta library: ${c().meta_video_id || c().meta_image_hash}`}</p>
+        <p class="text-xs mb-1 break-all">{c().file_name ? `File: ${c().file_name}${c().file_size_mb ? ` (${c().file_size_mb} MB)` : ""}` : `From the Meta library: ${c().meta_video_id || c().meta_image_hash}`}{c().width && c().height ? ` · ${c().width}×${c().height}` : ""}</p>
         <p class="text-xs text-[#5d6478] mb-2">Ad name: <b class="font-mono">{c().ad_name}</b>{c().in_meta ? " · in Meta" : ""}</p>
       </Show>
       <Show when={can()}>
         <div class="flex flex-wrap gap-2">
           <label class={`inline-flex items-center justify-center px-3 min-h-[36px] rounded-[10px] text-sm font-semibold border border-[#e3e5ee] bg-white dark:bg-gray-800 cursor-pointer ${busy() ? "opacity-50 pointer-events-none" : ""}`}>
             {busy() ? "Uploading…" : has() ? "Replace" : "Upload"}
-            <input type="file" class="hidden" accept={p.s.kind === "video" ? "video/mp4,video/quicktime,.mp4,.mov,.m4v" : "image/jpeg,image/png"} onChange={(e) => doUpload(e.currentTarget.files?.[0])} />
+            <input type="file" class="hidden" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v" onChange={(e) => { doUpload(e.currentTarget.files?.[0]); e.currentTarget.value = ""; }} />
           </label>
           <Button class="!min-h-[36px]" disabled={!p.acct || busy()} onClick={() => setLib(true)}>Meta library</Button>
           <Show when={has()}><Button kind="danger" class="!min-h-[36px]" disabled={busy()} onClick={remove}>Remove</Button></Show>
@@ -824,8 +972,8 @@ export function AdSlot(p) {
           </div>
         </Show>
       </Show>
-      <LibraryPicker open={lib()} kind={p.s.kind} acct={p.acct} onClose={() => setLib(false)}
-        onPick={(x) => { setLib(false); update(p.s.kind === "video" ? { meta_video_id: x.id, thumbnail_url: x.thumbnail || "" } : { meta_image_hash: x.hash }); }} />
+      <LibraryPicker open={lib()} kind="video" acct={p.acct} onClose={() => setLib(false)}
+        onPick={(x) => { setLib(false); update({ meta_video_id: x.id, thumbnail_url: x.thumbnail || "" }); }} />
     </div>
   );
 }

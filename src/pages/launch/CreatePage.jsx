@@ -14,18 +14,21 @@
 //
 // Create is Claude's button in the chat, offered after the "Plan we agreed" card. The classic form (Quick
 // launch and the full form) opens the same draft, with its own Create button, one click away.
-import { For, Match, Show, Switch, createResource, createSignal, onCleanup } from "solid-js";
+import { For, Match, Show, Switch, createEffect, createResource, createSignal, on, onCleanup } from "solid-js";
 import { createStore, reconcile } from "solid-js/store";
 import PilotBadge from "../../components/common/PilotBadge";
 import { Badge, Button, Card, ErrorNote, Field, Loading, currentRole, fmtRs, inputCls, useToast } from "../../components/crm/ui";
 import {
-  CTA_LABEL, STATUS_TONE, getLaunch, launchOptions, metaForms, metaInstagram, metaPages, removeChip, saveLaunch,
+  CTA_LABEL, STATUS_TONE, autofill, getLaunch, launchOptions, metaForms, metaInstagram, metaPages, removeChip, saveLaunch,
   setSectionMode, suggest,
 } from "../../services/launch";
 import ChatThread from "../chat/ChatThread";
 import AskIdealCpl from "../../components/cpl/AskIdealCpl";
 import Checklist from "./Checklist";
-import { AdSlot, SLOTS } from "./LaunchEditor";
+import { AdSlot } from "./LaunchEditor";
+import PrelaunchList, { PreviewBanner } from "./Prelaunch";
+import LeadFormPreview from "./LeadFormPreview";
+import { AUTOFILL_CHANGE, AUTOFILL_TARGET, autofillText, canFill, slotsFrom, suggestedCplText } from "./launchFixes";
 import { Audience } from "./parts";
 import {
   AI_LINE, CPL_FROM, DESCRIBE_HINT, MODES, MODE_LABEL, NEVER_AI, costCapText, pauseText,
@@ -307,11 +310,87 @@ export default function CreatePage(props) {
 
   const plan = () => l()?.plan;
   const problems = () => l()?.problems || [];
+  const [leadForm, setLeadForm] = createSignal(false);     // the lead-form preview (Fix 3)
+
+  // ---------------------------------------------------------------- Fix 2: auto-fill
+  // Once, when the client and the project are both set: last-used values into EMPTY fields only, each
+  // with a grey "Using …, …. Change?" line. The ideal CPL box is never filled: a line and a suggestion.
+  const [filled, setFilled] = createStore({});
+  const [autoCpl, setAutoCpl] = createSignal(null);
+  let autofilledFor = "";
+  const applyAutofill = async (d) => {
+    const fields = d.fields || {};
+    const next = {};
+    const keys = [];
+    const take = (key, target, value, name) => {
+      if (!canFill(key, fields[key], f) || locked(target)) return;
+      set(target, value);
+      keys.push(target);
+      if (name) { set(name[0], name[1]); keys.push(name[0]); }
+      next[key] = fields[key];
+    };
+    take("ad_account", "ad_account_id", Number(fields.ad_account?.value));
+    take("page", "page_id", String(fields.page?.value ?? ""), ["page_name", fields.page?.label || ""]);
+    take("lead_form", "lead_form_id", String(fields.lead_form?.value ?? ""), ["lead_form_name", fields.lead_form?.label || ""]);
+    take("instagram", "instagram_user_id", String(fields.instagram?.value ?? ""));
+    if (canFill("geo", fields.geo, f) && !locked("targeting")) {
+      setF("targeting", "cities", fields.geo.value.cities || []);
+      setF("targeting", "pins", fields.geo.value.pins || []);
+      next.geo = fields.geo;
+      keys.push("targeting");
+    }
+    if (fields.age?.value && !locked("targeting") && (next.geo || canFill("age", fields.age, { targeting: l()?.targeting || {} }))) {
+      setF("targeting", "age_min", fields.age.value.age_min);
+      setF("targeting", "age_max", fields.age.value.age_max);
+      next.age = fields.age;
+      keys.push("targeting");
+    }
+    setFilled(reconcile(next));
+    setAutoCpl({ ideal_cpl: fields.ideal_cpl || null, suggested_cpl: d.suggested_cpl || null });
+    if (keys.length) await save([...new Set(keys)]);
+  };
+  createEffect(on(() => [l()?.client_id, l()?.project_id, editable()], async ([cid, pid, ok]) => {
+    if (!cid || !pid || !ok) return;
+    const key = `${cid}:${pid}`;
+    if (autofilledFor === key) return;
+    autofilledFor = key;
+    try {
+      const r = await autofill(cid, pid, props.id);
+      if (r?.data && r.data.enabled !== false) await applyAutofill(r.data);
+    } catch {
+      /* the page works without it */
+    }
+  }));
+  const using = (key) => {
+    const fld = filled[key];
+    if (!fld) return null;
+    const target = AUTOFILL_TARGET[key]?.[0];
+    if (target === "targeting") return fld;
+    return String(f[target] ?? "") === String(fld.value ?? "") ? fld : null;
+  };
+  let acctEl, pageEl, formEl, audEl;
+  const focusField = (key) => {
+    const el = { ad_account: acctEl, page: pageEl, instagram: pageEl, lead_form: formEl }[key] || audEl?.querySelector("input");
+    el?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+    el?.focus?.();
+  };
+  const Using = (p) => (
+    <Show when={using(p.k)}>
+      <span class="block mt-1 text-xs text-[#8f96ad]">
+        {autofillText(p.k, using(p.k))}{" "}
+        <Show when={!locked(AUTOFILL_TARGET[p.k]?.[0])}>
+          <button type="button" class="font-semibold text-[#990010] underline" onClick={() => focusField(p.k)}>{AUTOFILL_CHANGE}</button>
+        </Show>
+      </span>
+    </Show>
+  );
 
   return (
     <div class="px-4 sm:px-6 lg:px-8 py-6">
       <button class="text-sm text-[#5d6478] hover:text-[#990010] mb-3" onClick={props.onBack}>← All launches</button>
       <ErrorNote error={err()} />
+      {/* Fix 10: the one banner while Meta writes are off on the server */}
+      <PreviewBanner options={opts()?.data} />
       <Show when={l()} fallback={<Show when={!err()}><Loading /></Show>}>
         <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
           <div class="min-w-0">
@@ -339,6 +418,11 @@ export default function CreatePage(props) {
         <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_440px] items-start">
           {/* ── The form ─────────────────────────────────────────── */}
           <div class="min-w-0">
+            {/* Fix 1: every blocker and warning at once, with the button that fixes each */}
+            <Show when={editable() && l().project_id}>
+              <PrelaunchList clientId={l().client_id} projectId={l().project_id} launchId={props.id} version={ver()} toast={toast}
+                adAccountId={f.ad_account_id} onLeadForm={() => setLeadForm(true)} onChanged={() => { load(); told(); }} />
+            </Show>
             <Section s="project" needed={!f.project_nomen}>
               <div class="grid sm:grid-cols-2 gap-x-4">
                 <Field label="Client"><p class="py-2 text-sm font-semibold">{l().client_name}</p></Field>
@@ -353,13 +437,14 @@ export default function CreatePage(props) {
                   </Show>
                 </Field>
                 <Field label="Meta ad account">
-                  <select class={inputCls} disabled={locked("ad_account_id")} value={f.ad_account_id ?? ""}
+                  <select ref={acctEl} class={inputCls} disabled={locked("ad_account_id")} value={f.ad_account_id ?? ""}
                     onChange={(e) => { set("ad_account_id", e.currentTarget.value ? Number(e.currentTarget.value) : ""); save(["ad_account_id"]); }}>
                     <option value="">Choose</option>
                     <For each={o().ad_accounts || []}>
                       {(a) => <option value={a.id} selected={String(a.id) === String(f.ad_account_id ?? "")}>{a.name}{a.used_for_client ? " ★ used for this client" : ""}</option>}
                     </For>
                   </select>
+                  <Using k="ad_account" />
                 </Field>
                 <Field label="Your name in the campaign name">
                   <input class={inputCls} disabled={locked("name_owner")} value={f.name_owner}
@@ -381,6 +466,19 @@ export default function CreatePage(props) {
                   <input class={inputCls} type="number" min="1" disabled={!editable()} value={f.ideal_cpl ?? ""}
                     onInput={(e) => set("ideal_cpl", e.currentTarget.value)} onChange={() => save(["ideal_cpl"])} />
                   <Show when={cplLine()}><span class="block mt-1 text-xs text-[#8f96ad]">{cplLine()}</span></Show>
+                  {/* Fix 2: where the ideal CPL comes from, or a suggestion. The box is never filled by itself. */}
+                  <Show when={autoCpl()?.ideal_cpl && !cplLine()}>
+                    <span class="block mt-1 text-xs text-[#8f96ad]">{autofillText("ideal_cpl", autoCpl().ideal_cpl)}</span>
+                  </Show>
+                  <Show when={f.ideal_cpl === "" && !autoCpl()?.ideal_cpl && autoCpl()?.suggested_cpl && !suggested()}>
+                    <span class="block mt-1 text-xs text-[#8f96ad]">
+                      {suggestedCplText(autoCpl().suggested_cpl)}{" "}
+                      <Show when={editable()}>
+                        <button type="button" class="font-semibold text-[#990010] underline"
+                          onClick={() => { set("ideal_cpl", String(Number(autoCpl().suggested_cpl.value))); save(["ideal_cpl"]); }}>Use it</button>
+                      </Show>
+                    </span>
+                  </Show>
                   <Show when={f.ideal_cpl === "" && editable()}>
                     <Show when={suggested()} fallback={
                       <button type="button" class="mt-1 text-xs font-semibold text-[#990010] underline disabled:opacity-50"
@@ -424,34 +522,49 @@ export default function CreatePage(props) {
               <Show when={acct()} fallback={<p class="text-sm text-[#8f96ad]">Choose the ad account first (Client and project).</p>}>
                 <div class="grid sm:grid-cols-2 gap-x-4">
                   <Field label="Page">
-                    <select class={inputCls} disabled={locked("page_id")} value={f.page_id} onChange={(e) => pickPage(e.currentTarget.value)}>
+                    <select ref={pageEl} class={inputCls} disabled={locked("page_id")} value={f.page_id} onChange={(e) => pickPage(e.currentTarget.value)}>
                       <option value="">{pages.loading ? "Loading Pages…" : "Choose"}</option>
                       <Show when={f.page_id && !pageList().some((x) => x.id === f.page_id)}><option value={f.page_id}>{f.page_name || f.page_id}</option></Show>
                       <For each={pageList()}>{(x) => <option value={x.id} selected={x.id === f.page_id}>{x.name}</option>}</For>
                     </select>
                     <Show when={pages()?.error}><p class="text-xs text-[#B07A14] mt-1">Couldn't list Pages from Meta ({pages().error}).</p></Show>
+                    <Using k="page" />
                   </Field>
                   <Field label="Lead form">
                     <Show when={f.page_id} fallback={<p class="text-sm text-[#8f96ad] py-2">Choose the Page first.</p>}>
-                      <select class={inputCls} disabled={!editable()} value={f.lead_form_id} onChange={(e) => pickForm(e.currentTarget.value)}>
-                        <option value="">{forms.loading ? "Loading forms…" : "Choose"}</option>
-                        <Show when={f.lead_form_id && !formList().some((x) => x.id === f.lead_form_id)}><option value={f.lead_form_id}>{f.lead_form_name || f.lead_form_id}</option></Show>
-                        <For each={formList()}>{(x) => <option value={x.id} selected={x.id === f.lead_form_id}>{x.name}</option>}</For>
-                      </select>
+                      <div class="flex gap-2">
+                        <select ref={formEl} class={inputCls} disabled={!editable()} value={f.lead_form_id} onChange={(e) => pickForm(e.currentTarget.value)}>
+                          <option value="">{forms.loading ? "Loading forms…" : "Choose"}</option>
+                          <Show when={f.lead_form_id && !formList().some((x) => x.id === f.lead_form_id)}><option value={f.lead_form_id}>{f.lead_form_name || f.lead_form_id}</option></Show>
+                          <For each={formList()}>{(x) => <option value={x.id} selected={x.id === f.lead_form_id}>{x.name}</option>}</For>
+                        </select>
+                        {/* Fix 3: a form from the brief, seen first, then made in Meta */}
+                        <Show when={editable()}>
+                          <Button class="whitespace-nowrap" onClick={() => setLeadForm(true)} title="A form built from the brief. You see it first; nothing is made in Meta until you press Create form in Meta.">
+                            Create lead form
+                          </Button>
+                        </Show>
+                      </div>
+                      <Using k="lead_form" />
                     </Show>
                   </Field>
                 </div>
-                <p class="text-xs text-[#8f96ad]">Only this client's approved Pages and forms are offered. A missing one is asked for in the classic form.</p>
+                <p class="text-xs text-[#8f96ad]">Only this client's approved Pages and forms are offered. A missing Page is asked for in the classic form; “Create lead form” makes a form from the brief.</p>
               </Show>
             </Section>
 
             <Section s="audience" needed={!(f.targeting?.cities?.length || f.targeting?.pins?.length)}>
-              <Audience f={f} setT={setT} acct={acct()} locked={locked("targeting")} />
+              <div ref={(el) => (audEl = el)}>
+                <Using k="geo" />
+                <Using k="age" />
+                <Audience f={f} setT={setT} acct={acct()} locked={locked("targeting")} />
+              </div>
             </Section>
 
+            {/* Fix 5: four video tiles, founder and project for Feed and for Stories/Reels */}
             <Section s="ads" needed={!(l().creatives || []).length}>
-              <div class="grid md:grid-cols-3 gap-3">
-                <For each={SLOTS}>
+              <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <For each={slotsFrom(o())}>
                   {(s) => <AdSlot s={s} l={l()} opts={o()} acct={acct()} editable={editable()} source="form" toast={toast}
                     onChange={(d) => { apply(d); told(); }} />}
                 </For>
@@ -539,6 +652,8 @@ export default function CreatePage(props) {
           </div>
         </div>
       </Show>
+      <LeadFormPreview open={leadForm()} launchId={props.id} toast={toast} onClose={() => setLeadForm(false)}
+        onAttached={() => { load(); told(); }} />
       <toast.View />
     </div>
   );

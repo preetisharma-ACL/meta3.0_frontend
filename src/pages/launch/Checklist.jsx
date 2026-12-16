@@ -5,6 +5,7 @@ import {
 } from "../../services/launch";
 import { Badge, Button, Card, ErrorNote, Loading, fmtWhen, inputCls } from "../../components/crm/ui";
 import RequestBudgetModal from "../../components/budget/RequestBudgetModal";
+import ApprovalCard from "./ApprovalCard";
 
 // ─── The safety checklist, as the campaign manager sees it ────────────────────
 // The checks read the draft before it can be created in Meta. Every line that is
@@ -21,6 +22,12 @@ import RequestBudgetModal from "../../components/budget/RequestBudgetModal";
 // ({ client_id, budget_kind, requested_value }) and `needs_admin`; it shows a
 // "Request more budget" button (the shared request form, prefilled) next to the
 // usual "Allow this, with a reason" that only a Tier 1 manager or an admin has.
+//
+// Batch 2 item 2 (Fix 4): for a launch the tick lines are replaced by ONE approval card
+// (ApprovalCard.jsx: every open line with its reason pre-filled, one Approve, "Needs admin"
+// badges). The lines below are kept for a change to a live campaign, and as the fallback
+// while the server has no approval-card endpoint. "Check again", History and the AI read of
+// the videos stay as they were.
 
 const TONE_CLS = {
   green: "text-[#15966A]", gold: "text-[#B07A14]", crimson: "text-[#990010]", slate: "text-[#5d6478]",
@@ -29,7 +36,7 @@ const DOT_CLS = {
   green: "bg-[#15966A]", gold: "bg-[#B07A14]", crimson: "bg-[#990010]", slate: "bg-[#8f96ad]",
 };
 const SOURCE_SHORT = { form: "the form", quick: "quick launch", chat: "the chat", describe: "describe", ai: "the assistant", system: "META" };
-const SLOT_LABEL = { founder: "founder video", project: "project video", static: "static image" };
+const SLOT_LABEL = { founder: "founder video", project: "project video", static: "static image (older launches)" };
 const FIELD_LABEL = {
   copied_from: "Copied from a campaign", audience_split: "Split with another client",
   page_id: "Page", lead_form_id: "Lead form", instagram_user_id: "Instagram", ad_account_id: "Ad account",
@@ -163,6 +170,8 @@ export default function Checklist(props) {
 
   // The draft was saved (or an ad was swapped): the server checked it again, so read it again.
   createEffect(on(() => props.version, () => refetch(), { defer: true }));
+  // The approval card reads itself again on the same moves, and after "Check again" here.
+  const [cardVer, setCardVer] = createSignal(0);
 
   const checks = () => data()?.checks || [];
   const waiting = () => checks().filter((c) => c.needs_answer);
@@ -175,6 +184,7 @@ export default function Checklist(props) {
 
   const took = (d) => {
     mutate((old) => ({ ...(old || {}), ...d }));
+    setCardVer((v) => v + 1);
     if (d.problems) props.onAnswered?.(d.problems);
   };
   const again = async () => {
@@ -213,6 +223,18 @@ export default function Checklist(props) {
     return FIELD_LABEL[field] || String(field || "").replace(/_/g, " ");
   };
   const levelWord = (v) => CHECK_LABEL[v] || v;
+  const oldLines = () => (
+    <Show when={checks().length} fallback={
+      <p class="text-sm text-[#8f96ad]">Nothing has been checked yet. Press “Check again” once it is filled in.</p>
+    }>
+      <ul>
+        <For each={checks()}>{(row) => (
+          <Line row={row} canOverride={!!data().can_override} canAnswer={!stale() && (!!props.canEdit || !!props.canAnswer || !!data().can_override)}
+            toast={props.toast} onAnswer={answer} onRequestBudget={setRequestFor} />
+        )}</For>
+      </ul>
+    </Show>
+  );
 
   return (
     <Card class={`p-5 mb-4 ${props.class ?? ""}`}>
@@ -288,15 +310,14 @@ export default function Checklist(props) {
               </Show>
             </div>
           </Show>
-          <Show when={checks().length} fallback={
-            <p class="text-sm text-[#8f96ad]">Nothing has been checked yet. Press “Check again” once it is filled in.</p>
+          {/* The old tick lines: for a change, and as the fallback when the server has no approval card. */}
+          <Show when={forChange()} fallback={
+            <ApprovalCard id={props.id} version={`${props.version}|${cardVer()}`} toast={props.toast}
+              canAnswer={!stale() && (!!props.canEdit || !!props.canAnswer || !!data().can_override)}
+              onAnswered={(d) => { refetch(); props.onAnswered?.(d?.problems); }}
+              fallback={oldLines()} />
           }>
-            <ul>
-              <For each={checks()}>{(row) => (
-                <Line row={row} canOverride={!!data().can_override} canAnswer={!stale() && (!!props.canEdit || !!props.canAnswer || !!data().can_override)}
-                  toast={props.toast} onAnswer={answer} onRequestBudget={setRequestFor} />
-              )}</For>
-            </ul>
+            {oldLines()}
           </Show>
         </Show>
         <div class="flex items-center gap-2 mt-3 flex-wrap">

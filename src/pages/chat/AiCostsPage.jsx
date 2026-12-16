@@ -10,6 +10,7 @@ import { For, Show, createResource, createSignal, onMount } from "solid-js";
 import { Card, Empty, ErrorNote, Loading, PageHeader, Table, Tabs, Tile, fmtInt, fmtWhen } from "../../components/crm/ui";
 import { PURPOSE_LABEL, aiCosts, safe } from "../../services/chat";
 import { canSeeAiCosts, currentUser, isAdmin, loadCurrentUser } from "../../stores/currentUser";
+import { launchTile } from "../launch/launchFixes";
 import { ChatOff } from "./ChatPage";
 
 const PERIODS = [
@@ -37,6 +38,9 @@ function Costs() {
   const [period, setPeriod] = createSignal("today");
   const [data] = createResource(period, (p) => safe(aiCosts(p)));
   const d = () => data()?.data;
+  // Fix 11 (Batch 2 item 2): what one chat launch costs, from `summary.launch`; no tile when the server
+  // does not send it.
+  const launch = () => launchTile(d()?.summary) || launchTile(d());
   const pct = () => {
     const cap = Number(d()?.caps?.daily_inr || 0);
     return cap > 0 ? Math.min(100, Math.round((Number(d().caps.spent_today_inr) * 100) / cap)) : null;
@@ -65,12 +69,13 @@ function Costs() {
       <Tabs tabs={PERIODS} value={period()} onChange={setPeriod} />
       <ErrorNote error={data()?.failed} />
       <Show when={d()} fallback={<Show when={data.loading}><Loading /></Show>}>
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+        <div class={`grid grid-cols-2 ${launch() ? "lg:grid-cols-5" : "lg:grid-cols-4"} gap-3 mb-4`}>
           <Tile label="All AI features" value={rs(d().total.inr)} sub={`${usd(d().total.usd)} · ${fmtInt(d().total.calls)} calls`} />
           <Tile label="Campaign chats" value={fmtInt(d().chat.chats)} sub={`${rs(d().chat.inr)} in ${fmtInt(d().chat.calls)} calls`} />
           <Tile label="Average per chat" value={rs(d().chat.average_inr_per_chat)} sub={`Limit per chat ${rs(d().caps.thread_inr)}`} />
           <Tile label="Read from cache" value={d().chat.cache_hit_pct == null ? "—" : `${d().chat.cache_hit_pct}%`}
             sub="Of what Claude read in chats. Higher is cheaper." />
+          <Show when={launch()}>{(t) => <Tile label={t().label} value={t().value} sub={t().sub} />}</Show>
         </div>
 
         <Card class="p-4 mb-4">

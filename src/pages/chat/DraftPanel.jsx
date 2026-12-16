@@ -10,11 +10,13 @@
 // the person who is logged in, and their name is kept with it. Claude can read the checklist and say
 // which lines are waiting. It cannot tick one, and the server refuses the button Claude offers until
 // every line that is not green has a person's answer.
-import { For, Show } from "solid-js";
+import { For, Show, createSignal } from "solid-js";
 import { Badge, Card, currentRole, fmtRs } from "../../components/crm/ui";
 import { STATUS_TONE } from "../../services/launch";
 import { mediaUrl } from "../../services/chat";
 import Checklist from "../launch/Checklist";
+import PrelaunchList, { PreviewBanner } from "../launch/Prelaunch";
+import LeadFormPreview from "../launch/LeadFormPreview";
 
 const GENDER = (g) => (g?.[0] === 1 ? "Men" : g?.[0] === 2 ? "Women" : "All genders");
 const CTA = {
@@ -58,9 +60,12 @@ export default function DraftPanel(props) {
   // What is missing from the draft itself. The checklist's own lines are on the card below.
   const missing = () => d()?.missing ?? d()?.problems ?? [];
   const left = () => d()?.checks_left || 0;
+  const [leadForm, setLeadForm] = createSignal(false);   // the lead-form preview (Fix 3), from the pre-launch list
   let listEl;
   return (
     <>
+      {/* Fix 10: the one banner while Meta writes are off (the draft row carries writes_enabled) */}
+      <PreviewBanner options={d() && d().writes_enabled !== undefined ? { writes_enabled: d().writes_enabled } : null} class="mb-0" />
       <Card class="p-4">
         <div class="flex items-center justify-between gap-2 mb-2">
           <h2 class="text-sm font-bold text-[#141826] dark:text-gray-50">The draft</h2>
@@ -86,6 +91,11 @@ export default function DraftPanel(props) {
           </Show>
           <Show when={d().checks_shown && !missing().length}>
             <Waiting left={left()} stale={d().checks_stale} go={() => listEl?.scrollIntoView({ behavior: "smooth", block: "start" })} />
+          </Show>
+          {/* Fix 1: the pre-launch list the server saved on the draft (the same dict the forms fetch) */}
+          <Show when={EDITABLE.includes(d().status)}>
+            <PrelaunchList data={d().prelaunch ?? null} compact toast={props.toast}
+              onLeadForm={() => setLeadForm(true)} onChanged={() => props.onChanged?.()} />
           </Show>
 
           <Row label="Client" value={d().client_name} />
@@ -123,8 +133,8 @@ export default function DraftPanel(props) {
           </Show>
 
           <p class="mt-3 mb-1 text-[12.5px] font-semibold text-[#5d6478]">Ads</p>
-          <Show when={d().ads?.length} fallback={<p class="text-sm text-[#8f96ad]">No ads yet. Attach the founder video, the project video and a static image in the chat.</p>}>
-            <div class="grid grid-cols-3 gap-2">
+          <Show when={d().ads?.length} fallback={<p class="text-sm text-[#8f96ad]">No videos yet. Attach the founder video and the project video in the chat, each for Feed (4:5 or 1:1) and for Stories/Reels (9:16).</p>}>
+            <div class="grid grid-cols-2 gap-2">
               <For each={d().ads}>
                 {(a) => (
                   <div class="rounded-lg border border-[#e3e5ee] dark:border-gray-600 p-1.5">
@@ -174,6 +184,10 @@ export default function DraftPanel(props) {
           </Show>
         </Show>
       </Card>
+
+      <Show when={d()}>
+        <LeadFormPreview open={leadForm()} launchId={d().id} toast={props.toast} onClose={() => setLeadForm(false)} onAttached={() => props.onChanged?.()} />
+      </Show>
 
       {/* The launch form's own checklist, for the same draft. Shown for the same statuses as there. */}
       <Show when={d()?.checks_shown}>

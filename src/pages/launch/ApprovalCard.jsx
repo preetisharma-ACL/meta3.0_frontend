@@ -1,0 +1,133 @@
+// Fix 4 (Batch 2 item 2): the one approval card. Every line of the safety gate that is not fine, each
+// with its reason already written (from the chat, read by Haiku; in the forms, from what the campaign
+// manager typed) and editable, and ONE Approve. A line only an admin may allow carries "Needs admin";
+// when the person pressing is not an admin those lines wait for one, and the card says so. Each line
+// is still logged on the server as its own answer and event, as before.
+//
+// GET <pk>/approval-card/ answers 404 on a server without it: the card then renders `props.fallback`
+// (the old tick lines) and nothing else changes.
+import { For, Show, createEffect, createResource, createSignal, on } from "solid-js";
+import { Badge, Button, ErrorNote, Loading, currentRole, fmtWhen, inputCls } from "../../components/crm/ui";
+import { approvalCard, approveCard } from "../../services/launch";
+import { isAdmin } from "../../stores/currentUser";
+import {
+  NEEDS_ADMIN, WAITS_FOR_ADMIN, approveBody, cardBadge, isStaleError, missingReasons, myLines, openLines,
+} from "./launchFixes";
+
+const TONE = { block: "crimson", warn: "gold", unknown: "slate" };
+const DOT = { crimson: "bg-[#990010]", gold: "bg-[#B07A14]", slate: "bg-[#8f96ad]" };
+const TEXT = { crimson: "text-[#990010]", gold: "text-[#B07A14]", slate: "text-[#5d6478]" };
+const LEVEL_WORD = { block: "Must be answered", warn: "Worth a look", unknown: "Can't tell" };
+
+export default function ApprovalCard(props) {
+  const admin = () => isAdmin() || currentRole() === "admin";
+  const [reasons, setReasons] = createSignal({});
+  const [busy, setBusy] = createSignal(false);
+  const [err, setErr] = createSignal(null);
+  const [card, { mutate, refetch }] = createResource(
+    () => (props.id != null ? props.id : null),
+    (id) => approvalCard(id).then((r) => r.data).catch((e) => ({ failed: e })),
+  );
+  createEffect(on(() => props.version, () => props.id != null && refetch(), { defer: true }));
+  const available = () => !!card() && !card().failed && Array.isArray(card().lines);
+  const c = () => (available() ? card() : null);
+  const reasonOf = (l) => reasons()[l.key] ?? l.reason_draft ?? "";
+  const mine = (l) => !l.answered && (admin() || !l.needs_admin);
+  const canPress = () => !!props.canAnswer && !!c() && c().can_approve !== false && myLines(c(), admin()).length > 0 && !c().stale;
+
+  const approve = async () => {
+    const missing = missingReasons(c(), reasons(), admin());
+    if (missing.length) {
+      const titles = missing.map((k) => c().lines.find((l) => l.key === k)?.title || k).join(", ");
+      props.toast?.show(`Write the reason first: ${titles}.`, "crimson");
+      return;
+    }
+    setBusy(true); setErr(null);
+    try {
+      const r = await approveCard(props.id, approveBody(c(), reasons(), admin()));
+      mutate(r.data);
+      setReasons({});
+      props.toast?.show(r.message || (r.data?.waits_for_admin ? "Noted. The lines that need an admin wait for one." : "Approved."));
+      props.onAnswered?.(r.data);
+    } catch (e) {
+      if (isStaleError(e)) {
+        props.toast?.show("This changed since you read it. Here is the new card.", "crimson");
+        refetch();
+      } else {
+        setErr(e);
+        props.toast?.show(e.message, "crimson");
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Show when={available()} fallback={<Show when={card() && card().failed}>{props.fallback}</Show>}>
+      <div class={props.class ?? ""}>
+        <div class="flex items-center gap-2 flex-wrap mb-2">
+          <Show when={props.title}><h3 class="text-sm font-bold text-[#141826] dark:text-gray-50">{props.title}</h3></Show>
+          <Show when={cardBadge(c())}>{(b) => <Badge tone={b().tone}>{b().text}</Badge>}</Show>
+          <Show when={c().stale}><Badge tone="crimson">This changed. Read again.</Badge></Show>
+          <Show when={c().stale}>
+            <button type="button" class="text-xs font-semibold text-[#990010] underline" onClick={() => refetch()}>Reload</button>
+          </Show>
+        </div>
+        <Show when={err()}><ErrorNote error={err()} /></Show>
+        <Show when={(c().lines || []).length} fallback={<p class="text-sm text-[#8f96ad]">Nothing came up. The launch can be approved as it is.</p>}>
+          <ul>
+            <For each={c().lines}>
+              {(l) => {
+                const tone = () => TONE[l.level] || "slate";
+                return (
+                  <li class="py-2.5 border-b border-[#e3e5ee] dark:border-gray-700 last:border-0">
+                    <div class="flex items-start gap-2.5">
+                      <span class={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${DOT[tone()]}`} aria-hidden="true" />
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                          <span class="text-sm font-semibold text-[#141826] dark:text-gray-100">{l.title}</span>
+                          <Badge tone={tone()}>{LEVEL_WORD[l.level] || l.level}</Badge>
+                          <Show when={l.needs_admin}><Badge tone="navy">{NEEDS_ADMIN}</Badge></Show>
+                          <Show when={l.source === "final_review"}><Badge tone="slate">Final review</Badge></Show>
+                          <Show when={l.answered}><Badge tone="green">{l.answered.answer === "overridden" ? "Allowed" : "Confirmed"}</Badge></Show>
+                        </div>
+                        <p class={`text-sm mt-0.5 ${TEXT[tone()]}`}>{l.message}</p>
+                        <Show when={l.answered} fallback={
+                          <Show when={props.canAnswer && mine(l)} fallback={
+                            <Show when={!l.answered && l.needs_admin && !admin()}>
+                              <Show when={reasonOf(l)}><p class="mt-1 text-xs text-[#5d6478] dark:text-gray-400">Reason so far: “{reasonOf(l)}”</p></Show>
+                              <p class="mt-1 text-xs text-[#8f96ad]">Only an admin can allow this line.</p>
+                            </Show>
+                          }>
+                            <textarea class={inputCls + " mt-1.5 !py-1.5 text-xs"} rows="2" value={reasonOf(l)} disabled={busy()}
+                              placeholder={l.needs_note ? "Why is this all right? The approver reads this." : "A line for the record (optional)"}
+                              onInput={(e) => setReasons({ ...reasons(), [l.key]: e.currentTarget.value })} />
+                          </Show>
+                        }>
+                          <p class="mt-1 text-xs text-[#8f96ad]">
+                            by {l.answered.by || "someone"}<Show when={l.answered.at}> · {fmtWhen(l.answered.at)}</Show>
+                            <Show when={l.answered.note}> · “{l.answered.note}”</Show>
+                          </p>
+                        </Show>
+                      </div>
+                    </div>
+                  </li>
+                );
+              }}
+            </For>
+          </ul>
+        </Show>
+        <Show when={openLines(c()).length && props.canAnswer}>
+          <div class="flex items-center gap-3 flex-wrap mt-3">
+            <Button kind="primary" class="!min-h-[36px]" disabled={!canPress() || busy()} onClick={approve}>
+              {busy() ? "Saving…" : "Approve"}
+            </Button>
+            <Show when={c().waits_for_admin || (!admin() && openLines(c()).some((l) => l.needs_admin))}>
+              <span class="text-xs text-[#B07A14]">{WAITS_FOR_ADMIN}</span>
+            </Show>
+          </div>
+        </Show>
+      </div>
+    </Show>
+  );
+}

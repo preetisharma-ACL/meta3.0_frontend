@@ -65,6 +65,8 @@ export const activateGuidance = (id) => post(`${B}/guidance/${id}/activate/`);
 export const retireGuidance = (id) => post(`${B}/guidance/${id}/retire/`);
 
 // What AI costs: period is "today", "7d" or "month". Admins and Tier 1 only.
+// Batch 2 item 2 (Fix 11): `summary.launch` = { chats, cost_per_launch_inr, cache_hit_pct } for the period,
+// the "Per chat launch" tile. Absent on an older server: no tile.
 export const aiCosts = (period) => api(`${B}/costs/${qs({ period })}`);
 
 export const PROPOSAL_TONE = {
@@ -78,6 +80,9 @@ export const PURPOSE_LABEL = {
   lead_rating: "Lead rating",
   transcribe: "Call transcripts",
   cpl_setup: "Ideal CPL setup",
+  launch_copy: "Launch: ad copy",
+  launch_review: "Launch: final review",
+  approval_reasons: "Launch: approval reasons",
   extract: "Proposals: reading the brief",
   write: "Proposals: writing",
   chat_edit: "Proposals: edits",

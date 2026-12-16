@@ -25,14 +25,18 @@ export const createInMeta = (id) => post(`${B}/${id}/create/`);
 export const retryLaunch = (id) => post(`${B}/${id}/retry/`);
 export const discardLaunch = (id) => post(`${B}/${id}/discard/`);
 
-export const uploadCreative = (id, slot, file, extra = {}) => {
+// Fix 5 (Batch 2 item 2): one own creative per (slot, placement). `placement` is "feed" (4:5 or 1:1)
+// or "story" (9:16); it goes in the query string. `dims` = { width, height } as the browser measured
+// the video (HTMLVideoElement videoWidth/videoHeight); the server measures with ffprobe when it can
+// and otherwise trusts these. 422 aspect_ratio / images_not_allowed carry the sentence to show.
+export const uploadCreative = (id, slot, placement, file, dims = {}, extra = {}) => {
   const fd = new FormData();
   fd.append("file", file);
-  Object.entries(extra).forEach(([k, v]) => v != null && fd.append(k, v));
-  return api(`${B}/${id}/creatives/${slot}/`, { method: "POST", body: fd });
+  Object.entries({ ...dims, ...extra }).forEach(([k, v]) => v != null && fd.append(k, v));
+  return api(`${B}/${id}/creatives/${slot}/${qs({ placement })}`, { method: "POST", body: fd });
 };
-export const setCreative = (id, slot, body) => post(`${B}/${id}/creatives/${slot}/`, body);
-export const removeCreative = (id, slot) => api(`${B}/${id}/creatives/${slot}/`, { method: "DELETE" });
+export const setCreative = (id, slot, body, placement) => post(`${B}/${id}/creatives/${slot}/${qs({ placement })}`, body);
+export const removeCreative = (id, slot, placement) => api(`${B}/${id}/creatives/${slot}/${qs({ placement })}`, { method: "DELETE" });
 
 // ─── Quick launch (backend apps/launch/suggest.py) ───────────────────────────
 // The audience and the CPL are suggested from the best past campaigns (and from Claude
@@ -113,6 +117,55 @@ export const changeChecks = (cid) => api(`${B}/changes/${cid}/checks/`);
 export const runChangeChecks = (cid) => post(`${B}/changes/${cid}/checks/`);
 export const answerChangeCheck = (cid, key, body) => post(`${B}/changes/${cid}/checks/${key}/`, body);
 export const runChangeCreativeCheck = (cid) => post(`${B}/changes/${cid}/creative-check/`);
+
+// ─── Batch 2 item 2: the launch fixes (backend apps/launch/prelaunch.py, autofill.py, leadform.py) ───
+// Every one of these is behind a server switch. While a switch is off the GETs answer `enabled: false`
+// (an older server answers 404): `quiet` turns both into { data: { enabled: false } } so the screens
+// show nothing new and never block the launch.
+const quiet = (p) => p.catch((e) => {
+  if (e?.status === 404) return { success: true, data: { enabled: false } };
+  throw e;
+});
+
+// Fix 1/6/7/8/9. GET prelaunch/?client_id=&project_id=[&launch_id=] → data:
+//   { blockers: [Item], warnings: [Item], admin_actions: [action], money: { balance_inr, wallet_inr,
+//     daily_budget_inr, days_at_budget, enough, min_days, line, request_funds: {ad_account_id}|null,
+//     top_up: {available} }, inputs: { fingerprint, client_id, project_id, launch_id, … }, ran_at, enabled }
+//   Item = { key, level: "block"|"warn", title, message, needs_admin, why_new?, action: null |
+//           { kind, label, admin_only, payload } }
+//   kinds: ask_ideal_cpl, create_lead_form, add_to_pilot, allow_area, add_nomen, add_rera, request_funds, top_up.
+export const prelaunch = (clientId, projectId, launchId) =>
+  quiet(api(`${B}/prelaunch/${qs({ client_id: clientId, project_id: projectId, launch_id: launchId })}`));
+// POST prelaunch/action/ { action, client_id, project_id, launch_id?, payload } → the same data as the GET
+// plus done: { action, message }. add_to_pilot and allow_area: admin only (403 "Only an admin can do
+// this."). add_nomen: admin and coordination write the sheet; a CM's press makes a coordination task.
+// add_rera: payload.rera_number. 409 sheet_action_missing when the Apps Script lacks add_nomen.
+export const prelaunchAction = (body) => post(`${B}/prelaunch/action/`, body);
+
+// Fix 2. GET autofill/?client_id=&project_id=[&launch_id=] → data:
+//   { enabled, fields: { ad_account: {value, label, source_text, confidence}|null, page, lead_form (+page_id),
+//     instagram, geo: {value: targeting cities/pins}, age: {value: {age_min, age_max}}, ideal_cpl }, 
+//     suggested_cpl: {value, source_text}|null, ask: ["geo", "age"] }
+//   Only approved assets are ever in `fields`. The screen fills empty fields once and never the ideal CPL box.
+export const autofill = (clientId, projectId, launchId) =>
+  quiet(api(`${B}/autofill/${qs({ client_id: clientId, project_id: projectId, launch_id: launchId })}`));
+
+// Fix 3. POST <pk>/lead-form/preview/ { spec: {…all optional} } → data:
+//   { preview: { name, form_type, intro: {title, body}, questions: [{key, type, label, options?}], privacy_url,
+//     thank_you: {title, body, phone, website} }, checks: [Item], can_create, needs: "pages_manage_ads"|
+//     "privacy_url"|"writes_off"|null, note }
+export const leadFormPreview = (id, spec = {}) => post(`${B}/${id}/lead-form/preview/`, { spec });
+// POST <pk>/lead-form/create/ { preview } → data { form_id, name, attached: true }. 409 writes_off,
+// 409 needs_permission, 422 with the failing checks. The form is attached to the launch on success.
+export const leadFormCreate = (id, preview) => post(`${B}/${id}/lead-form/create/`, { preview });
+
+// Fix 4. GET <pk>/approval-card/ → data:
+//   { lines: [{ key, title, message, level, needs_admin, needs_note, reason_draft, answered: null |
+//     {answer, by, at, note}, source: "check"|"final_review" }], can_approve, waits_for_admin, stale, version }
+//   404 on an older server: the screen keeps the old tick lines.
+export const approvalCard = (id) => api(`${B}/${id}/approval-card/`);
+// POST <pk>/approval-card/approve/ { version, reasons: {key: "…"} } → the same data. 409 stale → read again.
+export const approveCard = (id, body) => post(`${B}/${id}/approval-card/approve/`, body);
 
 export const CHECK_TONE = { ok: "green", warn: "gold", block: "crimson", unknown: "slate" };
 export const CHECK_LABEL = {

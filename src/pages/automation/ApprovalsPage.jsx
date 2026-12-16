@@ -5,6 +5,7 @@ import { refreshAutomationPending } from "../../stores/automationPending";
 import { Badge, Button, Card, Empty, ErrorNote, Loading, PageHeader, ago, fmtRs, inputCls, useToast } from "../../components/crm/ui";
 import { KindBadge, MetricsLine } from "./shared";
 import { CHANGE_BADGE, CPL_SOURCE_LABEL, confirmCpl } from "../../services/launch";
+import ApprovalCard from "../launch/ApprovalCard";
 
 // Inbox ▸ Approvals ▸ AI actions. What the system wants to do and is waiting on a
 // person for. Admin: all. Tier 1: whole team. Tier 2: own and juniors' clients.
@@ -34,6 +35,45 @@ export default function ApprovalsPage() {
   };
   const OPEN_CLS = { block: "text-[#990010]", warn: "text-[#B07A14]", unknown: "text-[#5d6478] dark:text-gray-400" };
   const OPEN_WORD = { block: "Must be answered", warn: "To tick", unknown: "Can't tell, to tick" };
+  // The safety checklist (apps/launch/checks.py) as the approval row carries it: what was found before
+  // the campaign was made in Meta, and who ticked each red line. For a new campaign the one approval
+  // card (Fix 4) is shown instead and answered here; this block is the fallback for an older server,
+  // and what a change to a live campaign shows.
+  const ChecksBlock = (p) => (
+    <div class="mt-2 rounded-lg border border-[#e3e5ee] dark:border-gray-600 p-2.5">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-xs font-semibold text-[#5d6478] dark:text-gray-400">{p.a.launch_checks.change_id ? "Checked before this change" : "Checked before launch"}</span>
+        <Show when={p.a.launch_checks.answered.length}><Badge tone="green">{p.a.launch_checks.answered.length} answered</Badge></Show>
+        <Show when={p.a.launch_checks.unanswered.length}><Badge tone="crimson">{p.a.launch_checks.unanswered.length} still to answer</Badge></Show>
+        <Show when={!p.a.launch_checks.answered.length && !p.a.launch_checks.unanswered.length}>
+          <Badge tone="green">Nothing came up</Badge>
+        </Show>
+      </div>
+      <Show when={p.a.launch_checks.problem}>
+        <p class="mt-1.5 text-xs text-[#990010]"><b>It could not be approved last time.</b> {p.a.launch_checks.problem}</p>
+      </Show>
+      <ul class="mt-1.5 space-y-1">
+        <For each={p.a.launch_checks.unanswered}>{(c) => (
+          <li class={`text-xs ${OPEN_CLS[c.level] || OPEN_CLS.unknown}`}>
+            <b>{OPEN_WORD[c.level] || "To answer"} · {c.title}:</b> {c.message}
+            <Show when={c.needs_admin}><span class="block">Only a Tier 1 manager or an admin can allow this, with a reason.</span></Show>
+          </li>
+        )}</For>
+        <For each={p.a.launch_checks.answered}>{(c) => (
+          <li class="text-xs text-[#5d6478] dark:text-gray-400">
+            <b class="text-[#141826] dark:text-gray-200">{c.title}:</b> {c.message}
+            <span class="block text-[#8f96ad]">{c.answer?.answer_label} by {c.answer?.who || "someone"}<Show when={c.answer?.note}> — “{c.answer.note}”</Show></span>
+          </li>
+        )}</For>
+      </ul>
+      <Show when={p.a.launch_checks.unanswered.length}>
+        <p class="mt-1.5 text-xs text-[#5d6478] dark:text-gray-400">
+          It can't be approved until each of these has an answer.{" "}
+          <a class="font-semibold text-[#990010]" href={`/campaigns/launch?launch=${p.a.launch_checks.launch_id}`}>Open it and answer →</a>
+        </p>
+      </Show>
+    </div>
+  );
   return (
     <div class="px-4 sm:px-6 lg:px-8 py-6">
       <PageHeader title="AI actions waiting" sub="Approve to send the change to Meta now. Reject with a short reason: the system learns from it. Requests expire after 12 hours, except new campaigns, which wait until someone decides." />
@@ -90,43 +130,15 @@ export default function ApprovalsPage() {
                           </Show>
                         </div>
                       </Show>
-                      {/* The safety checklist (apps/launch/checks.py): what was found before the
-                          campaign was made in Meta, and who ticked each red line. The approver
-                          reads it here instead of opening the draft. */}
+                      {/* The safety checklist: for a new campaign, the one approval card (Fix 4), answered
+                          here by the approver; for a change, or on an older server, the plain lines. */}
                       <Show when={a.launch_checks}>
-                        <div class="mt-2 rounded-lg border border-[#e3e5ee] dark:border-gray-600 p-2.5">
-                          <div class="flex items-center gap-2 flex-wrap">
-                            <span class="text-xs font-semibold text-[#5d6478] dark:text-gray-400">{a.launch_checks.change_id ? "Checked before this change" : "Checked before launch"}</span>
-                            <Show when={a.launch_checks.answered.length}><Badge tone="green">{a.launch_checks.answered.length} answered</Badge></Show>
-                            <Show when={a.launch_checks.unanswered.length}><Badge tone="crimson">{a.launch_checks.unanswered.length} still to answer</Badge></Show>
-                            <Show when={!a.launch_checks.answered.length && !a.launch_checks.unanswered.length}>
-                              <Badge tone="green">Nothing came up</Badge>
-                            </Show>
-                          </div>
-                          <Show when={a.launch_checks.problem}>
-                            <p class="mt-1.5 text-xs text-[#990010]"><b>It could not be approved last time.</b> {a.launch_checks.problem}</p>
-                          </Show>
-                          <ul class="mt-1.5 space-y-1">
-                            <For each={a.launch_checks.unanswered}>{(c) => (
-                              <li class={`text-xs ${OPEN_CLS[c.level] || OPEN_CLS.unknown}`}>
-                                <b>{OPEN_WORD[c.level] || "To answer"} · {c.title}:</b> {c.message}
-                                <Show when={c.needs_admin}><span class="block">Only a Tier 1 manager or an admin can allow this, with a reason.</span></Show>
-                              </li>
-                            )}</For>
-                            <For each={a.launch_checks.answered}>{(c) => (
-                              <li class="text-xs text-[#5d6478] dark:text-gray-400">
-                                <b class="text-[#141826] dark:text-gray-200">{c.title}:</b> {c.message}
-                                <span class="block text-[#8f96ad]">{c.answer?.answer_label} by {c.answer?.who || "someone"}<Show when={c.answer?.note}> — “{c.answer.note}”</Show></span>
-                              </li>
-                            )}</For>
-                          </ul>
-                          <Show when={a.launch_checks.unanswered.length}>
-                            <p class="mt-1.5 text-xs text-[#5d6478] dark:text-gray-400">
-                              It can't be approved until each of these has an answer.{" "}
-                              <a class="font-semibold text-[#990010]" href={`/campaigns/launch?launch=${a.launch_checks.launch_id}`}>Open it and answer →</a>
-                            </p>
-                          </Show>
-                        </div>
+                        <Show when={!a.launch_checks.change_id && a.launch_checks.launch_id} fallback={<ChecksBlock a={a} />}>
+                          <ApprovalCard id={a.launch_checks.launch_id} title="Checked before launch" toast={toast}
+                            canAnswer={!!a.can_decide} onAnswered={() => refetch()}
+                            class="mt-2 rounded-lg border border-[#e3e5ee] dark:border-gray-600 p-2.5"
+                            fallback={<ChecksBlock a={a} />} />
+                        </Show>
                       </Show>
                       <Show when={a.ai_review}>
                         <div class="mt-2 rounded-lg bg-[#f3f4f8] dark:bg-gray-800 p-2.5 text-sm">

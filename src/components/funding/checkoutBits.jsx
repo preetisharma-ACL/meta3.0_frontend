@@ -1,4 +1,4 @@
-import { createSignal, createMemo, onMount, onCleanup, For, Show } from "solid-js";
+import { createEffect, createSignal, createMemo, onMount, onCleanup, For, Show } from "solid-js";
 import { Portal } from "solid-js/web";
 import PilotBadge from "../common/PilotBadge";
 import { updateFundRequest, cancelFundRequest, raiseFundRequest } from "../../services/fundRequests";
@@ -294,10 +294,21 @@ export function CancelModal(props) {
 // Same behaviour as before: pick an account the server lets you raise for, an
 // optional amount (else the suggestion), a priority and a note. data.merged
 // means it was added to an already-open request.
+// props.initialAccountId / props.initialAmount (optional): the launch screens open this with the
+// draft's ad account already picked and the shortfall typed (Batch 2 item 2, Fix 8); the person can
+// still pick another account or change the amount.
 export function RaiseModal(props) {
   const [search, setSearch] = createSignal("");
   const [picked, setPicked] = createSignal(null);
-  const [amount, setAmount] = createSignal("");
+  const [amount, setAmount] = createSignal(
+    isNum(props.initialAmount) && Number(props.initialAmount) > 0 ? String(Number(props.initialAmount)) : "",
+  );
+  // Once the accounts are in, pick the one the caller named (only while nothing is picked yet).
+  createEffect(() => {
+    if (props.initialAccountId == null || picked()) return;
+    const a = (props.accounts() || []).find((x) => String(x.id) === String(props.initialAccountId));
+    if (a && a.can_raise !== false) setPicked(a);
+  });
   const [priority, setPriority] = createSignal("normal");
   const [note, setNote] = createSignal("");
   const [busy, setBusy] = createSignal(false);

@@ -6,6 +6,7 @@ import { Badge, Button, Card, Empty, ErrorNote, Field, Loading, Modal, PageHeade
 import { canChatOnCampaign, canLaunchByChat, isPilotClient } from "../../stores/currentUser";
 import CreatePage from "./CreatePage";
 import LaunchEditor from "./LaunchEditor";
+import { PreviewBanner } from "./Prelaunch";
 import MetaAssets from "./MetaAssets";
 import Rejections from "./Rejections";
 import { TONE_CLASS, mineByDefault, rowName, rowOpens, showResults } from "../../utils/createCampaign";
@@ -142,11 +143,8 @@ function LaunchList(props) {
           </Show>
         }
       />
-      <Show when={opts() && !opts().data?.writes_enabled}>
-        <div class="mb-4 rounded-lg border border-[#F2DFB6] bg-[#FBF3E2] px-4 py-3 text-sm text-[#7a5410]">
-          Changes to Meta are switched off on this server (preview). You can build and check campaigns, but nothing is created in Meta until the switch is turned on.
-        </div>
-      </Show>
+      {/* Fix 10: the one banner while Meta writes are off on the server */}
+      <PreviewBanner options={opts()?.data} />
       <div class="flex flex-wrap items-center gap-2 mb-4">
         <For each={FILTERS}>
           {([k, label]) => (

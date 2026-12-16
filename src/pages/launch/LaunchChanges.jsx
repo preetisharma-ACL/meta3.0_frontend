@@ -113,9 +113,7 @@ export default function CampaignInMeta(props) {
         </div>
         <Show when={!st.loading || d()} fallback={<Loading />}>
           <Show when={!st()?.error} fallback={<p class="text-sm text-[#990010]">Couldn't read the campaign from Meta: {st().error}</p>}>
-            <Show when={can() && d().writes_enabled === false}>
-              <p class={noteCls}>Changes to Meta are switched off on this server. You can prepare a change, but nothing will reach Meta.</p>
-            </Show>
+            {/* The "switched off" sentence is the one banner at the top of the page now (Fix 10). */}
             <div class="space-y-3">
               <For each={d()?.adsets || []}>
                 {(s) => (
