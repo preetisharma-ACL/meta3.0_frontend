@@ -1,30 +1,39 @@
 import PilotBadge from "../../components/common/PilotBadge";
 import { For, Show, createEffect, createSignal, onCleanup, onMount } from "solid-js";
 import { useSearchParams } from "@solidjs/router";
-import FromHomeChip from "../../components/common/FromHomeChip";
 import {
-  getCard, listPairs, nextCard, pairHistory, saveIdealCpl, skipPair,
+  addException, cplProgress, getCard, listProjects, nextCard, projectHistory, removeException,
+  saveIdealCpl, skipProject,
 } from "../../services/cplSetup";
-import { Button, Loading, fmtWhen } from "../../components/crm/ui";
+import { Button, Loading, ago, fmtWhen } from "../../components/crm/ui";
 import { setCplSetupLeft } from "../../stores/cplSetupLeft";
+import { forgetIdealCplStatus } from "../../stores/idealCplStatus";
 import {
-  cleanCplInput, cplWarning, isConflict, keyAction, num, queueState, rupees, waitingLine, waitingTitle,
+  cardOf, changeNote, cleanCplInput, clientCounts, cplWarning, isConflict, keyAction, num,
+  progressText, queueState, rupees, saveLabel, suggestionOf, waitingLine, waitingTitle,
 } from "./cplSetupLogic";
 
-// Automation ▸ Set ideal CPLs. Automation skips every campaign whose client + project has no
-// ideal CPL, and on 9 Dec 2026 that was 145 of 146 pairs. This screen clears that backlog.
+// Automation ▸ Set ideal CPLs. Automation skips every campaign whose project has no ideal CPL.
+// This screen clears that backlog, one PROJECT at a time: since Batch 2 item 1 (16 Dec 2026) an
+// ideal CPL is set once per project and applies to every client selling it (Alok: five channel
+// partners selling the same project should not mean typing it five times). A client may keep
+// its own value as an exception, which is rare and kept out of the way.
 //
 // Alok asked for one project on the whole screen, big fonts, easy to read, and the next one
 // appearing the moment this one is saved. So: NOTHING on this page is under 18px (which is why
-// the tabs, the table and the message here are this page's own and not the small ones from the
+// the tabs, the tables and the message here are this page's own and not the small ones from the
 // UI kit), a Full screen button, Enter to save and S to skip.
 //
 // What it never does: save a suggestion by itself. A number reaches the database because
 // somebody clicked a suggestion or typed one and then pressed Save.
-
+//
 // The decisions with a right and a wrong answer (which key does what, when the page may say
-// "all done", what counts as "somebody else set it") live in ./cplSetupLogic.js, where
-// `npm run verify:cpl-setup` checks them.
+// "all done", what counts as "somebody else set it", who a change reaches) live in
+// ./cplSetupLogic.js, where `npm run verify:cpl-setup` checks them.
+//
+// Opened with ?project_id=<id> (from a "Set ideal CPL: <project>" task or an "Ask for ideal CPL"
+// button) it shows that project's card straight away; with ?filter=asked it opens the list on
+// the projects somebody has asked about.
 
 const lakh = (v) => `₹${num(v, 2)} lakh${Number(v) >= 100 ? ` (₹${num(Number(v) / 100, 2)} Cr)` : ""}`;
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -37,14 +46,16 @@ const BAD = "text-[#990010] dark:text-red-300";
 const LABEL = `text-[18px] font-semibold ${MUTED}`;
 const BOX =
   "w-full rounded-lg border-2 border-[#e3e5ee] dark:border-gray-600 bg-white dark:bg-gray-900 px-3 py-2 text-[20px] text-[#141826] dark:text-gray-100 focus:outline-none focus:border-[#990010]";
+const SMALL_LINK = `text-[18px] underline ${MUTED} hover:text-[#990010] dark:hover:text-red-300`;
+const PANEL = "rounded-xl border border-[#e3e5ee] dark:border-[#232a42] bg-white dark:bg-[#121729]";
 
 // The kit's Button at this page's size.
 const Btn = (props) => (
   <Button {...props} class={`!text-[18px] !min-h-[48px] !px-5 ${props.class ?? ""}`} />
 );
 
-// The tiles, in the order Alok listed them. `edit` names the project detail a person may type
-// or correct; the server checks each one and ignores anything that is not one of these.
+// The project's facts. `edit` names a detail a person may type or correct; the server checks
+// each one and ignores anything that is not one of these.
 const TILES = [
   { key: "type", label: "Type",
     get: (c) => c.project.property_type_label || c.project.property_type || "Not set" },
@@ -52,20 +63,27 @@ const TILES = [
     get: (c) => [c.project.city, c.project.location].filter(Boolean).join(" · ") || "Not set" },
   { key: "starting_price_lakh", label: "Starting price", edit: "starting_price_lakh", price: true,
     placeholder: "85", get: (c) => (c.project.starting_price_lakh != null ? lakh(c.project.starting_price_lakh) : null) },
-  { key: "top_price_lakh", label: "Top price", edit: "top_price_lakh", price: true,
-    placeholder: "240", get: (c) => (c.project.top_price_lakh != null ? lakh(c.project.top_price_lakh) : null) },
   { key: "configurations", label: "Configurations", edit: "configurations",
     placeholder: "2, 3 BHK", get: (c) => c.project.configurations || null },
   { key: "unit_sizes", label: "Sizes", edit: "unit_sizes",
     placeholder: "1,150 to 2,400 sq ft", get: (c) => c.project.unit_sizes || null },
   { key: "possession", label: "Possession", edit: "possession",
     placeholder: "Dec 2028 or Ready to move", get: (c) => c.project.possession || null },
-  { key: "rera", label: "RERA", get: (c) => c.project.rera_number || "Not set" },
 ];
 
-const CLIENT_TYPE = { cpl: "CPL client", retainer: "Retainer client", hybrid: "Hybrid client" };
 const SOURCE = { history: "From past campaigns", ai: "AI estimate", both: "Past campaigns and AI" };
-const DID = { set: "Set", changed: "Changed", skipped: "Skipped" };
+const DID = {
+  set: "Set", changed: "Changed", skipped: "Skipped",
+  exception_added: "Own value for a client", exception_removed: "Back to the project value",
+};
+const REASONS = [
+  "Different city or audience",
+  "Much tighter budget",
+  "Special rate agreed with client",
+  "Other",
+];
+const FILTERS = [["missing", "Missing"], ["set", "Set"], ["asked", "Asked"], ["all", "All"]];
+const PAGE_SIZE = 50;
 
 // The kit's toast is 14px, sits in a corner, and was never put on this page at all — so "Saved"
 // and "somebody else already set it" were never seen. This one has the same show(message, tone),
@@ -94,7 +112,7 @@ function useBigToast() {
 
 function Problem(props) {
   return (
-    <div class="max-w-[1100px] mx-auto py-12 text-center" role="alert">
+    <div class="max-w-[1180px] mx-auto py-12 text-center" role="alert">
       <p class={`text-[24px] font-bold ${BAD}`}>{props.error?.message || "Something went wrong."}</p>
       <Show when={props.onRetry}>
         <div class="mt-5"><Btn onClick={props.onRetry}>Try again</Btn></div>
@@ -109,7 +127,7 @@ function Progress(props) {
   return (
     <div class="mb-6">
       <div class={`flex flex-wrap items-baseline justify-between gap-x-6 text-[18px] ${MUTED}`}>
-        <span><b class={INK}>{p().done} of {p().total}</b> done</span>
+        <span><b class={INK}>{progressText(p())}</b></span>
         <span>
           <Show when={p().skipped > 0}>{p().skipped} skipped, back at the end</Show>
           <Show when={p().skipped > 0 && p().with_others > 0}> · </Show>
@@ -124,24 +142,150 @@ function Progress(props) {
   );
 }
 
+// Somebody pressed "Ask for ideal CPL" on this project and is waiting.
+function RequestBanner(props) {
+  const r = () => props.request;
+  return (
+    <div class="mt-4 rounded-xl border border-[#f4c4ae] dark:border-[#5a3328] bg-gradient-to-b from-white to-[#fff7f4] dark:from-[#121729] dark:to-[#1c1621] px-4 py-3 text-[18px]">
+      <p class={INK}>
+        <b>Asked by {r().asked_by || "a colleague"}</b>
+        <Show when={r().asked_at}>, {ago(r().asked_at)}</Show>
+        <Show when={r().note}>: <span class={MUTED}>{r().note}</span></Show>
+      </p>
+      <Show when={r().also_asked_by?.length}>
+        <p class={`${MUTED} mt-0.5`}>Also waiting: {r().also_asked_by.join(", ")}.</p>
+      </Show>
+      <p class={`${MUTED} mt-0.5`}>Saving a value here closes the request and tells them.</p>
+    </div>
+  );
+}
+
+// One client selling the project: its own numbers and, if it has one, its own value. The row
+// opens an inline box for "Use a different value for this client" — an input and a required
+// reason — and never a browser dialog.
+function ClientRow(props) {
+  const c = () => props.client;
+  const [editing, setEditing] = createSignal(false);
+  const [value, setValue] = createSignal("");
+  const [reason, setReason] = createSignal("");
+  const [other, setOther] = createSignal("");
+  const [err, setErr] = createSignal("");
+  const td = "px-3 py-3 align-top";
+  const finalReason = () => (reason() === "Other" ? other().trim() : reason());
+  const submit = async () => {
+    if (!(Number(value()) > 0)) return setErr("Type the ideal CPL for this client.");
+    if (!finalReason()) return setErr(reason() === "Other" ? "Say why in a few words." : "Pick a reason.");
+    setErr("");
+    const ok = await props.onAdd(c().client_id, value(), finalReason());
+    if (ok) { setEditing(false); setValue(""); setReason(""); setOther(""); }
+  };
+  return (
+    <tr class={`border-t border-[#e3e5ee] dark:border-gray-700 ${c().is_live ? "" : "opacity-80"}`}>
+      <td class={td}>
+        <p class="font-semibold">
+          {c().client_name}
+          <PilotBadge clientId={c().client_id} name={c().client_name} />
+        </p>
+        <p class={MUTED}>{c().is_live ? "Live" : "Not live"}</p>
+      </td>
+      <td class={td}>{c().cm || <span class={MUTED}>—</span>}</td>
+      <td class={`${td} tabular-nums`}>{num(c().live_campaigns ?? 0)}</td>
+      <td class={`${td} tabular-nums`}>{rupees(c().spend_30d)}</td>
+      <td class={`${td} tabular-nums`}>{num(c().leads_30d ?? 0)}</td>
+      <td class={`${td} tabular-nums`}>{rupees(c().meta_cpl)}</td>
+      <td class={`${td} tabular-nums`}>
+        {c().qualified_pct == null ? <span class={MUTED}>Not available</span> : `${num(c().qualified_pct, 1)}%`}
+      </td>
+      <td class={`${td} min-w-[260px]`}>
+        <Show
+          when={!c().exception}
+          fallback={
+            <div>
+              <p class="font-semibold">
+                {rupees(c().exception.value, 2)}, this client only
+                <Show when={c().exception.reason}> <span class={`font-normal ${MUTED}`}>({c().exception.reason})</span></Show>
+              </p>
+              <Show when={c().exception.set_by}>
+                <p class={MUTED}>by {c().exception.set_by}<Show when={c().exception.set_at}>, {fmtWhen(c().exception.set_at)}</Show></p>
+              </Show>
+              <button type="button" class={`${SMALL_LINK} mt-1`} disabled={props.busy}
+                onClick={() => props.onRemove(c().client_id)}>
+                Use project value
+              </button>
+            </div>
+          }
+        >
+          <Show
+            when={editing()}
+            fallback={
+              <div>
+                <p class={MUTED}>{props.projectValue != null ? `Project value, ${rupees(props.projectValue, 2)}` : "Project value, once set"}</p>
+                <Show when={props.projectValue != null}
+                  fallback={<p class={`${MUTED} text-[18px]`}>Set the project value first to give this client its own.</p>}>
+                  <button type="button" class={`${SMALL_LINK} mt-1`} onClick={() => setEditing(true)}>
+                    Use a different value for this client
+                  </button>
+                </Show>
+              </div>
+            }
+          >
+            <div class="rounded-xl bg-[#F8F9FC] dark:bg-gray-800 p-3 space-y-2">
+              <label class={`block ${LABEL}`}>
+                Ideal CPL for {c().client_name} only
+                <div class="flex items-center gap-2 mt-1">
+                  <span class={`text-[22px] font-bold ${MUTED}`}>₹</span>
+                  <input class={`${BOX} !w-[180px]`} inputmode="decimal" autocomplete="off" value={value()}
+                    onInput={(e) => { const v = cleanCplInput(e.currentTarget.value); e.currentTarget.value = v; setValue(v); }}
+                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); submit(); } }} />
+                </div>
+              </label>
+              <label class={`block ${LABEL}`}>
+                Why (required)
+                <select class={`${BOX} mt-1`} value={reason()} onChange={(e) => setReason(e.currentTarget.value)}>
+                  <option value="">Pick a reason</option>
+                  <For each={REASONS}>{(r) => <option value={r}>{r}</option>}</For>
+                </select>
+              </label>
+              <Show when={reason() === "Other"}>
+                <input class={BOX} placeholder="Say why, in a few words" maxLength={200} value={other()}
+                  onInput={(e) => setOther(e.currentTarget.value)} />
+              </Show>
+              <Show when={err()}><p class={`${BAD}`} role="alert">{err()}</p></Show>
+              <div class="flex flex-wrap items-center gap-3 pt-1">
+                <Btn kind="primary" disabled={props.busy} onClick={submit}>{props.busy ? "Saving…" : "Save for this client only"}</Btn>
+                <Btn disabled={props.busy} onClick={() => { setEditing(false); setErr(""); }}>Cancel</Btn>
+              </div>
+            </div>
+          </Show>
+        </Show>
+      </td>
+    </tr>
+  );
+}
+
 // One project. Made afresh for every card (see the keyed <Show> below), so nothing typed for
 // the last project can be left behind in the boxes of the next one.
 function BigCard(props) {
-  const card = props.card;
+  // `live` is the card as the server last sent it for this project: an exception added or
+  // removed brings a fresh copy without throwing away what is typed in the ₹ box.
+  const [live, setLive] = createSignal(props.card);
+  const card = () => live();
   const fromList = () => !!props.fromList;
   const toast = props.toast;
-  const suggestion = card.suggestion;
+  const suggestion = suggestionOf(props.card);
   const likely = suggestion?.likely;
+  const setValue = () => card().ideal_cpl?.value ?? null;
 
-  const [cpl, setCpl] = createSignal(card.ideal_cpl != null ? String(card.ideal_cpl) : "");
+  const [cpl, setCpl] = createSignal(setValue() != null ? String(setValue()) : "");
   const [picked, setPicked] = createSignal("typed");
   // Only the boxes that are open: an empty detail, one prefilled from a launch or the ad text,
   // or one the person pressed Change on. What is in here is what Save sends.
   const [details, setDetails] = createSignal(Object.fromEntries(
-    Object.entries(card.prefilled || {}).map(([k, v]) => [k, String(v.value)])));
+    Object.entries(props.card.prefilled || {}).map(([k, v]) => [k, String(v.value)])));
   const [fieldErrors, setFieldErrors] = createSignal({});
   const [confirming, setConfirming] = createSignal("");
   const [busy, setBusy] = createSignal(false);
+  const [rowBusy, setRowBusy] = createSignal(false);
   let root, cplBox;
 
   const setDetail = (field, value) => {
@@ -155,6 +299,8 @@ function BigCard(props) {
   };
 
   const warning = () => cplWarning(cpl(), likely);
+  const reach = () => changeNote(card(), cpl());
+  const counts = () => clientCounts(card());
 
   const pick = (which) => {
     const v = suggestion?.[which];
@@ -167,20 +313,20 @@ function BigCard(props) {
   };
 
   const body = () => ({
-    client_id: card.client.id,
-    project_id: card.project.id,
+    project_id: card().project.id,
     ideal_cpl: cpl(),
     picked: picked(),
     details: details(),
-    suggestion: suggestion || {},
-    ai_call_ids: card.ai_call_ids || [],
-    // What this card showed. The server refuses the Save if the ideal CPL is no longer that.
-    previous_cpl: card.ideal_cpl != null ? Number(card.ideal_cpl).toFixed(2) : null,
+    // What this card showed. The server refuses the Save (409 changed) if somebody else has set
+    // the project's value since.
+    version: card().version ?? null,
+    // A card opened from the list goes back to the list: no next card, so none is held for
+    // this person that a colleague could have had.
     ...(fromList() ? { next: false } : {}),
   });
 
   const save = async () => {
-    if (busy()) return;
+    if (busy() || rowBusy()) return;
     if (!cpl() || !(Number(cpl()) > 0)) {
       setFieldErrors({ ...fieldErrors(), ideal_cpl: "Type the ideal CPL first." });
       cplBox?.focus();
@@ -193,8 +339,8 @@ function BigCard(props) {
       r = await saveIdealCpl(body());
     } catch (e) {
       if (isConflict(e)) {
-        // Somebody else set it while this card was open. Their number stands; move on.
-        toast.show(e.message, "crimson");
+        // Somebody else set it while this card was open. Their number stands; show it again.
+        toast.show(e.message || "Someone set this project's ideal CPL a moment ago.", "crimson");
         props.onConflict();
       } else if (e.status === 400 && e.fields) {
         // Nothing was saved. Show which box is wrong, right at the box.
@@ -207,30 +353,68 @@ function BigCard(props) {
     } finally {
       setBusy(false);
     }
-    toast.show(r.message || "Saved.");
-    props.onMoved(r.data || {});
+    const d = r?.data || {};
+    const n = d.updated_clients ?? counts().updated;
+    toast.show(r?.message || `Saved for ${plural(n, "client", "clients")}.${d.kept_exceptions ? ` ${plural(d.kept_exceptions, "client keeps", "clients keep")} their own value.` : ""}`);
+    forgetIdealCplStatus(card().project.id);     // the "Ask for ideal CPL" buttons read again
+    props.onMoved(d);
   };
 
   const skip = async () => {
-    if (busy() || fromList()) return;
+    if (busy() || rowBusy() || fromList()) return;
     setBusy(true);
     let r;
     try {
-      r = await skipPair({ client_id: card.client.id, project_id: card.project.id,
-                           suggestion: suggestion || {} });
+      r = await skipProject({ project_id: card().project.id });
     } catch (e) {
       toast.show(e.message || "Could not skip.", "crimson");
       return;
     } finally {
       setBusy(false);
     }
-    toast.show(r.message || "Skipped.");
-    props.onMoved(r.data || {});
+    toast.show(r?.message || "Skipped.");
+    props.onMoved(r?.data || {});
+  };
+
+  // A client's own value, added or removed. The server answers with the whole card again.
+  const takeCard = (data) => {
+    const next = data?.card ?? data;
+    if (next?.project) setLive(next);
+  };
+  const addOwn = async (clientId, value, reason) => {
+    if (rowBusy()) return false;
+    setRowBusy(true);
+    try {
+      const r = await addException({ client_id: clientId, project_id: card().project.id, ideal_cpl: value, reason });
+      takeCard(r?.data);
+      toast.show(r?.message || "Saved for this client only.");
+      forgetIdealCplStatus(card().project.id);
+      return true;
+    } catch (e) {
+      toast.show(e.message || "Could not save this client's value.", "crimson");
+      return false;
+    } finally {
+      setRowBusy(false);
+    }
+  };
+  const removeOwn = async (clientId) => {
+    if (rowBusy()) return;
+    setRowBusy(true);
+    try {
+      const r = await removeException({ client_id: clientId, project_id: card().project.id });
+      takeCard(r?.data);
+      toast.show(r?.message || "Back on the project value.");
+      forgetIdealCplStatus(card().project.id);
+    } catch (e) {
+      toast.show(e.message || "Could not remove this client's value.", "crimson");
+    } finally {
+      setRowBusy(false);
+    }
   };
 
   // Enter saves, S skips — see keyAction for when they do not.
   const onKey = (e) => {
-    const action = keyAction(e, { busy: busy(), fromList: fromList() });
+    const action = keyAction(e, { busy: busy() || rowBusy(), fromList: fromList() });
     if (!action) return;
     e.preventDefault();
     if (action === "save") save();
@@ -247,48 +431,51 @@ function BigCard(props) {
   });
   onCleanup(() => window.removeEventListener("keydown", onKey));
 
-  const numbers = card.numbers || {};
+  const actual = () => card().project_actual_cpl;
+  const clients = () => card().clients || [];
+  const th = "px-3 py-2 font-semibold whitespace-nowrap";
 
   return (
-    <div class="max-w-[1100px] mx-auto text-[18px] scroll-mt-24" ref={root}>
+    <div class="max-w-[1180px] mx-auto text-[18px] scroll-mt-24" ref={root}>
       <Show when={!fromList()}>
         <Progress progress={props.progress} />
       </Show>
 
-      <Show when={card.skipped_before}>
+      <Show when={card().skipped_before}>
         <p class={`text-[18px] font-semibold mb-2 ${WARN}`}>You skipped this one earlier. It is back because the others are done.</p>
       </Show>
 
-      <h1 class={`text-[40px] sm:text-[46px] leading-tight font-bold ${INK}`}>{card.project.name}</h1>
+      <h1 class={`text-[44px] sm:text-[48px] leading-tight font-bold ${INK}`}>{card().project.name}</h1>
       <p class={`text-[22px] mt-1 ${MUTED}`}>
-        {card.client.name}
-        <Show when={card.client.client_type}>
-          <span class="text-[18px] ml-2">({CLIENT_TYPE[card.client.client_type] || card.client.client_type})</span>
+        {[card().project.property_type_label || card().project.property_type, card().project.city].filter(Boolean).join(" · ")}
+        <Show when={clients().length}>
+          <span class="text-[18px] ml-2">· sold by {plural(clients().length, "client", "clients")}</span>
         </Show>
       </p>
-      <Show when={card.client.cms?.length}>
-        <p class={`text-[18px] mt-1 ${MUTED}`}>Managed by {card.client.cms.join(", ")}</p>
-      </Show>
-      <Show when={card.ideal_cpl != null}>
+      <Show when={setValue() != null}>
         <p class={`text-[20px] mt-3 ${INK}`}>
-          Ideal CPL now: <b>{rupees(card.ideal_cpl, 2)}</b>
-          <Show when={card.ideal_cpl_set_by}>
-            <span class={MUTED}> · set by {card.ideal_cpl_set_by}
-              <Show when={card.ideal_cpl_set_at}>, {fmtWhen(card.ideal_cpl_set_at)}</Show>
+          Ideal CPL now: <b>{rupees(setValue(), 2)}</b> <span class={MUTED}>for every client selling it</span>
+          <Show when={card().ideal_cpl?.set_by}>
+            <span class={MUTED}> · set by {card().ideal_cpl.set_by}
+              <Show when={card().ideal_cpl.set_at}>, {fmtWhen(card().ideal_cpl.set_at)}</Show>
             </span>
           </Show>
         </p>
       </Show>
 
+      <Show when={card().request}>
+        <RequestBanner request={card().request} />
+      </Show>
+
       {/* Facts. An empty one is a box right in the tile, and a filled one can be corrected, so
           the person setting the CPL is the person who fixes what the project actually is. */}
-      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 mt-7">
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 mt-7">
         <For each={TILES}>
           {(t) => {
-            const saved = t.get(card);
+            const saved = t.get(card());
             const open = () => t.edit && (saved == null || t.edit in details());
-            const pre = card.prefilled?.[t.edit];
-            const raw = () => (card.project[t.edit] == null ? "" : String(card.project[t.edit]));
+            const pre = card().prefilled?.[t.edit];
+            const raw = () => (card().project[t.edit] == null ? "" : String(card().project[t.edit]));
             return (
               <div class="rounded-xl bg-[#F8F9FC] dark:bg-gray-800 p-4">
                 <p class={LABEL}>{t.label}{t.price ? " (₹ lakh)" : ""}</p>
@@ -298,7 +485,7 @@ function BigCard(props) {
                     <div>
                       <p class={`text-[26px] font-semibold mt-1 break-words ${INK}`}>{saved}</p>
                       <Show when={t.edit}>
-                        <button type="button" class={`text-[18px] underline mt-1 ${MUTED}`}
+                        <button type="button" class={`${SMALL_LINK} mt-1`}
                           onClick={() => setDetail(t.edit, raw())}>
                           Change
                         </button>
@@ -321,7 +508,7 @@ function BigCard(props) {
                     <p class={`text-[18px] mt-1 ${WARN}`}>{pre.label}</p>
                   </Show>
                   <Show when={saved != null}>
-                    <button type="button" class={`text-[18px] underline mt-1 ${MUTED}`}
+                    <button type="button" class={`${SMALL_LINK} mt-1`}
                       onClick={() => closeDetail(t.edit)}>
                       Keep {saved}
                     </button>
@@ -333,33 +520,53 @@ function BigCard(props) {
         </For>
       </div>
 
-      {/* What this client is already doing on this project — its own numbers, never folded
-          into the suggestion. */}
-      <div class="mt-7 rounded-xl border border-[#e3e5ee] dark:border-gray-700 p-4">
-        <p class={LABEL}>This client on this project</p>
-        <Show when={numbers.campaigns}
-          fallback={<p class={`text-[20px] mt-1 ${INK}`}>No Meta campaigns yet.</p>}>
-          <div class={`flex flex-wrap gap-x-8 gap-y-2 mt-2 text-[20px] ${INK}`}>
-            <span>Last 30 days: <b>{rupees(numbers.last_30?.spend)}</b> spent</span>
-            <span><b>{numbers.last_30?.leads ?? 0}</b> leads</span>
-            <span>CPL <b>{rupees(numbers.last_30?.cpl)}</b></span>
-            <span class={MUTED}>90-day CPL {rupees(numbers.last_90?.cpl)}</span>
-            <span class={MUTED}>
-              {numbers.qualified_pct == null
-                ? "Qualified: not available (no lead feedback yet)"
-                : `Qualified ${num(numbers.qualified_pct, 1)}% of ${plural(numbers.feedback_leads, "lead", "leads")} with feedback`}
-            </span>
-            <span class={MUTED}>{plural(numbers.active ?? 0, "campaign", "campaigns")} running</span>
+      {/* Every client selling this project: its own numbers, never folded into the suggestion,
+          and its own value if it has one. Live clients first (the server's order). */}
+      <div class={`mt-7 ${PANEL} p-4`}>
+        <p class={LABEL}>Clients selling this project</p>
+        <Show when={clients().length}
+          fallback={<p class={`text-[20px] mt-1 ${INK}`}>No client has a campaign on this project yet.</p>}>
+          <div class="overflow-x-auto mt-2 -mx-1">
+            <table class={`min-w-full text-[18px] ${INK}`}>
+              <thead>
+                <tr class={`text-left ${MUTED}`}>
+                  <th class={th}>Client</th>
+                  <th class={th}>CM</th>
+                  <th class={th}>Live campaigns</th>
+                  <th class={th}>Spent, 30 days</th>
+                  <th class={th}>Leads</th>
+                  <th class={th}>Meta CPL</th>
+                  <th class={th}>Qualified</th>
+                  <th class={th}>Ideal CPL for this client</th>
+                </tr>
+              </thead>
+              <tbody>
+                <For each={clients()}>
+                  {(c) => (
+                    <ClientRow client={c} projectValue={setValue()} busy={rowBusy()}
+                      onAdd={addOwn} onRemove={removeOwn} />
+                  )}
+                </For>
+              </tbody>
+            </table>
           </div>
+        </Show>
+        <Show when={actual()}>
+          <p class={`text-[20px] mt-3 ${INK}`}>
+            This project's actual CPL: <b>{rupees(actual().value)}</b>
+            <span class={MUTED}> · {plural(actual().leads ?? 0, "lead", "leads")} for {rupees(actual().spend)} across all its clients
+              <Show when={actual().days}>, last {plural(actual().days, "day", "days")}</Show>
+            </span>
+          </p>
         </Show>
       </div>
 
       {/* The suggestion. Three buttons, nothing chosen until a person presses one. */}
       <div class="mt-7">
         <Show when={suggestion}
-          fallback={<p class={`text-[20px] ${WARN}`}>{card.no_suggestion_note}</p>}>
+          fallback={<p class={`text-[20px] ${WARN}`}>{card().no_suggestion_note || "No suggestion for this project: no comparable past campaigns were found. Type the ideal CPL."}</p>}>
           <div class="flex flex-wrap gap-3">
-            <For each={[["low", "Low"], ["likely", "Likely"], ["high", "High"]]}>
+            <For each={[["low", "Low"], ["likely", "Likely"], ["high", "High"]].filter(([k]) => suggestion[k] != null)}>
               {([key, label]) => (
                 <button
                   type="button"
@@ -379,13 +586,15 @@ function BigCard(props) {
               )}
             </For>
           </div>
-          <p class={`text-[18px] mt-3 ${MUTED}`}>
-            <b class={INK}>{SOURCE[suggestion.source] || suggestion.source}.</b> {suggestion.reason}
-          </p>
+          <Show when={suggestion.source || suggestion.reason}>
+            <p class={`text-[18px] mt-3 ${MUTED}`}>
+              <b class={INK}>{SOURCE[suggestion.source] || suggestion.source}.</b> {suggestion.reason}
+            </p>
+          </Show>
           <Show when={suggestion.peers?.length}>
             <details class="mt-2 text-[18px]">
               <summary class={`cursor-pointer ${MUTED}`}>
-                Based on {plural(suggestion.peers.length, "past campaign", "past campaigns")}
+                Based on {plural(suggestion.peers.length, "past campaign", "past campaigns")} on other projects
                 <Show when={suggestion.level_text}> — {suggestion.level_text}</Show>
               </summary>
               <ul class="mt-2 space-y-1">
@@ -436,16 +645,20 @@ function BigCard(props) {
             </Show>
           </p>
         </Show>
+        {/* A change to a value that is already set: who it reaches, said before Save, inline. */}
+        <Show when={reach()}>
+          <p class={`text-[18px] mt-3 font-semibold ${INK}`} role="status">{reach()}</p>
+        </Show>
       </div>
 
       <div class="flex flex-wrap items-center gap-3 mt-8 pb-10">
         <button
           type="button"
           onClick={save}
-          disabled={busy()}
+          disabled={busy() || rowBusy()}
           class="px-8 py-4 rounded-2xl text-[22px] font-bold text-white bg-gradient-to-r from-[#990010] to-[#E8630A] disabled:opacity-60"
         >
-          {busy() ? "Saving…" : fromList() ? "Save" : "Save and next"}
+          {saveLabel(card(), { busy: busy() })}
         </button>
         <Show
           when={!fromList()}
@@ -456,22 +669,26 @@ function BigCard(props) {
             </button>
           }
         >
-          <button type="button" onClick={skip} disabled={busy()}
+          <button type="button" onClick={skip} disabled={busy() || rowBusy()}
             class={`px-6 py-4 rounded-2xl text-[20px] font-semibold border-2 border-[#e3e5ee] dark:border-gray-700 ${MUTED}`}>
             Skip
           </button>
         </Show>
-        <p class={`text-[18px] ${MUTED}`}>{fromList() ? "Enter saves" : "Enter saves · S skips"}</p>
+        <p class={`text-[18px] ${MUTED}`}>{fromList() ? "Enter saves" : "Enter saves · S skips"}{!fromList() ? " · saves and shows the next project" : ""}</p>
       </div>
     </div>
   );
 }
 
 function History(props) {
+  const what = (h) => {
+    const base = DID[h.action] || h.action;
+    return h.scope === "client" && h.client_name ? `${base}: ${h.client_name}` : base;
+  };
   return (
-    <div class="max-w-[1100px] mx-auto pb-10 text-[18px]">
+    <div class="max-w-[1180px] mx-auto pb-10 text-[18px]">
       <p class={`mb-2 ${LABEL}`}>What was done before</p>
-      <div class="overflow-x-auto rounded-xl border border-[#e3e5ee] dark:border-gray-700">
+      <div class={`overflow-x-auto ${PANEL}`}>
         <table class={`min-w-full text-[18px] ${INK}`}>
           <thead>
             <tr class={`text-left ${MUTED}`}>
@@ -484,12 +701,12 @@ function History(props) {
             <For each={props.rows}>
               {(h) => (
                 <tr class="border-t border-[#e3e5ee] dark:border-gray-700">
-                  <td class="px-3 py-2">{fmtWhen(h.at)}</td>
-                  <td class="px-3 py-2">{DID[h.action] || h.action}</td>
-                  <td class="px-3 py-2">{rupees(h.previous_cpl, 2)}</td>
-                  <td class="px-3 py-2">{rupees(h.chosen_cpl, 2)}</td>
+                  <td class="px-3 py-2 whitespace-nowrap">{fmtWhen(h.at)}</td>
+                  <td class="px-3 py-2">{what(h)}</td>
+                  <td class="px-3 py-2 tabular-nums">{rupees(h.previous_cpl, 2)}</td>
+                  <td class="px-3 py-2 tabular-nums">{rupees(h.ideal_cpl ?? h.chosen_cpl, 2)}</td>
                   <td class="px-3 py-2">{h.by || "—"}</td>
-                  <td class="px-3 py-2">{h.note || "—"}</td>
+                  <td class="px-3 py-2">{h.note || h.reason || "—"}</td>
                 </tr>
               )}
             </For>
@@ -500,24 +717,10 @@ function History(props) {
   );
 }
 
+// Every project in one list: Missing / Set / Asked / All, one row per project.
 function AllProjects(props) {
-  // The filters live in the page, so coming back from a card finds the list as it was left.
-  const { status, setStatus, q, setQ, page, setPage } = props.filters;
-  // Home's "Set now ›" names the pairs (?ids=client:project,…); only those rows are shown.
-  const only = () => props.only ?? null;
-  const rows = () => {
-    const all = data()?.data ?? [];
-    const set = only();
-    return set ? all.filter((r) => set.has(`${r.client_id}:${r.project_id}`)) : all;
-  };
-  const [typed, setTyped] = createSignal(q());
-  let wait;
-  const search = (v) => {
-    setTyped(v);
-    clearTimeout(wait);
-    wait = setTimeout(() => { setQ(v.trim()); setPage(1); }, 300);
-  };
-  onCleanup(() => clearTimeout(wait));
+  // The filter lives in the page, so coming back from a card finds the list as it was left.
+  const { status, setStatus, page, setPage } = props.filters;
   // The last good answer stays on screen while the next page loads, and a failed read shows
   // its message instead of an empty table.
   const [data, setData] = createSignal(null);
@@ -526,105 +729,121 @@ function AllProjects(props) {
   let asked = 0;
   const load = async () => {
     const mine = ++asked;
-    const params = { status: status(), q: q(), page: page() };
+    const params = { filter: status(), page: page(), page_size: PAGE_SIZE };
     setLoading(true);
     try {
-      const r = await listPairs(params);
+      const r = await listProjects(params);
       if (mine !== asked) return;               // an older answer arriving late
-      setData(r);
+      const d = r?.data ?? {};
+      setData({
+        rows: Array.isArray(d.rows) ? d.rows : Array.isArray(d) ? d : [],
+        pagination: d.pagination ?? r?.meta?.pagination ?? {},
+        counts: d.counts ?? r?.meta?.counts ?? null,
+      });
       setFailed(null);
-      if (r.meta?.progress?.left != null) setCplSetupLeft(r.meta.progress.left);
+      // The menu badge counts the QUEUE (in-scope projects); the Missing filter may list more.
+      if (r?.meta?.progress?.left != null) setCplSetupLeft(r.meta.progress.left);
     } catch (e) {
       if (mine === asked) setFailed(e);
     } finally {
       if (mine === asked) setLoading(false);
     }
   };
-  createEffect(() => { status(); q(); page(); load(); });
-  const pg = () => data()?.meta?.pagination || {};
+  createEffect(() => { status(); page(); load(); });
+  const rows = () => data()?.rows ?? [];
+  const pg = () => data()?.pagination || {};
+  const count = (k) => data()?.counts?.[k];
   const th = "px-3 py-3 font-semibold whitespace-nowrap";
   const td = "px-3 py-3 align-top";
+  const empty = () => ({
+    missing: "Every project that is live or about to go live has an ideal CPL.",
+    set: "No project has an ideal CPL yet.",
+    asked: "Nobody is waiting for an ideal CPL.",
+    all: "No projects.",
+  })[status()] || "No projects.";
   return (
     <div class="text-[18px]">
       <div class="flex flex-wrap items-center gap-2 mb-4">
-        <For each={[["missing", "Missing"], ["set", "Set"], ["all", "All"]]}>
+        <For each={FILTERS}>
           {([v, label]) => (
             <button
               type="button"
               aria-pressed={status() === v}
-              class={`px-5 py-2 rounded-full text-[18px] font-semibold ${
+              class={`px-5 py-2 rounded-full text-[18px] font-semibold inline-flex items-center gap-2 ${
                 status() === v
                   ? "bg-[#141826] text-white dark:bg-gray-100 dark:text-[#141826]"
                   : "bg-[#F1F4F9] text-[#5d6478] dark:bg-gray-800 dark:text-gray-300"}`}
-              onClick={() => { setStatus(v); setPage(1); }}
+              onClick={() => { setStatus(v); setPage(1); props.onFilter?.(v); }}
             >
               {label}
+              <Show when={count(v) != null}>
+                <span class={`rounded-full px-2 text-[16px] tabular-nums ${
+                  v === "asked" && count(v) > 0
+                    ? "bg-[#FBF3E2] text-[#B07A14] dark:bg-amber-900/40 dark:text-[#E9AE5C]"
+                    : status() === v ? "bg-white/20 dark:bg-black/10" : "bg-white dark:bg-gray-700"}`}>
+                  {num(count(v))}
+                </span>
+              </Show>
             </button>
           )}
         </For>
-        <input class={`${BOX} !w-80 max-w-full`} placeholder="Search client, project or city"
-          aria-label="Search client, project or city"
-          value={typed()} onInput={(e) => search(e.currentTarget.value)} />
       </div>
-      <Show when={only()}>
-        <FromHomeChip label={`Showing ${rows().length} of ${only().size} projects from Home`} onClear={() => props.onClearOnly?.()} />
-      </Show>
       <Show when={!failed()} fallback={<Problem error={failed()} onRetry={load} />}>
         <Show when={data()} fallback={<Loading />}>
           <Show when={rows().length}
-            fallback={<p class={`py-10 text-center text-[20px] ${MUTED}`}>
-              {only() ? "None of those projects is on this page of the list." : status() === "missing" && !q() ? "Every project has an ideal CPL." : "No project matches."}
-            </p>}>
-            <div class="overflow-x-auto rounded-xl border border-[#e3e5ee] dark:border-gray-700">
+            fallback={<p class={`py-10 text-center text-[20px] ${MUTED}`}>{empty()}</p>}>
+            <div class={`overflow-x-auto ${PANEL}`}>
               <table class={`min-w-full text-[18px] ${INK}`}>
                 <thead>
                   <tr class={`text-left ${MUTED}`}>
-                    <th class={th}>Client</th>
                     <th class={th}>Project</th>
+                    <th class={th}>Type</th>
+                    <th class={th}>City</th>
                     <th class={th}>Ideal CPL</th>
-                    <th class={th}>CPL, last 30 days</th>
-                    <th class={th}>Suggested</th>
-                    <th class={th}>Spent, last 30 days</th>
                     <th class={th}>Set by</th>
+                    <th class={th}>Clients</th>
+                    <th class={th}>Own values</th>
+                    <th class={th}>Asked</th>
                     <th class={th}></th>
                   </tr>
                 </thead>
                 <tbody>
                   <For each={rows()}>
                     {(r) => (
-                      <tr class="border-t border-[#e3e5ee] dark:border-gray-700">
+                      <tr class="border-t border-[#e3e5ee] dark:border-gray-700 cursor-pointer hover:bg-[#F8FAFC] dark:hover:bg-gray-800/60"
+                        onClick={() => props.onOpen(r)}>
                         <td class={td}>
-                          {r.client_name}
-                          <PilotBadge clientId={r.client_id} name={r.client_name} />
+                          <p class="font-semibold">{r.name}</p>
+                          <Show when={r.in_scope === false}>
+                            <p class={MUTED}>Not live and no launch planned: not in the queue</p>
+                          </Show>
                         </td>
-                        <td class={td}>
-                          <p class="font-semibold">{r.project_name}</p>
-                          <p class={MUTED}>
-                            {[r.property_type_label || r.property_type, r.city].filter(Boolean).join(" · ")}
-                          </p>
-                        </td>
-                        <td class={td}>
+                        <td class={td}>{r.property_type_label || <span class={MUTED}>—</span>}</td>
+                        <td class={td}>{r.city || <span class={MUTED}>—</span>}</td>
+                        <td class={`${td} tabular-nums`}>
                           {r.ideal_cpl == null
                             ? <span class={`font-semibold ${BAD}`}>Not set</span>
                             : <b>{rupees(r.ideal_cpl, 2)}</b>}
                         </td>
-                        <td class={td}>{rupees(r.cpl_30d)}</td>
-                        {/* The likely figure from the last time anybody opened this card (kept a
-                            day). Blank until then: working it out for every row would take minutes. */}
-                        <td class={td}>
-                          {r.likely_suggestion == null
-                            ? <span class={MUTED}>Open to see</span>
-                            : rupees(r.likely_suggestion)}
-                        </td>
-                        <td class={td}>{rupees(r.spend_30d)}</td>
                         <td class={td}>
                           <Show when={r.set_by} fallback="—">
                             <p>{r.set_by}</p>
                             <p class={MUTED}>{fmtWhen(r.set_at)}</p>
                           </Show>
                         </td>
+                        <td class={`${td} tabular-nums`}>{num(r.clients ?? 0)}</td>
+                        <td class={`${td} tabular-nums`}>
+                          {r.exceptions ? num(r.exceptions) : <span class={MUTED}>—</span>}
+                        </td>
                         <td class={td}>
-                          <Btn kind={r.ideal_cpl == null ? "primary" : "ghost"} onClick={() => props.onOpen(r)}>
+                          <Show when={r.asked} fallback={<span class={MUTED}>—</span>}>
+                            <span class="inline-flex items-center rounded-full bg-[#FBF3E2] dark:bg-amber-900/30 px-3 py-0.5 text-[16px] font-semibold text-[#B07A14] dark:text-[#E9AE5C]">
+                              Asked · waiting
+                            </span>
+                          </Show>
+                        </td>
+                        <td class={td}>
+                          <Btn kind={r.ideal_cpl == null ? "primary" : "ghost"} onClick={(e) => { e.stopPropagation(); props.onOpen(r); }}>
                             {r.ideal_cpl == null ? "Set" : "Change"}
                           </Btn>
                         </td>
@@ -635,7 +854,7 @@ function AllProjects(props) {
               </table>
             </div>
             <div class={`flex flex-wrap items-center justify-end gap-3 pt-3 ${MUTED}`}>
-              <span>{plural(pg().total ?? data()?.data?.length ?? 0, "project", "projects")}</span>
+              <span>{plural(pg().total ?? pg().count ?? rows().length, "project", "projects")}</span>
               <Btn disabled={!pg().has_prev || loading()} onClick={() => setPage(page() - 1)}>Previous</Btn>
               <Btn disabled={!pg().has_next || loading()} onClick={() => setPage(page() + 1)}>Next</Btn>
             </div>
@@ -649,14 +868,11 @@ function AllProjects(props) {
 export default function IdealCplSetup() {
   const toast = useBigToast();
   const [sp, setSp] = useSearchParams();
-  // ?ids=client_id:project_id,… (from Home) opens the All projects tab on those pairs.
-  const onlyPairs = () => {
-    const raw = String(sp.ids ?? "").trim();
-    if (!raw) return null;
-    const set = new Set(raw.split(",").map((s) => s.trim()).filter((s) => /^\d+:\d+$/.test(s)));
-    return set.size ? set : null;
-  };
-  const [tab, setTab] = createSignal(onlyPairs() ? "all" : "one");
+  // ?project_id=<id> (a task, or an "Ask for ideal CPL" button) opens that project's card;
+  // ?filter=asked (or any filter) opens the list on it.
+  const wanted = /^\d+$/.test(String(sp.project_id ?? "")) ? Number(sp.project_id) : null;
+  const startFilter = FILTERS.some(([k]) => k === sp.filter) ? sp.filter : null;
+  const [tab, setTab] = createSignal(wanted || startFilter ? "all" : "one");
   let wrap;
 
   // ── One by one: the queue ──
@@ -665,18 +881,23 @@ export default function IdealCplSetup() {
   const [loading, setLoading] = createSignal(true);
   const [error, setError] = createSignal(null);
 
-  const took = (data) => {
-    // An answer without the counter is not an answer: ask again rather than guess "all done".
-    if (!data?.progress) return loadNext();
-    setCard(data.card || null);
-    setProgress(data.progress);
-    setCplSetupLeft(data.progress.left);
+  const took = async (data) => {
+    const got = cardOf(data);
+    let p = got.progress;
+    // An answer without the counter is not an answer: ask for the counter rather than guess
+    // "all done" (a card of null with no counter is what an empty queue looks like).
+    if (!p) {
+      try { p = (await cplProgress())?.data ?? null; } catch { p = null; }
+    }
+    setCard(got.card);
+    setProgress(p);
+    if (p?.left != null) setCplSetupLeft(p.left);
   };
   const loadNext = async () => {
     setLoading(true);
     setError(null);
     try {
-      took((await nextCard()).data);
+      await took((await nextCard())?.data);
     } catch (e) {
       // Never "all done" on a failed read: show what went wrong and nothing else.
       setCard(null);
@@ -686,27 +907,38 @@ export default function IdealCplSetup() {
       setLoading(false);
     }
   };
-  onMount(loadNext);
 
   // ── All projects: the list, and one card opened from it ──
-  const [status, setStatus] = createSignal(onlyPairs() ? "all" : "missing");
-  const [q, setQ] = createSignal("");
+  const [status, setStatus] = createSignal(startFilter || "missing");
   const [page, setPage] = createSignal(1);
-  const filters = { status, setStatus, q, setQ, page, setPage };
+  const filters = { status, setStatus, page, setPage };
   const [opened, setOpened] = createSignal(null);     // { row, card?, history?, error? }
 
-  const openPair = async (row) => {
+  const openProject = async (row) => {
     setOpened({ row });
     try {
-      const r = await getCard(row.client_id, row.project_id);
+      const r = await getCard(row.project_id);
+      const c = cardOf(r?.data).card;
+      if (!c) throw new Error("This project could not be opened.");
       let history = [];
-      try { history = (await pairHistory(row.client_id, row.project_id)).data || []; } catch { /* the card is enough */ }
-      if (opened()?.row === row) setOpened({ row, card: r.data.card, history });
+      try {
+        const h = (await projectHistory(row.project_id))?.data;
+        history = Array.isArray(h) ? h : h?.rows || [];
+      } catch { /* the card is enough */ }
+      if (opened()?.row === row) setOpened({ row, card: c, history });
     } catch (e) {
       if (opened()?.row === row) setOpened({ row, error: e });
     }
   };
-  const backToList = () => setOpened(null);
+  const backToList = () => {
+    setOpened(null);
+    if (sp.project_id) setSp({ project_id: undefined });
+  };
+
+  onMount(() => {
+    if (wanted) openProject({ project_id: wanted });
+    else if (tab() === "one") loadNext();
+  });
 
   const showTab = (key) => {
     setOpened(null);
@@ -755,7 +987,7 @@ export default function IdealCplSetup() {
         <div>
           <h2 class={`text-[26px] font-bold ${INK}`}>Set ideal CPLs</h2>
           <p class={`text-[18px] ${MUTED}`}>
-            Automation leaves a campaign alone until its project has an ideal CPL. Set them here, one project at a time.
+            Automation leaves a campaign alone until its project has an ideal CPL. Set it once per project, and it applies to every client selling it.
           </p>
         </div>
         <Btn onClick={toggleFull}>{full() ? "Leave full screen (Esc)" : "Full screen"}</Btn>
@@ -787,7 +1019,7 @@ export default function IdealCplSetup() {
               when={card()}
               keyed
               fallback={
-                <div class="max-w-[1100px] mx-auto py-14 text-center">
+                <div class="max-w-[1180px] mx-auto py-14 text-center">
                   <Show when={state() === "done"}>
                     <p class={`text-[30px] font-bold ${INK}`}>Every project has an ideal CPL.</p>
                     <p class={`text-[20px] mt-2 ${MUTED}`}>Nothing is left to set. You can still change one.</p>
@@ -817,18 +1049,22 @@ export default function IdealCplSetup() {
       </Show>
 
       <Show when={tab() === "all"}>
-        <Show when={opened()} fallback={<AllProjects filters={filters} onOpen={openPair} only={onlyPairs()} onClearOnly={() => setSp({ ids: undefined })} />}>
+        <Show when={opened()} fallback={
+          <AllProjects filters={filters} onOpen={openProject}
+            onFilter={(v) => setSp({ filter: v === "missing" ? undefined : v })} />
+        }>
           <Show when={!opened()?.error}
-            fallback={<Problem error={opened()?.error} onRetry={() => openPair(opened().row)} />}>
+            fallback={<Problem error={opened()?.error} onRetry={() => openProject(opened().row)} />}>
             <Show when={opened()?.card} keyed fallback={<Loading />}>
               {(c) => (
                 <>
                   <BigCard card={c} fromList toast={toast}
                     onMoved={(data) => {
-                      if (data.progress?.left != null) setCplSetupLeft(data.progress.left);
+                      const p = cardOf(data).progress;
+                      if (p?.left != null) setCplSetupLeft(p.left);
                       backToList();
                     }}
-                    onConflict={() => openPair(opened().row)}
+                    onConflict={() => openProject(opened().row)}
                     onBack={backToList} />
                   <Show when={opened()?.history?.length}>
                     <History rows={opened()?.history} />

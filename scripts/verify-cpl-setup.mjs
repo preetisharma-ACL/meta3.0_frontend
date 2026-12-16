@@ -10,7 +10,8 @@
 // Imports the real module; no copied logic.
 
 import {
-  cleanCplInput, cplWarning, isConflict, keyAction, queueState, rupees, waitingLine, waitingTitle,
+  cardOf, changeNote, cleanCplInput, clientCounts, cplWarning, isConflict, keyAction, progressText,
+  queueState, rupees, saveLabel, suggestionOf, waitingLine, waitingTitle,
 } from "../src/pages/automation/cplSetupLogic.js";
 
 let failures = 0;
@@ -72,6 +73,7 @@ is("none is with a colleague and still no card", waitingLine({ left: 3 }),
 console.log("\n\"somebody else set it\" is the 409 and nothing else");
 check("HTTP 409 is the conflict", isConflict({ status: 409, message: "coord@example.com already set ₹500…" }));
 check("code already_set is the conflict", isConflict({ code: "already_set" }));
+check("code changed (the per-project card) is the conflict", isConflict({ code: "changed" }));
 check("a 400 whose message says \"already\" is NOT the conflict",
   !isConflict({ status: 400, code: "bad_details", message: "That is already more than the top price." }));
 check("a network error is not the conflict", !isConflict(new Error("Failed to fetch")));
@@ -97,6 +99,44 @@ is("rupees are whole when they are whole", rupees(420), "₹420");
 is("rupees keep two paise digits when asked", rupees(420.5, 2), "₹420.50");
 is("thousands are grouped the Indian way", rupees(125000), "₹1,25,000");
 is("no value is a dash, not ₹0", rupees(null), "—");
+
+console.log("\nthe card is one project, for every client selling it (Batch 2 item 1)");
+const proj = { id: 7, name: "P" };
+const twoKept = { project: proj, ideal_cpl: { value: 400 }, clients: [
+  { client_id: 1 }, { client_id: 2, exception: { value: 300 } }, { client_id: 3 }, { client_id: 4, exception: { value: 350 } }, { client_id: 5 },
+], progress: { done: 1, total: 4, left: 3 } };
+is("2b's { card, progress } still reads", cardOf({ card: twoKept, progress: { left: 3 } }).progress.left, 3);
+is("a bare Card reads, with its own progress", cardOf(twoKept).progress.left, 3);
+is("a bare Card is the card", cardOf(twoKept).card, twoKept);
+is("{ card: null } is no card, not a crash", cardOf({ card: null, progress: { left: 0 } }).card, null);
+is("{ card: null } keeps the counter", cardOf({ card: null, progress: { left: 0 } }).progress.left, 0);
+is("nothing at all is no card", cardOf(undefined).card, null);
+is("nothing at all has no counter (so the page asks, not guesses)", cardOf(undefined).progress, null);
+is("five clients, two with their own value: three get the project value", clientCounts(twoKept).updated, 3);
+is("the two exceptions are counted", clientCounts(twoKept).kept, 2);
+is("a card with no clients counts zero", clientCounts({ project: proj }).total, 0);
+is("a first value says nothing about updating", changeNote({ project: proj, ideal_cpl: null, clients: [{}, {}] }, "500"), "");
+is("the saved number still in the box says nothing", changeNote(twoKept, "400"), "");
+is("the saved number typed with paise is still the same number", changeNote(twoKept, "400.00"), "");
+is("an empty box says nothing", changeNote(twoKept, ""), "");
+is("a change names who it reaches and who keeps their own",
+  changeNote(twoKept, "450"), "This updates 3 clients. 2 clients have their own value and won't change.");
+is("one exception reads in the singular",
+  changeNote({ ...twoKept, clients: twoKept.clients.slice(0, 2) }, "450"), "This updates 1 client. 1 client has its own value and won't change.");
+is("no exception: only the first sentence",
+  changeNote({ ...twoKept, clients: [{}, {}, {}] }, "450"), "This updates 3 clients.");
+is("the Save button counts the clients it reaches", saveLabel(twoKept), "Save for all 3 clients");
+is("one client reads in the singular", saveLabel({ clients: [{}] }), "Save for all 1 client");
+is("no clients yet: plain Save", saveLabel({ clients: [] }), "Save");
+is("while saving it says so", saveLabel(twoKept, { busy: true }), "Saving…");
+is("progress counts projects", progressText({ done: 12, total: 104, left: 92 }), "12 of 104 projects done");
+is("one project reads in the singular", progressText({ done: 0, total: 1 }), "0 of 1 project done");
+is("no counter reads as zero, not NaN", progressText(null), "0 of 0 projects done");
+is("2b's suggestion is used as it is", suggestionOf({ suggestion: { likely: 300 } }).likely, 300);
+is("a likely figure alone becomes a suggestion", suggestionOf({ likely_suggestion: "420", peers: [1] }).likely, 420);
+is("…with its peers", suggestionOf({ likely_suggestion: "420", peers: [1] }).peers.length, 1);
+is("no suggestion at all is null, not a crash", suggestionOf({ project: proj }), null);
+is("no card is null", suggestionOf(null), null);
 
 console.log(failures ? `\n${failures} check(s) FAILED` : "\nAll checks passed.");
 process.exit(failures ? 1 : 0);

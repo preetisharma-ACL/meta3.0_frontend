@@ -12,6 +12,7 @@ import { Audience, LibraryPicker } from "./parts";
 import { MonitorCard, SplitCard } from "./SafetyCards";
 import GrowthOptions from "./GrowthOptions";
 import SuggestionPanel from "./Suggestion";
+import AskIdealCpl from "../../components/cpl/AskIdealCpl";
 
 const FIELDS = [
   "project_nomen", "ad_account_id", "name_owner", "daily_budget", "start_date", "end_date", "ad_category", "ideal_cpl",
@@ -277,6 +278,11 @@ export default function LaunchEditor(props) {
         <input class={inputCls} list="launch-projects" disabled={locked("project_nomen")} value={f.project_nomen}
           onInput={(e) => set("project_nomen", e.currentTarget.value)} placeholder="e.g. DurgaResidency" />
         <datalist id="launch-projects"><For each={o().projects || []}>{(p) => <option value={p.name} />}</For></datalist>
+        {/* The chosen project has no ideal CPL: say so and offer to ask (GET status/ confirms it;
+            nothing shows when the project has one). The launch is never blocked by it. */}
+        <Show when={l().project_id && !l().project_ideal_cpl && !project()?.ideal_cpl}>
+          <AskIdealCpl variant="line" projectId={l().project_id} clientId={l().client_id} launchId={props.id} class="mt-1.5" />
+        </Show>
         <Show when={l().project_id && l().area_set === false}>
           <span class="block mt-1 text-xs text-[#B07A14]">
             <Show when={l().project_city} fallback={

@@ -34,6 +34,7 @@ import CampaignStatusControl from "../components/CampaignStatusControl";
 import CampaignBudgetControl from "../components/CampaignBudgetControl";
 import CampaignOwnershipControl from "../components/campaignOwnership/CampaignOwnershipControl";
 import WearingOutChip from "../components/growth/WearingOutChip";
+import AskIdealCpl from "../components/cpl/AskIdealCpl";
 import { DateRangeFilter } from "../components/DateRangeFilter";
 // ROAS is hidden for every role. Meta has no sale value for a real estate lead,
 // so the figure is always empty; it comes back once booking values are imported
@@ -576,6 +577,12 @@ export default function CampaignDetails() {
                 </td>
                 <td class="p-4 font-medium dark:text-white">
                   {metrics().cpl || "0"}
+                  {/* The project this campaign is on has no ideal CPL: ask for one. Shown only
+                      when the campaign payload names its project. */}
+                  <Show when={campaign()?.project_id ?? campaign()?.project?.id}>
+                    <AskIdealCpl projectId={campaign()?.project_id ?? campaign()?.project?.id}
+                      clientId={campaign()?.client_id} campaignId={campaignId} class="mt-1" />
+                  </Show>
                 </td>
               </tr>
               <Show when={SHOW_ROAS}>

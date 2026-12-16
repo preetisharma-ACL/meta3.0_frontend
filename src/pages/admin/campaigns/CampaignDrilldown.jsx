@@ -9,6 +9,7 @@ import {
 import {
   BalanceCell, ColourLegend, CplBar, CplPill, QualityBadge, RangeChips, shortRs,
 } from "../../../components/campaigns/bits";
+import AskIdealCpl from "../../../components/cpl/AskIdealCpl";
 import BulkBar, { canTickCampaigns } from "../../../components/campaigns/BulkBar";
 import CampaignStatusControl from "../../../components/CampaignStatusControl";
 import CampaignOwnershipControl from "../../../components/campaignOwnership/CampaignOwnershipControl";
@@ -112,6 +113,7 @@ function Mini(props) {
 function ProjectCard(props) {
   const p = () => props.project;
   return (
+    <div class="min-w-0">
     <button
       onClick={() => props.onPick(p().project_id)}
       class={`text-left rounded-xl border px-4 py-3 transition w-full ${
@@ -129,13 +131,19 @@ function ProjectCard(props) {
         <Mini label="Leads" value={fmtInt(p().leads)} />
         <Mini label="Spend" value={shortRs(p().spend)} />
         <Mini label="Qualified" value={p().quality ? fmtPct(p().quality.qualified_pct) : "No feedback"} />
-        <Mini label="Ideal CPL" value={p().ideal_cpl ? fmtRs(p().ideal_cpl) : "Not set"} />
+        <Mini label="Ideal CPL" value={p().ideal_cpl ? `${fmtRs(p().ideal_cpl)}${p().ideal_cpl_source === "client_exception" ? " · this client only" : ""}` : "Not set"} />
         <Mini label="Paused" value={fmtInt(p().paused)} />
       </div>
       <Show when={p().attention}>
         <p class="mt-2 text-[12px] font-semibold text-[#990010]">⚠️ {p().attention}</p>
       </Show>
     </button>
+    {/* No ideal CPL: ask for one (or set it, for those who can). The card is a button, so the
+        ask box sits under it, not inside it. */}
+    <Show when={!p().ideal_cpl && p().project_id != null}>
+      <AskIdealCpl projectId={p().project_id} clientId={p().client_id} class="mt-1.5 px-1" />
+    </Show>
+    </div>
   );
 }
 
@@ -218,6 +226,13 @@ function CampaignsTable(props) {
                 <td class="px-3 py-2.5">
                   <CplPill colour={r.colour} cpl={r.cpl} x={r.colour === "too_early" ? null : r.x}
                            noIdeal={!r.ideal_cpl && r.colour !== "too_early"} />
+                  <Show when={r.ideal_cpl && r.ideal_cpl_source === "client_exception"}>
+                    <p class="text-[11.5px] text-[#8f96ad]">this client only</p>
+                  </Show>
+                  {/* A campaign whose project has no ideal CPL: the button, by the grey mark. */}
+                  <Show when={!r.ideal_cpl && !r.moved_away && props.projectId != null}>
+                    <AskIdealCpl projectId={props.projectId} clientId={r.client_id} campaignId={r.id} class="mt-1" />
+                  </Show>
                 </td>
                 <td class="px-3 py-2.5 tabular-nums">
                   <Show when={r.quality} fallback={<span class="text-[#8f96ad]" title="No feedback from the client yet">—</span>}>
@@ -408,7 +423,7 @@ export default function CampaignDrilldown(props) {
                 <Empty>No campaigns ran for this project in this period. Try 90 days or All time.</Empty>
               }>
                 <CampaignsTable
-                  rows={rows()} canTick={canTickCampaigns()} ticked={ticked}
+                  rows={rows()} canTick={canTickCampaigns()} ticked={ticked} projectId={picked()}
                   showClient={!nomenId() && sharedBy().length > 1}
                   onTick={onTick} onTickAll={onTickAll}
                   onStatus={(id, status) => { markStale(); setPatches({ ...patches(), [id]: { status } }); }}

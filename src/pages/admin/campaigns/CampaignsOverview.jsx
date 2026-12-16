@@ -19,6 +19,7 @@ import Campaigns from "./Campaigns";
 import AllCampaigns from "./AllCampaigns";
 import BulkCampaignOperations from "../cm/BulkCampaignOperations";
 import { boxOn, boxPatch, plural } from "./overviewLogic";
+import AskIdealCpl from "../../../components/cpl/AskIdealCpl";
 
 // Campaigns ▸ the dashboard. Alok, 14 Dec 2026: "Instead of all 18,679 campaigns in a list, show
 // them client-wise and project-wise, with how many campaigns are running for each. Load only the
@@ -305,13 +306,17 @@ function RowList(props) {
               <div class={COL.cpl}>
                 <CplPill colour={r.colour} cpl={r.cpl} x={r.x} noIdeal={!r.ideal_cpl} />
                 <Show when={r.ideal_cpl} fallback={
-                  <A class="block mt-1 text-[12.5px] font-semibold text-[#990010] hover:underline"
-                     href="/automation/ideal-cpl" onClick={(e) => e.stopPropagation()}>
-                    Set ideal CPL →
-                  </A>
+                  // A project row with no ideal CPL: "Ask for ideal CPL" (admin, CM, coordination),
+                  // and "Set it now" for the people who can. GET status/ decides, once per project.
+                  // A client row spans many projects, so it carries no button.
+                  <Show when={isProject() && r.project_id != null}>
+                    <AskIdealCpl projectId={r.project_id} class="mt-1" />
+                  </Show>
                 }>
                   <CplBar colour={r.colour} x={r.x} />
-                  <p class="mt-0.5 text-[12px] text-[#8f96ad] tabular-nums">ideal {fmtRs(r.ideal_cpl)}</p>
+                  <p class="mt-0.5 text-[12px] text-[#8f96ad] tabular-nums">
+                    ideal {fmtRs(r.ideal_cpl)}<Show when={r.ideal_cpl_source === "client_exception"}> · this client only</Show>
+                  </p>
                 </Show>
               </div>
 

@@ -63,10 +63,11 @@ export const waitingLine = (progress) => {
 };
 
 // ─── Saving ───────────────────────────────────────────────────────────────────
-// "Somebody else set it while you had it open" is the 409 (code already_set) and nothing else.
+// "Somebody else set it while you had it open" is the 409 (code already_set in 2b, "changed" since
+// the card became per project) and nothing else.
 // The first version looked for the word "already" in the message, so any other refusal that
 // happened to use the word also threw the card away.
-export const isConflict = (e) => e?.status === 409 || e?.code === "already_set";
+export const isConflict = (e) => e?.status === 409 || e?.code === "already_set" || e?.code === "changed";
 
 // Digits and one decimal point: what the big ₹ box keeps of what is typed or pasted.
 export const cleanCplInput = (text) => {
@@ -85,4 +86,72 @@ export const cplWarning = (cpl, likely) => {
   if (likely > 0 && v > 3 * likely)
     return `${rupees(v, 2)} is more than 3 times the likely ${rupees(likely)}. Automation will almost never pause this project.`;
   return "";
+};
+
+// ─── The card, per project (Batch 2 item 1) ───────────────────────────────────
+// What next/, skip/ and save/ hand back: either { card, progress } as in Step 2b, or the Card
+// itself (which carries its own progress), or a Card of null when the queue is empty. This
+// reads all three the same way, so the page never mistakes a shape for "all done".
+export const cardOf = (data) => {
+  if (!data || typeof data !== "object") return { card: null, progress: null };
+  if ("card" in data) {
+    const card = data.card || null;
+    return { card, progress: data.progress ?? card?.progress ?? null };
+  }
+  if (data.project) return { card: data, progress: data.progress ?? null };
+  return { card: null, progress: data.progress ?? null };
+};
+
+// The suggestion as Step 2b sent it ({ low, likely, high, source, reason, peers, level_text }),
+// or, when only the pieces are there, one made from them. Null when there is nothing to suggest.
+export const suggestionOf = (card) => {
+  if (!card) return null;
+  if (card.suggestion && typeof card.suggestion === "object") return card.suggestion;
+  const likely = Number(card.likely_suggestion);
+  if (!(likely > 0)) return null;
+  return {
+    likely,
+    low: card.low_suggestion != null ? Number(card.low_suggestion) : undefined,
+    high: card.high_suggestion != null ? Number(card.high_suggestion) : undefined,
+    source: card.suggestion_source || "history",
+    reason: card.suggestion_reason || "",
+    peers: Array.isArray(card.peers) ? card.peers : [],
+    level_text: card.level_text || "",
+  };
+};
+
+// The clients the project value reaches, and the ones it does not.
+export const clientCounts = (card) => {
+  const clients = Array.isArray(card?.clients) ? card.clients : [];
+  const kept = clients.filter((c) => c.exception).length;
+  return { total: clients.length, updated: clients.length - kept, kept };
+};
+
+// Before a CHANGE to an existing project value, the page says who it reaches, inline. Nothing
+// for a first value (there can be no exception before the project has a value) or while the
+// box still shows the saved number.
+export const changeNote = (card, typed) => {
+  const now = card?.ideal_cpl?.value;
+  if (now == null) return "";
+  const v = Number(typed);
+  if (!(v > 0) || v === Number(now)) return "";
+  const { updated, kept } = clientCounts(card);
+  const who = `This updates ${updated} ${updated === 1 ? "client" : "clients"}.`;
+  if (!kept) return who;
+  return `${who} ${kept} ${kept === 1 ? "client has its" : "clients have their"} own value and won't change.`;
+};
+
+// "Save for all 5 clients" — the project value is for everyone selling it, said out loud.
+export const saveLabel = (card, { busy = false } = {}) => {
+  if (busy) return "Saving…";
+  const { updated } = clientCounts(card);
+  if (updated <= 0) return "Save";
+  return `Save for all ${updated} ${updated === 1 ? "client" : "clients"}`;
+};
+
+// "12 of 104 projects done"
+export const progressText = (progress) => {
+  const done = Number(progress?.done ?? 0);
+  const total = Number(progress?.total ?? 0);
+  return `${done} of ${total} ${total === 1 ? "project" : "projects"} done`;
 };

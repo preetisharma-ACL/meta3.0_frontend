@@ -23,6 +23,7 @@ import {
   setSectionMode, suggest,
 } from "../../services/launch";
 import ChatThread from "../chat/ChatThread";
+import AskIdealCpl from "../../components/cpl/AskIdealCpl";
 import Checklist from "./Checklist";
 import { AdSlot, SLOTS } from "./LaunchEditor";
 import { Audience } from "./parts";
@@ -346,6 +347,10 @@ export default function CreatePage(props) {
                     placeholder="e.g. DurgaResidency" onInput={(e) => set("project_nomen", e.currentTarget.value)}
                     onChange={() => save(["project_nomen"])} />
                   <datalist id="create-projects"><For each={o().projects || []}>{(p) => <option value={p.name} />}</For></datalist>
+                  {/* The chosen project has no ideal CPL: offer to ask. Never blocks the launch. */}
+                  <Show when={l().project_id && !l().project_ideal_cpl}>
+                    <AskIdealCpl variant="line" projectId={l().project_id} clientId={l().client_id} launchId={props.id} class="mt-1.5" />
+                  </Show>
                 </Field>
                 <Field label="Meta ad account">
                   <select class={inputCls} disabled={locked("ad_account_id")} value={f.ad_account_id ?? ""}

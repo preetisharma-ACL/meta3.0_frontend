@@ -7,6 +7,7 @@ import { fetchCplCampaigns, setCplTarget, fetchHighVolumeClients } from "../../s
 import { scopeKey } from "../../stores/cmScope";
 import { canUseCplSetup, isAdmin, isCoordination } from "../../stores/currentUser";
 import Avatar from "../../components/common/Avatar";
+import AskIdealCpl from "../../components/cpl/AskIdealCpl";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Tier B — CPL Rules & Alerts (admin + coordination + CM-scoped). Campaigns
@@ -1232,9 +1233,20 @@ export default function CplRules() {
                       </td>
                       <td class={pinned("target_cpl", "text-center whitespace-nowrap tabular-nums")} style={stickyStyle("target_cpl")}>
                         <Show when={hasTarget} fallback={<span class="text-gray-400 dark:text-gray-500">—</span>}>
-                          <Show when={c.target_is_default} fallback={<span class="font-semibold text-gray-800 dark:text-gray-100">{money2(c.target_cpl)}</span>}>
+                          <Show when={c.target_is_default} fallback={
+                            <>
+                              <span class="font-semibold text-gray-800 dark:text-gray-100">{money2(c.target_cpl)}</span>
+                              <Show when={c.ideal_cpl_source === "client_exception"}>
+                                <span class="block text-[10px] uppercase tracking-wide text-gray-400">this client only</span>
+                              </Show>
+                            </>
+                          }>
                             <span class="text-gray-500 dark:text-gray-400">{money2(c.target_cpl)}</span>
                             <span class="block text-[10px] uppercase tracking-wide text-gray-400">default</span>
+                            {/* The project has no ideal CPL (the * rows): ask for one. */}
+                            <Show when={c.project_id != null}>
+                              <div class="mt-1 text-left"><AskIdealCpl projectId={c.project_id} clientId={c.client_id} campaignId={c.id ?? c.campaign_id} /></div>
+                            </Show>
                           </Show>
                         </Show>
                       </td>
