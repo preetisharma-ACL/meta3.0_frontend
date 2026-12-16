@@ -499,22 +499,24 @@ export default function Sidebar() {
             isCollapsed() ? "w-20" : "w-64"
           } ${isMobileOpen() ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0`}
       >
-        {/* Brand */}
+        {/* Brand: the AAJneeti logo with a light "3.0" (Alok's design, 16 Dec 2026; files in public/brand/).
+            The rail is dark navy in both themes, so the on-dark file is the one shown. Collapsed: the small tile. */}
         <A
           href="/dashboard"
           onClick={handleLogoClick}
-          class={`flex-shrink-0 flex items-center gap-2.5 px-4 pt-5 pb-4 mx-2 border-b border-white/[.08] ${
+          class={`flex-shrink-0 flex items-center px-4 pt-5 pb-4 mx-2 border-b border-white/[.08] ${
             isCollapsed() ? "justify-center" : ""
           }`}
         >
-          <span class="w-9 h-9 flex-none rounded-[10px] bg-gradient-to-br from-brand-crimson to-brand-crimson-dark grid place-items-center text-white font-extrabold text-[15px] shadow-[0_6px_14px_-6px_rgba(153,0,16,.7)]">
-            A
-          </span>
-          <Show when={!isCollapsed()}>
-            <span class="leading-tight">
-              <span class="block font-extrabold text-white text-[17px] tracking-tight">AAJneeti</span>
-              <span class="block text-[12px] font-medium text-[#8f96ad]">META 3.0</span>
-            </span>
+          <Show
+            when={!isCollapsed()}
+            fallback={
+              <span class="w-9 h-9 flex-none rounded-[10px] bg-gradient-to-br from-brand-crimson to-brand-crimson-dark grid place-items-center text-white font-extrabold text-[15px] shadow-[0_6px_14px_-6px_rgba(153,0,16,.7)]">
+                A
+              </span>
+            }
+          >
+            <img src="/brand/aajneeti-3.0-on-dark.svg" alt="AAJneeti 3.0" style="height:56px;width:auto" class="block" />
           </Show>
         </A>
 
