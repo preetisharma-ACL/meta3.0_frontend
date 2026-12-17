@@ -185,7 +185,6 @@ export default function AdAccountCampaigns() {
           <h1 class="text-2xl font-semibold text-gray-900 dark:text-white tracking-tight">
             {loading() ? "Loading…" : "Ad Account"}
           </h1>
-          <AboutChip />
         }>
           <Avatar name={account().name} />
           <div>
@@ -207,6 +206,7 @@ export default function AdAccountCampaigns() {
             </p>
           </div>
         </Show>
+        <AboutChip />
       </div>
 
       {/* Filters */}

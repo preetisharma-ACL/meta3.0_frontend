@@ -3,7 +3,7 @@ import { useNavigate } from "@solidjs/router";
 import Swal from "sweetalert2";
 import { fetchAlerts, acknowledgeAlert } from "../services/alert-service";
 import { asTeamMemberId } from "../stores/cmScope";
-import AboutChip from "../kb/AboutChip";
+import AboutChip from "./kb/AboutChip";
 
 // Severity styling keyed off the API `type` field.
 const TYPE_CONFIG = {

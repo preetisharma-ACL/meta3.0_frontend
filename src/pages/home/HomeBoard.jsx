@@ -6,6 +6,7 @@ import { Card, currentRole } from "../../components/crm/ui";
 import { canUseCplSetup } from "../../stores/currentUser";
 import { scopeKey } from "../../stores/cmScope";
 import { loadErrorMessage } from "../../utils/apiErrors";
+import AboutChip from "../../components/kb/AboutChip";
 import {
   ALL_CLEAR, LEDGER_LINK, MUTED_LINE, NOT_AVAILABLE,
   bannerLines, eyebrow, headline, needsYou, setupModel, stripCells, tileModel,
@@ -260,15 +261,18 @@ export default function HomeBoard(props) {
       <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div class="min-w-0">
           <p class={EYEBROW}>{eyebrow(d(), role, refreshedAt() ?? new Date())}</p>
-          <h1 class={`mt-1.5 text-[34px] leading-[1.1] font-extrabold tracking-tight ${INK}`}>
-            <Show when={data()} fallback={`${greetingWord()}.`}>
-              {head().before}
-              <Show when={head().strong}>
-                <span class={CRIMSON}>{head().strong}</span>
+          <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 class={`text-[34px] leading-[1.1] font-extrabold tracking-tight ${INK}`}>
+              <Show when={data()} fallback={`${greetingWord()}.`}>
+                {head().before}
+                <Show when={head().strong}>
+                  <span class={CRIMSON}>{head().strong}</span>
+                </Show>
+                {head().after}
               </Show>
-              {head().after}
-            </Show>
-          </h1>
+            </h1>
+            <AboutChip />
+          </div>
           <p class={`mt-2 text-[15px] ${MUTED}`}>{MUTED_LINE}</p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">

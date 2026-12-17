@@ -1,4 +1,5 @@
-import { createResource, Show } from "solid-js";
+import { createResource, onCleanup, Show } from "solid-js";
+import { holdChip } from "../../services/kb";
 
 // ─── withFallback(New, Old, probe, key) ──────────────────────────────────────
 // A route that has a redesigned screen and the old one behind it. The server
@@ -14,6 +15,13 @@ import { createResource, Show } from "solid-js";
 // switch is a deploy-time setting, and re-probing on every visit would only
 // add a request.
 const decided = new Map();
+
+// While the probe is out there is no title to put the "About this page" chip
+// beside. Holding its place keeps the layout's corner chip from flashing.
+function ChipHold() {
+  onCleanup(holdChip());
+  return null;
+}
 
 export default function withFallback(New, Old, probe, key) {
   const name = key || New?.name || "tab";
@@ -42,6 +50,7 @@ export default function withFallback(New, Old, probe, key) {
         when={state()}
         fallback={
           <div class="px-6 py-16 flex justify-center">
+            <ChipHold />
             <div class="w-7 h-7 border-[3px] border-[#F3CBD1] border-t-[#990010] rounded-full animate-spin" />
           </div>
         }

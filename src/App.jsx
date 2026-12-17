@@ -82,6 +82,7 @@ import AccountMonitor from "./pages/monitor/AccountMonitor";
 import MyWork from "./pages/worklog/MyWork";
 import MyWorkTasks from "./pages/worklog/MyWorkTasks.jsx";
 import KnowledgeBase from "./pages/help/KnowledgeBase.jsx";
+import KbFallbackChip from "./components/kb/KbFallbackChip";
 import ClientWorkspace from "./pages/worklog/ClientWorkspace";
 import CplRules from "./pages/cpl/CplRules";
 import LeadReplacements from "./pages/leads/LeadReplacements";
@@ -209,7 +210,10 @@ function Layout(props) {
         <Header />
         <CMBanner />
         <SuspendedAccountsBanner />
-        <main class="min-h-[calc(100vh-4rem)]">{props.children}</main>
+        <main class="relative min-h-[calc(100vh-4rem)]">
+          <KbFallbackChip />
+          {props.children}
+        </main>
         <NoticeToast />
       </div>
     </div>

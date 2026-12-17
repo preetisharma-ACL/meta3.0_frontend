@@ -1,5 +1,6 @@
 import { createSignal, createResource, createMemo, For, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
+import AboutChip from "../../components/kb/AboutChip";
 import { fetchMyWork, BUDGET_TASK_KINDS } from "../../services/worklog";
 import { currentUser, isGlobalRead, isAdmin } from "../../stores/currentUser";
 import LogComplaintModal from "../../components/worklog/LogComplaintModal";
@@ -121,7 +122,10 @@ export default function MyWork() {
         {/* ════════ LEAD ════════ */}
         <div class="lead">
           <div>
-            <h2>My work</h2>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h2>My work</h2>
+              <AboutChip />
+            </div>
             <p>
               Every task and complaint across your clients in one queue, most
               urgent first.

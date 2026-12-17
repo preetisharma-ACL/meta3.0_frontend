@@ -2328,7 +2328,7 @@ export default function MainDashboard() {
               Active Projects
             </span>
           </h1>
-          <AboutChip />
+          <AboutChip clientDashboard />
         </div>
           <p class="pl-[46px] text-md text-[#5d6478] dark:text-gray-400">
             All projects with live marketing campaigns.

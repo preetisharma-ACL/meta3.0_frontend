@@ -446,10 +446,7 @@ function BigCard(props) {
         <p class={`text-[18px] font-semibold mb-2 ${WARN}`}>You skipped this one earlier. It is back because the others are done.</p>
       </Show>
 
-      <div class="flex items-center gap-2 flex-wrap">
-          <h1 class={`text-[44px] sm:text-[48px] leading-tight font-bold ${INK}`}>{card().project.name}</h1>
-          <AboutChip />
-        </div>
+      <h1 class={`text-[44px] sm:text-[48px] leading-tight font-bold ${INK}`}>{card().project.name}</h1>
       <p class={`text-[22px] mt-1 ${MUTED}`}>
         {[card().project.property_type_label || card().project.property_type, card().project.city].filter(Boolean).join(" · ")}
         <Show when={clients().length}>
@@ -989,7 +986,10 @@ export default function IdealCplSetup() {
 
       <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
         <div>
-          <h2 class={`text-[26px] font-bold ${INK}`}>Set ideal CPLs</h2>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class={`text-[26px] font-bold ${INK}`}>Set ideal CPLs</h2>
+            <AboutChip />
+          </div>
           <p class={`text-[18px] ${MUTED}`}>
             Automation leaves a campaign alone until its project has an ideal CPL. Set it once per project, and it applies to every client selling it.
           </p>

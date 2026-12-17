@@ -16,6 +16,7 @@ import {
 import LogComplaintModal from "../../components/worklog/LogComplaintModal";
 import AssignTaskModal from "../../components/worklog/AssignTaskModal";
 import OldMyWork from "./MyWork.jsx";
+import AboutChip from "../../components/kb/AboutChip";
 
 // ── Dot styles ────────────────────────────────────────────────────────────────
 // AI colour: violet-600 / violet-700 (dark violet-300) — no brand palette violet.
@@ -598,7 +599,10 @@ export default function MyWorkTasks() {
               <span>·</span>
               <span>{scope()?.label ?? "All clients"}</span>
             </div>
-            <h1 class="text-xl font-extrabold text-brand-ink dark:text-gray-50 tracking-tight">{headlineSentence()}</h1>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 class="text-xl font-extrabold text-brand-ink dark:text-gray-50 tracking-tight">{headlineSentence()}</h1>
+              <AboutChip />
+            </div>
             <Show when={aiFixedText()}>
               <p class="mt-1 text-sm text-brand-mute dark:text-gray-400">{aiFixedText()}</p>
             </Show>

@@ -20,6 +20,7 @@ import {
   canSeeGuidance,
   canSeeAiCosts,
   hasKnowledgeBase,
+  hasMyWorkTasks,
 } from "../stores/currentUser";
 import { cplSetupLeft } from "../stores/cplSetupLeft";
 import {
@@ -213,11 +214,19 @@ export default function Sidebar() {
   // active on that tab only, and the plain "/automation" item is not active
   // while a sibling's tab is open.
   const SECTION_LINKS = new Set(["/automation?section=budget-control"]);
+  const FILTER_LINKS = new Set(["/my-work?filter=alerts"]);
   const isActive = (path) => {
     const [p, q] = String(path ?? "").split("?");
+    if (p === "/help") return location.pathname === "/help" || location.pathname.startsWith("/help/");
     if (location.pathname !== p) return false;
-    const have = new URLSearchParams(location.search).get("section");
-    if (q) return new URLSearchParams(q).get("section") === have;
+    const here = new URLSearchParams(location.search);
+    // "/my-work?filter=alerts" and "/my-work" are two rows: only one is lit.
+    const filter = here.get("filter");
+    const wants = new URLSearchParams(q ?? "");
+    if (wants.has("filter")) return wants.get("filter") === filter;
+    if (!q && filter && FILTER_LINKS.has(`${p}?filter=${filter}`)) return false;
+    const have = here.get("section");
+    if (q) return wants.get("section") === have;
     return have == null || !SECTION_LINKS.has(`${p}?section=${have}`);
   };
   // Any counter on a group's visible sub-items.
@@ -335,8 +344,13 @@ export default function Sidebar() {
         sub("Approvals", "/inbox/approvals", ["admin", "campaign_manager", "accounts", "coordination"], {
           badge: n(automationPending() + budgetGuardPending() + fundRequestsBadge()),
         }),
-        sub("Alerts", "/my-work?filter=alerts", [...ALL_STAFF]),
-        sub("Alerts", "/inbox/alerts", ["client"]),
+        // My work answers only admins and campaign managers (the server refuses the
+        // other staff roles), so only they are sent to its alerts view, and only
+        // while My work tasks is switched on (MY_WORK_TASKS_ENABLED). Everyone
+        // else, and everyone while it is off, keeps the alerts page.
+        sub("Alerts", "/my-work?filter=alerts", ["admin", "campaign_manager"], { when: hasMyWorkTasks }),
+        sub("Alerts", "/inbox/alerts", ["admin", "campaign_manager"], { when: () => !hasMyWorkTasks() }),
+        sub("Alerts", "/inbox/alerts", ["coordination", "accounts", "sales", "creative", "client"]),
         sub("Wrong campaign names", "/nomen-issues", ACC, { badge: n(nomenIssuesOpen()) }),
         sub("Bank transfers to verify", "/billing/bank-transfers", ["admin", "accounts"], {
           badge: n(bankTransfersBadge()),

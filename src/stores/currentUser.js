@@ -27,6 +27,7 @@ const defaultUser = {
   // A client login is never sent it, so it stays null for them.
   pilot: null,
   knowledge_base: true, // from /auth/me: KNOWLEDGE_BASE_ENABLED (default true)
+  my_work_tasks: false, // from /auth/me: MY_WORK_TASKS_ENABLED (default false)
   raw: null, // the /auth/me body as sent, for screens that show profile fields
 };
 
@@ -203,6 +204,9 @@ export const canSeeAiCosts = () => chatFlag("costs");
 export const canChatOnCampaign = () => chatFlag("campaign");
 export const canSetApplyMode = () => chatFlag("apply_mode");
 export const hasKnowledgeBase = () => currentUser.knowledge_base !== false;
+// True only when the server says the My work tasks screen is on. While it is off
+// /my-work is the old page, which has no alerts view, so the menu keeps Alerts.
+export const hasMyWorkTasks = () => currentUser.my_work_tasks === true;
 
 // ─── Pilot clients (Step 5) ───────────────────────────────────────────────────
 // While the server has a pilot list (PILOT_CLIENT_IDS in its settings), changes
@@ -492,6 +496,7 @@ export const loadCurrentUser = async (force = false) => {
         chat: u.chat ?? null,
         pilot: u.pilot ?? null,
         knowledge_base: u.knowledge_base !== false,
+        my_work_tasks: u.my_work_tasks === true,
         raw: u,
       });
 

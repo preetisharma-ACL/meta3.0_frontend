@@ -13,7 +13,6 @@ import { For, onMount, onCleanup, createSignal } from "solid-js";
 import { A } from "@solidjs/router";
 import { isAuthenticated } from "../../utils/auth";
 import { initLandingMotion, prefersReducedMotion } from "./landingMotion";
-import AboutChip from "../../components/kb/AboutChip";
 
 /* "/" stays public even for signed-in users, so the CTAs re-point at the app
    rather than showing "Sign in" to someone who already is. Read once at mount:
@@ -252,8 +251,7 @@ export default function ReportingIntro() {
               Reporting dashboard for performance marketing
             </p>
 
-            <div class="flex items-center gap-2 flex-wrap">
-          <h1
+            <h1
               class="ri-display max-w-[1100px] !text-[clamp(34px,4.6vw,54px)]"
               data-reveal
             >
@@ -261,8 +259,6 @@ export default function ReportingIntro() {
               <br class="ri-br" />
               Insights that matter.
             </h1>
-          <AboutChip />
-        </div>
 
             <p class="ri-lede !max-w-[640px]" data-reveal>
               One dashboard to track every project, manage Meta campaigns and

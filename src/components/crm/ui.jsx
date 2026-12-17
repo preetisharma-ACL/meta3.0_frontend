@@ -1,6 +1,7 @@
-import { For, Show, createSignal, splitProps } from "solid-js";
-import { useSearchParams } from "@solidjs/router";
+import { For, Show, createEffect, createSignal, onCleanup, splitProps } from "solid-js";
+import { useLocation, useSearchParams } from "@solidjs/router";
 import AboutChip from "../kb/AboutChip";
+import { clearActiveTab, setActiveTab } from "../../services/kb";
 
 // Small shared kit for the CRM and Automation pages. Same palette as the rest of
 // the dashboard (src/styles/brand.js): crimson #990010, navy #141826, slate
@@ -261,6 +262,11 @@ export function TabbedPage(props) {
     const v = visible();
     return v.find((t) => t.key === sp.section) ?? v[0];
   };
+  // The "About this page" chip explains the tab on screen, also when the URL has
+  // no ?section= (then that is the first tab this role can see).
+  const here = useLocation().pathname;
+  createEffect(() => setActiveTab(here, current()?.key ?? null));
+  onCleanup(() => clearActiveTab(here));
   return (
     <div>
       <Show when={props.title}>
