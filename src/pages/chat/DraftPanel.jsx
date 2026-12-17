@@ -66,11 +66,11 @@ export default function DraftPanel(props) {
     <>
       {/* Fix 10: the one banner while Meta writes are off (the draft row carries writes_enabled) */}
       <PreviewBanner options={d() && d().writes_enabled !== undefined ? { writes_enabled: d().writes_enabled } : null} class="mb-0" />
-      <Card class="p-4">
+      <Card class="p-4 !bg-white dark:!bg-[#242526] !border-[#dcdfe3] dark:!border-[#3e4042]">
         <div class="flex items-center justify-between gap-2 mb-2">
           <h2 class="text-sm font-bold text-[#141826] dark:text-gray-50">The draft</h2>
           <Show when={d()}>
-            <a class="text-sm font-semibold text-[#990010]" href={`/campaigns/launch?launch=${d().id}`}>Open in form →</a>
+            <a class="text-sm font-semibold text-[#0866ff] hover:underline" href={`/campaigns/launch?launch=${d().id}`}>Open in form →</a>
           </Show>
         </div>
         <Show
@@ -87,7 +87,7 @@ export default function DraftPanel(props) {
             <Show when={d().quick}><Badge tone="navy">Quick launch</Badge></Show>
           </div>
           <Show when={d().error}>
-            <p class="mb-2 rounded-lg border border-[#F3CBD1] bg-[#fbe9ea] px-3 py-2 text-sm text-[#990010] break-words">{d().error}</p>
+            <p class="mb-2 rounded-lg border border-[#f5c6c2] bg-[#fdecea] px-3 py-2 text-sm text-[#d93025] break-words">{d().error}</p>
           </Show>
           <Show when={d().checks_shown && !missing().length}>
             <Waiting left={left()} stale={d().checks_stale} go={() => listEl?.scrollIntoView({ behavior: "smooth", block: "start" })} />
@@ -109,14 +109,14 @@ export default function DraftPanel(props) {
           <Row label="Suggested CPL" value={d().suggested_cpl != null ? fmtRs(d().suggested_cpl) : ""} empty="No suggestion yet" />
           <Row label="Ideal CPL" value={d().ideal_cpl != null ? fmtRs(d().ideal_cpl) : ""} empty="Not set yet" />
 
-          <p class="mt-3 mb-1 text-[12.5px] font-semibold text-[#5d6478]">Audience</p>
+          <p class="mt-3 mb-1 text-[13px] font-semibold text-[#606770] dark:text-[#b0b3b8] uppercase tracking-wide">Audience</p>
           <Show when={(t().cities || []).length || (t().pins || []).length} fallback={<p class="text-sm text-[#8f96ad]">No city chosen yet.</p>}>
             <div class="flex flex-wrap gap-1.5">
               <For each={t().cities || []}>
-                {(c) => <span class="rounded-full bg-[#EEF2F7] dark:bg-[#1A2B45] px-2.5 py-0.5 text-xs">{c.name || c.key} · {c.radius} km</span>}
+                {(c) => <span class="rounded-full bg-[#e7f0ff] dark:bg-[#0866ff]/20 px-2.5 py-0.5 text-xs">{c.name || c.key} · {c.radius} km</span>}
               </For>
               <Show when={(t().pins || []).length}>
-                <span class="rounded-full bg-[#EEF2F7] dark:bg-[#1A2B45] px-2.5 py-0.5 text-xs">{t().pins.length} map pin{t().pins.length > 1 ? "s" : ""}</span>
+                <span class="rounded-full bg-[#e7f0ff] dark:bg-[#0866ff]/20 px-2.5 py-0.5 text-xs">{t().pins.length} map pin{t().pins.length > 1 ? "s" : ""}</span>
               </Show>
             </div>
             <p class="mt-1.5 text-sm">
@@ -132,7 +132,7 @@ export default function DraftPanel(props) {
             </Show>
           </Show>
 
-          <p class="mt-3 mb-1 text-[12.5px] font-semibold text-[#5d6478]">Ads</p>
+          <p class="mt-3 mb-1 text-[13px] font-semibold text-[#606770] dark:text-[#b0b3b8] uppercase tracking-wide">Ads</p>
           <Show when={d().ads?.length} fallback={<p class="text-sm text-[#8f96ad]">No videos yet. Attach the founder video and the project video in the chat, each for Feed (4:5 or 1:1) and for Stories/Reels (9:16).</p>}>
             <div class="grid grid-cols-2 gap-2">
               <For each={d().ads}>
@@ -156,7 +156,7 @@ export default function DraftPanel(props) {
             </div>
           </Show>
 
-          <p class="mt-3 mb-1 text-[12.5px] font-semibold text-[#5d6478]">Ad text</p>
+          <p class="mt-3 mb-1 text-[13px] font-semibold text-[#606770] dark:text-[#b0b3b8] uppercase tracking-wide">Ad text</p>
           <Show when={d().primary_text} fallback={<p class="text-sm text-[#8f96ad]">Not written yet.</p>}>
             <p class="text-sm whitespace-pre-wrap break-words" dir="auto">{d().primary_text}</p>
             <Show when={d().headline}><p class="mt-1 text-sm font-semibold break-words" dir="auto">{d().headline}</p></Show>
@@ -164,7 +164,7 @@ export default function DraftPanel(props) {
             <p class="mt-1 text-xs text-[#8f96ad]">Button: {CTA[d().cta_type] || d().cta_type}</p>
           </Show>
 
-          <p class="mt-3 mb-1 text-[12.5px] font-semibold text-[#5d6478]">Still missing from the draft</p>
+          <p class="mt-3 mb-1 text-[13px] font-semibold text-[#606770] dark:text-[#b0b3b8] uppercase tracking-wide">Still missing from the draft</p>
           <Show
             when={missing().length}
             fallback={
@@ -177,7 +177,7 @@ export default function DraftPanel(props) {
               </p>
             }
           >
-            <ul class="text-sm text-[#990010] list-disc pl-5 space-y-0.5"><For each={missing()}>{(x) => <li>{x}</li>}</For></ul>
+            <ul class="text-sm text-[#d93025] list-disc pl-5 space-y-0.5"><For each={missing()}>{(x) => <li>{x}</li>}</For></ul>
           </Show>
           <Show when={d().warnings?.length}>
             <ul class="mt-2 text-xs text-[#B07A14] list-disc pl-5 space-y-0.5"><For each={d().warnings}>{(x) => <li>{x}</li>}</For></ul>

@@ -112,7 +112,7 @@ export default function CampaignInMeta(props) {
           <Button disabled={st.loading} onClick={reload}>{st.loading ? "Reading…" : "Read again"}</Button>
         </div>
         <Show when={!st.loading || d()} fallback={<Loading />}>
-          <Show when={!st()?.error} fallback={<p class="text-sm text-[#990010]">Couldn't read the campaign from Meta: {st().error}</p>}>
+          <Show when={!st()?.error} fallback={<p class="text-sm text-[#d93025]">Couldn't read the campaign from Meta: {st().error}</p>}>
             {/* The "switched off" sentence is the one banner at the top of the page now (Fix 10). */}
             <div class="space-y-3">
               <For each={d()?.adsets || []}>
@@ -184,7 +184,7 @@ export default function CampaignInMeta(props) {
                     </p>
                     <p class="text-xs text-[#5d6478] break-words">{c.summary}</p>
                     <p class="text-xs text-[#8f96ad]">{c.created_by} · {fmtWhen(c.applied_at || c.created_at)}</p>
-                    <Show when={c.error}><p class="text-xs text-[#990010]">{c.error}</p></Show>
+                    <Show when={c.error}><p class="text-xs text-[#d93025]">{c.error}</p></Show>
                   </div>
                   <div class="flex flex-wrap gap-2">
                     <Button class="!min-h-[34px]" onClick={() => open(c.id)}>Open</Button>
@@ -318,17 +318,17 @@ function ChangeDrawer(p) {
         <Show when={c().status === "waiting_approval"}>
           <p class="text-sm mb-3">
             {["add_ad", "add_adset"].includes(kind()) ? "It is in Meta, switched off, and waiting in " : "Nothing has changed in Meta yet. It is waiting in "}
-            <a class="text-[#990010] font-semibold" href="/inbox/approvals">Inbox ▸ Approvals</a>. A Tier 1 manager or an admin approves it.
+            <a class="text-[#0866ff] font-semibold hover:underline" href="/inbox/approvals">Inbox ▸ Approvals</a>. A Tier 1 manager or an admin approves it.
           </p>
           <Show when={c().safety_problem}>
-            <p class="text-sm text-[#990010] mb-3"><b>It could not be approved yet.</b> {c().safety_problem}</p>
+            <p class="text-sm text-[#d93025] mb-3"><b>It could not be approved yet.</b> {c().safety_problem}</p>
           </Show>
         </Show>
         <Show when={c().status === "applied"}>
           <p class="text-sm text-[#15966A] mb-3">Done{c().applied_at ? `, ${fmtWhen(c().applied_at)}` : ""}.{c().undone ? " It was undone later." : ""}</p>
         </Show>
         <Show when={c().error}>
-          <p class="text-sm text-[#990010] mb-3"><b>{c().status === "rejected" ? "Rejected:" : "Problem:"}</b> {c().error}</p>
+          <p class="text-sm text-[#d93025] mb-3"><b>{c().status === "rejected" ? "Rejected:" : "Problem:"}</b> {c().error}</p>
         </Show>
 
         {/* ── what the change is ──────────────────────────────────── */}
@@ -390,9 +390,9 @@ function ChangeDrawer(p) {
 
         {/* ── what is missing, and the buttons ────────────────────── */}
         <Show when={editable() && c().problems?.length}>
-          <div class="rounded-lg bg-[#fbe9ea] dark:bg-red-900/20 px-3 py-2 mb-3">
-            <p class="text-xs font-bold text-[#990010] mb-1">Before it can be sent{dirty() ? " (save to check again)" : ""}</p>
-            <ul class="text-sm text-[#990010] list-disc pl-5 space-y-0.5"><For each={c().problems}>{(x) => <li>{x}</li>}</For></ul>
+          <div class="rounded-lg bg-[#fdecea] dark:bg-[#d93025]/15 px-3 py-2 mb-3">
+            <p class="text-xs font-bold text-[#d93025] mb-1">Before it can be sent{dirty() ? " (save to check again)" : ""}</p>
+            <ul class="text-sm text-[#d93025] list-disc pl-5 space-y-0.5"><For each={c().problems}>{(x) => <li>{x}</li>}</For></ul>
           </div>
         </Show>
         <Show when={editable() && c().warnings?.length}>

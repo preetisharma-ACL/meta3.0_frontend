@@ -15,6 +15,11 @@ import { Badge, Button, Card, ErrorNote, Field, Loading, Modal, currentRole, fmt
 import CampaignInMeta from "./LaunchChanges";
 import Checklist from "./Checklist";
 import { Audience, LibraryPicker } from "./parts";
+import MetaShell, { AajneetiMark } from "./meta/MetaShell";
+import AboutChip from "../../components/kb/AboutChip";
+import MetaAdPreview from "./meta/MetaAdPreview";
+import useActiveSection from "./meta/useActiveSection";
+import { CARD_PAD, SECTION_H, MUTE, INK, BTN_GHOST, BTN_SECONDARY } from "./meta/metaStyle";
 import { MonitorCard, SplitCard } from "./SafetyCards";
 import GrowthOptions from "./GrowthOptions";
 import SuggestionPanel from "./Suggestion";
@@ -50,14 +55,14 @@ export const measureVideo = (file) => new Promise((resolve) => {
 });
 
 const Step = (p) => (
-  <Card class="p-5 mb-4">
-    <div class="flex items-center gap-2.5 mb-4">
-      <span class="w-7 h-7 rounded-full bg-gradient-to-br from-[#990010] to-[#e8571c] text-white text-sm font-bold flex items-center justify-center">{p.n}</span>
-      <h2 class="text-base font-bold text-[#141826] dark:text-gray-50">{p.title}</h2>
-      <Show when={p.note}><span class="text-xs text-[#8f96ad]">{p.note}</span></Show>
+  <section id={p.sec ? `meta-${p.sec}` : undefined} class={`${CARD_PAD} mb-4 scroll-mt-20`}>
+    <div class="flex items-center gap-2.5 mb-4 flex-wrap">
+      <span class="w-7 h-7 rounded-full bg-[#0866ff] text-white text-[13px] font-bold flex items-center justify-center">{p.n}</span>
+      <h2 class={SECTION_H}>{p.title}</h2>
+      <Show when={p.note}><span class={`text-[13px] ${MUTE}`}>{p.note}</span></Show>
     </div>
     {p.children}
-  </Card>
+  </section>
 );
 
 export default function LaunchEditor(props) {
@@ -193,7 +198,7 @@ export default function LaunchEditor(props) {
       <span class="block mt-1 text-xs text-[#8f96ad]">
         {autofillText(p.k, using(p.k))}{" "}
         <Show when={!locked(AUTOFILL_TARGET[p.k]?.[0])}>
-          <button type="button" class="font-semibold text-[#990010] underline" onClick={() => focusField(p.k)}>{AUTOFILL_CHANGE}</button>
+          <button type="button" class="font-semibold text-[#0866ff] hover:underline" onClick={() => focusField(p.k)}>{AUTOFILL_CHANGE}</button>
         </Show>
       </span>
     </Show>
@@ -474,7 +479,7 @@ export default function LaunchEditor(props) {
           <span class="block mt-1 text-xs text-[#8f96ad]">
             {suggestedCplText(autoCpl().suggested_cpl)}{" "}
             <Show when={editable()}>
-              <button type="button" class="font-semibold text-[#990010] underline" onClick={() => set("ideal_cpl", String(Number(autoCpl().suggested_cpl.value)))}>Use it</button>
+              <button type="button" class="font-semibold text-[#0866ff] hover:underline" onClick={() => set("ideal_cpl", String(Number(autoCpl().suggested_cpl.value)))}>Use it</button>
             </Show>
           </span>
         </Show>
@@ -494,7 +499,7 @@ export default function LaunchEditor(props) {
               <p class="py-2 text-sm">
                 <b>{onlyPage()?.name}</b> <span class="text-[#8f96ad]">· this client's approved Page, filled in for you</span>
                 <Show when={!locked("page_id")}>
-                  <button type="button" class="ml-2 text-xs font-semibold text-[#990010] underline" onClick={() => setChangePage(true)}>change</button>
+                  <button type="button" class="ml-2 text-xs font-semibold text-[#0866ff] hover:underline" onClick={() => setChangePage(true)}>change</button>
                 </Show>
               </p>
             }>
@@ -505,7 +510,7 @@ export default function LaunchEditor(props) {
                   <p class="text-xs text-[#B07A14] mt-1">
                     Admins only. The ID is in the Page's About section, or in Ads Manager. A Page that is not on the client's list is flagged on the checklist.
                   </p>
-                  <button type="button" class="mt-1 text-xs font-semibold text-[#990010] underline" onClick={() => setTypePage(false)}>Back to the list</button>
+                  <button type="button" class="mt-1 text-xs font-semibold text-[#0866ff] hover:underline" onClick={() => setTypePage(false)}>Back to the list</button>
                 </>
               }>
                 <select ref={pageEl} class={inputCls} disabled={locked("page_id")} value={f.page_id}
@@ -530,12 +535,12 @@ export default function LaunchEditor(props) {
             <p class="text-xs text-[#8f96ad] mt-1">{f.instagram_user_id ? "Also runs on the Page's Instagram account." : "No Instagram account found for this Page: Facebook placements only."}</p>
             <Show when={editable() && !locked("page_id")}>
               <Show when={canType()} fallback={
-                <button type="button" class="mt-1 text-xs font-semibold text-[#990010] underline" onClick={() => setAsk("open", true)}>
+                <button type="button" class="mt-1 text-xs font-semibold text-[#0866ff] hover:underline" onClick={() => setAsk("open", true)}>
                   The Page isn't listed?
                 </button>
               }>
                 <Show when={!typePage()}>
-                  <button type="button" class="mt-1 text-xs font-semibold text-[#990010] underline" onClick={() => setTypePage(true)}>
+                  <button type="button" class="mt-1 text-xs font-semibold text-[#0866ff] hover:underline" onClick={() => setTypePage(true)}>
                     Type a Page ID (admins only)
                   </button>
                 </Show>
@@ -549,7 +554,7 @@ export default function LaunchEditor(props) {
                   <input class={inputCls} disabled={!editable()} value={f.lead_form_id} placeholder="Lead form ID" inputmode="numeric"
                     onChange={(e) => { set("lead_form_id", e.currentTarget.value.replace(/\D/g, "")); set("lead_form_name", ""); }} />
                   <p class="text-xs text-[#B07A14] mt-1">Admins only. Paste the form ID from Ads Manager.</p>
-                  <button type="button" class="mt-1 text-xs font-semibold text-[#990010] underline" onClick={() => setTypeForm(false)}>Back to the list</button>
+                  <button type="button" class="mt-1 text-xs font-semibold text-[#0866ff] hover:underline" onClick={() => setTypeForm(false)}>Back to the list</button>
                 </>
               }>
                 <div class="flex gap-2">
@@ -576,7 +581,7 @@ export default function LaunchEditor(props) {
                 </Show>
                 <p class="text-xs text-[#8f96ad] mt-1">Only this Page's forms are listed. “Create lead form” makes one from the brief; a form made in Ads Manager shows after ↻.</p>
                 <Show when={canType() && editable()}>
-                  <button type="button" class="mt-1 text-xs font-semibold text-[#990010] underline" onClick={() => setTypeForm(true)}>
+                  <button type="button" class="mt-1 text-xs font-semibold text-[#0866ff] hover:underline" onClick={() => setTypeForm(true)}>
                     Type a form ID (admins only)
                   </button>
                 </Show>
@@ -632,97 +637,156 @@ export default function LaunchEditor(props) {
     </>
   );
 
+  // The step rail: which sections are filled, for the ticks.
+  const sectionDone = () => {
+    const d = new Set();
+    if (f.project_nomen && f.ad_account_id) d.add("project");
+    if (f.daily_budget !== "" && f.start_date) d.add("budget");
+    if (f.page_id && f.lead_form_id) d.add("page");
+    const t = f.targeting || {};
+    if ((t.cities && t.cities.length) || (t.pins && t.pins.length)) d.add("audience");
+    if ((l()?.creatives || []).some((c) => c.in_meta || c.meta_video_id || c.thumbnail_url)) d.add("ads");
+    if (f.primary_text && f.headline) d.add("text");
+    return d;
+  };
+  const { active, goTo } = useActiveSection(["project", "budget", "page", "audience", "ads", "text"]);
+  // Bottom "Publish" area, like Ads Manager's. "Publish" when Meta writes are on;
+  // while they are off the button says what really happens: Create paused in Meta.
+  const publishBar = () => {
+    if (!l()) return null;
+    const writesOn = opts()?.data?.writes_enabled !== false;
+    if (editable() && l().status === "draft") return {
+      label: busy() === "create" ? "Sending…" : writesOn ? "Publish" : "Create paused in Meta",
+      title: writesOn ? "Creates the campaign in Meta, paused, and sends it for approval." : "Meta writes are off: it is created in META 3.0 and waits, nothing reaches Meta.",
+      disabled: !!busy(),
+      onClick: () => run("create"),
+      secondary: busy() === "save" ? "Saving…" : dirty() ? "Save" : "Saved",
+      secondaryDisabled: !!busy() || !dirty(),
+      onSecondary: () => save(),
+      left: l().problems?.length
+        ? `${l().problems.length} to fix before it can be created. Next: ${l().problems[0]}`
+        : l().campaign_name || "Fill in the project and the budget to see the campaign name.",
+      right: (
+        <button type="button" class={BTN_GHOST} disabled={!!busy()}
+          onClick={() => confirm("Discard this launch? If it is already in Meta it will be archived there.") && run("discard")}>
+          Discard
+        </button>
+      ),
+    };
+    if (editable() && ["failed", "rejected"].includes(l().status)) return {
+      label: busy() ? "Sending…" : l().status === "rejected" ? "Ask for approval again" : "Try again",
+      disabled: !!busy(),
+      onClick: () => run("retry"),
+      secondary: busy() === "save" ? "Saving…" : dirty() ? "Save" : "Saved",
+      secondaryDisabled: !!busy() || !dirty(),
+      onSecondary: () => save(),
+      left: l().error || "",
+      right: (
+        <button type="button" class={BTN_GHOST} disabled={!!busy()}
+          onClick={() => confirm("Discard this launch? If it is already in Meta it will be archived there.") && run("discard")}>
+          Discard
+        </button>
+      ),
+    };
+    if (editable() && dirty()) return {
+      label: busy() === "save" ? "Saving…" : "Save",
+      disabled: !!busy(),
+      onClick: () => save(),
+      left: l().status_label,
+    };
+    return null;
+  };
+
   return (
-    <div class="px-4 sm:px-6 lg:px-8 py-6 max-w-[1200px]">
-      <button class="text-sm text-[#5d6478] hover:text-[#990010] mb-3" onClick={props.onBack}>← All launches</button>
+    <MetaShell
+      rail={{ active: active(), done: sectionDone(), blocked: new Set(), onPick: goTo }}
+      preview={
+        <MetaAdPreview
+          page_name={f.page_name || l()?.page_name}
+          primary_text={f.primary_text}
+          headline={f.headline}
+          description={f.description}
+          cta_label={CTA_LABEL?.[f.cta_type] || "Learn more"}
+          ads={l()?.creatives || []}
+        />
+      }
+      header={
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2 flex-wrap">
+            <AajneetiMark />
+            <AboutChip />
+            <Show when={l()}>
+              <Badge tone={STATUS_TONE[l().status]}>{l().status_label}</Badge>
+              <Show when={l().quick}><Badge tone="navy">Quick launch</Badge></Show>
+              <span class={`text-[12.5px] ${MUTE}`}>{l().client_name} · started by {l().created_by}</span>
+            </Show>
+          </div>
+          <button type="button" class={BTN_GHOST} onClick={props.onBack}>← All launches</button>
+        </div>
+      }
+      publish={publishBar()}
+    >
       <ErrorNote error={err()} />
       {/* Fix 10: the one banner while Meta writes are off on the server */}
       <PreviewBanner options={opts()?.data} />
       <Show when={l()} fallback={<Loading />}>
         {/* ── Status bar ─────────────────────────────────────────── */}
-        <Card class="p-5 mb-4 sticky top-2 z-20">
-          <div class="flex flex-wrap items-start justify-between gap-3">
-            <div class="min-w-0">
-              <div class="flex items-center gap-2 mb-1">
-                <Badge tone={STATUS_TONE[l().status]}>{l().status_label}</Badge>
-                <Show when={l().quick}><Badge tone="navy">Quick launch</Badge></Show>
-                <span class="text-xs text-[#8f96ad]">{l().client_name} · started by {l().created_by}</span>
-              </div>
-              <p class="font-mono text-[15px] font-semibold text-[#141826] dark:text-gray-50 break-all">{l().campaign_name || l().display_name}</p>
-              <p class="text-xs text-[#8f96ad] mt-0.5">
+        <section class={`${CARD_PAD} mb-4`}>
+          <div class="min-w-0">
+              <p class={`font-mono text-[15px] font-semibold ${INK} break-all`}>{l().campaign_name || l().display_name}</p>
+              <p class={`text-[13px] ${MUTE} mt-0.5`}>
                 {l().campaign_name ? "Campaign name, made from the parts below in AAJneeti's style." : "The campaign gets its name once the project and the budget are set."}
               </p>
               {/* B14: a draft started on the Create new campaign page goes back there, with its chat */}
               <Show when={l().create_page && props.onCreatePage && editable()}>
-                <button type="button" class="text-xs font-semibold text-[#990010] underline mt-1 mr-3" onClick={() => props.onCreatePage(props.id)}>
+                <button type="button" class="text-[13px] font-semibold text-[#0866ff] hover:underline mt-1 mr-3" onClick={() => props.onCreatePage(props.id)}>
                   Back to Create new campaign (with Claude)
                 </button>
               </Show>
               <Show when={l().quick && editable()}>
-                <button type="button" class="text-xs font-semibold text-[#990010] underline mt-1" onClick={() => setFullView(!fullView())}>
+                <button type="button" class="text-[13px] font-semibold text-[#0866ff] hover:underline mt-1" onClick={() => setFullView(!fullView())}>
                   {fullView() ? "Back to the quick form" : "Open the full form (same draft)"}
                 </button>
               </Show>
               <Show when={!l().quick && editable()}>
-                <button type="button" class="text-xs font-semibold text-[#990010] underline mt-1 disabled:opacity-50" disabled={!!busy()} onClick={useQuick}>
+                <button type="button" class="text-[13px] font-semibold text-[#0866ff] hover:underline mt-1 disabled:opacity-50" disabled={!!busy()} onClick={useQuick}>
                   {busy() === "quick" ? "Switching…" : "Too many fields? Use Quick launch."}
                 </button>
               </Show>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <Show when={editable()}>
-                <Button disabled={!!busy() || !dirty()} onClick={() => save()}>{busy() === "save" ? "Saving…" : dirty() ? "Save" : "Saved"}</Button>
-              </Show>
-              <Show when={editable() && l().status === "draft"}>
-                <Button kind="primary" disabled={!!busy()} onClick={() => run("create")}>
-                  {busy() === "create" ? "Sending…" : "Create paused in Meta"}
-                </Button>
-              </Show>
-              <Show when={editable() && ["failed", "rejected"].includes(l().status)}>
-                <Button kind="primary" disabled={!!busy()} onClick={() => run("retry")}>
-                  {l().status === "rejected" ? "Ask for approval again" : "Try again"}
-                </Button>
-              </Show>
-              <Show when={editable()}>
-                <Button kind="danger" disabled={!!busy()} onClick={() => confirm("Discard this launch? If it is already in Meta it will be archived there.") && run("discard")}>
-                  Discard
-                </Button>
-              </Show>
-            </div>
           </div>
           <Show when={l().status === "building"}>
             <p class="mt-3 text-sm text-[#141826]">Creating it in Meta now (paused). Videos can take a few minutes to process. This page updates by itself.</p>
           </Show>
           <Show when={l().status === "waiting_approval"}>
-            <p class="mt-3 text-sm">It is in Meta, paused, and waiting in <a class="text-[#990010] font-semibold" href="/inbox/approvals">Inbox ▸ Approvals</a>. A Tier 1 manager or an admin approves it to start spending.<Show when={l().cpl_confirm_needed}> They confirm the ideal CPL ({fmtRs(l().ideal_cpl)}) first.</Show></p>
+            <p class="mt-3 text-sm">It is in Meta, paused, and waiting in <a class="text-[#0866ff] font-semibold hover:underline" href="/inbox/approvals">Inbox ▸ Approvals</a>. A Tier 1 manager or an admin approves it to start spending.<Show when={l().cpl_confirm_needed}> They confirm the ideal CPL ({fmtRs(l().ideal_cpl)}) first.</Show></p>
             <Show when={l().go_live_problem}>
-              <p class="mt-2 text-sm text-[#990010]"><b>It could not be approved yet.</b> {l().go_live_problem}</p>
+              <p class="mt-2 text-sm text-[#d93025]"><b>It could not be approved yet.</b> {l().go_live_problem}</p>
             </Show>
           </Show>
           <Show when={l().status === "live"}>
             <p class="mt-3 text-sm text-[#15966A]">Live since {fmtWhen(l().live_at)}. It now shows in Campaigns, Budget Guard, alerts and Automation like every other campaign.</p>
           </Show>
           <Show when={l().error}>
-            <p class="mt-3 text-sm text-[#990010]"><b>{l().status === "rejected" ? "Rejected:" : "Problem:"}</b> {l().error}</p>
+            <p class="mt-3 text-sm text-[#d93025]"><b>{l().status === "rejected" ? "Rejected:" : "Problem:"}</b> {l().error}</p>
           </Show>
           <Show when={editable() && l().problems?.length}>
-            <div class="mt-3 rounded-lg bg-[#fbe9ea] dark:bg-red-900/20 px-3 py-2">
+            <div class="mt-3 rounded-lg bg-[#fdecea] dark:bg-[#d93025]/15 px-3 py-2">
               <button type="button" class="w-full flex items-center justify-between gap-3 text-left" aria-expanded={showList()} onClick={() => setShowList(!showList())}>
-                <span class="text-xs text-[#990010] min-w-0 truncate">
+                <span class="text-xs text-[#d93025] min-w-0 truncate">
                   <b>Before it can be created ({l().problems.length})</b>
                   <Show when={!showList()}> · Next: {l().problems[0]}</Show>
                 </span>
-                <span class="text-xs font-semibold text-[#990010] underline shrink-0">{showList() ? "Hide list" : "Show list"}</span>
+                <span class="text-xs font-semibold text-[#0866ff] hover:underline shrink-0">{showList() ? "Hide list" : "Show list"}</span>
               </button>
               <Show when={showList()}>
-                <ul class="mt-1 max-h-[30vh] overflow-y-auto text-sm text-[#990010] list-disc pl-5 space-y-0.5"><For each={l().problems}>{(p) => <li>{p}</li>}</For></ul>
+                <ul class="mt-1 max-h-[30vh] overflow-y-auto text-sm text-[#d93025] list-disc pl-5 space-y-0.5"><For each={l().problems}>{(p) => <li>{p}</li>}</For></ul>
               </Show>
             </div>
           </Show>
           <Show when={l().warnings?.length}>
-            <ul class="mt-2 text-xs text-[#B07A14] space-y-0.5"><For each={l().warnings}>{(w) => <li>⚠ {w}</li>}</For></ul>
+            <ul class="mt-2 text-[13px] text-[#B07A14] space-y-0.5"><For each={l().warnings}>{(w) => <li>⚠ {w}</li>}</For></ul>
           </Show>
-        </Card>
+        </section>
 
         {/* ── Fix 1: every blocker and warning at once, with the button that fixes each ──────────── */}
         <Show when={editable() && l().project_id}>
@@ -759,7 +823,7 @@ export default function LaunchEditor(props) {
         <Show when={quickMode()} fallback={
           <>
             {/* ── 1. Client, project, ad account ───────────────────────── */}
-            <Step n="1" title="Project and ad account">
+            <Step n="1" sec="project" title="Project and ad account">
               <div class="grid sm:grid-cols-2 gap-x-4">
                 {projectField()}
                 {accountField()}
@@ -768,7 +832,7 @@ export default function LaunchEditor(props) {
             </Step>
 
             {/* ── 2. Budget and dates ─────────────────────────────────── */}
-            <Step n="2" title="Budget and start">
+            <Step n="2" sec="budget" title="Budget and start">
               <div class="grid sm:grid-cols-4 gap-x-4">
                 {budgetField()}
                 {startField()}
@@ -779,12 +843,12 @@ export default function LaunchEditor(props) {
             </Step>
 
             {/* ── 3. Page and lead form ───────────────────────────────── */}
-            <Step n="3" title="Facebook Page and lead form" note="Leads land in this form, then reach the CRM the usual way.">
+            <Step n="3" sec="page" title="Facebook Page and instant form" note="Leads land in this form, then reach the CRM the usual way.">
               {pageAndForm()}
             </Step>
 
             {/* ── 4. Audience ─────────────────────────────────────────── */}
-            <Step n="4" title="Who sees it">
+            <Step n="4" sec="audience" title="Audience">
               <div ref={(el) => (audEl = el)}>
                 <Using k="geo" />
                 <Using k="age" />
@@ -794,18 +858,18 @@ export default function LaunchEditor(props) {
             </Step>
 
             {/* ── 5. Ads ──────────────────────────────────────────────── */}
-            <Step n="5" title={adsTitle(twoVideos())} note={adsNote(twoVideos())}>
+            <Step n="5" sec="ads" title={adsTitle(twoVideos())} note={adsNote(twoVideos())}>
               {adsGrid()}
             </Step>
 
             {/* ── 6. Text ─────────────────────────────────────────────── */}
-            <Step n="6" title="Ad text and button" note="Used by every ad unless an ad has its own.">
+            <Step n="6" sec="text" title="Ad text and call to action" note="Used by every ad unless an ad has its own.">
               {adText()}
             </Step>
           </>
         }>
           {/* ── Quick launch: one short column. The same draft as the full form. ── */}
-          <Step n="1" title="Client and project">
+          <Step n="1" sec="project" title="Client and project">
             <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-x-4">
               <Field label="Client"><p class="py-2 text-sm font-semibold">{l().client_name}</p></Field>
               {projectField()}
@@ -814,15 +878,15 @@ export default function LaunchEditor(props) {
             </div>
           </Step>
 
-          <Step n="2" title="Facebook Page and lead form" note="Leads land in this form, then reach the CRM the usual way.">
+          <Step n="2" sec="page" title="Facebook Page and instant form" note="Leads land in this form, then reach the CRM the usual way.">
             {pageAndForm()}
           </Step>
 
-          <Step n="3" title="Ad text and button" note="The suggestion reads this, so write it first.">
+          <Step n="3" sec="text" title="Ad text and call to action" note="The suggestion reads this, so write it first.">
             {adText()}
           </Step>
 
-          <Step n="4" title="Audience and CPL" note="Suggested from the best past campaigns. You can change everything.">
+          <Step n="4" sec="audience" title="Audience and CPL" note="Suggested from the best past campaigns. You can change everything.">
             <SuggestionPanel l={l()} f={f} set={set} opts={o()} project={project()} acct={acct()} busy={busy()}
               editable={editable()} audienceLocked={locked("targeting")}
               onSuggest={doSuggest} onUseAudience={useAudience} onUseCpl={useCpl} />
@@ -837,7 +901,7 @@ export default function LaunchEditor(props) {
             </details>
           </Step>
 
-          <Step n="5" title="Daily budget" note="You set this. The suggestion never fills it.">
+          <Step n="5" sec="budget" title="Daily budget" note="You set this. The suggestion never fills it.">
             <div class="grid sm:grid-cols-4 gap-x-4">
               {budgetField()}
               {ownerField()}
@@ -845,7 +909,7 @@ export default function LaunchEditor(props) {
             <BudgetLine b={l().budget} budget={f.daily_budget} />
           </Step>
 
-          <Step n="6" title={adsTitle(twoVideos())} note={adsNote(twoVideos())}>
+          <Step n="6" sec="ads" title={adsTitle(twoVideos())} note={adsNote(twoVideos())}>
             {adsGrid()}
           </Step>
         </Show>
@@ -877,7 +941,7 @@ export default function LaunchEditor(props) {
       <LeadFormPreview open={leadForm()} launchId={props.id} toast={toast} onClose={() => setLeadForm(false)}
         onAttached={(d) => { if (d?.form_id) { set("lead_form_id", String(d.form_id)); set("lead_form_name", d.name || ""); } refetchForms(); reload(); }} />
       <toast.View />
-    </div>
+    </MetaShell>
   );
 }
 
@@ -888,7 +952,7 @@ function BudgetLine(p) {
       <Show when={b().allowed != null} fallback={"No Allowed Budget is set for this client, so there is no ceiling to check."}>
         Allowed Budget {fmtRs(b().allowed)}/day · already live {fmtRs(b().live)}/day · free {fmtRs(b().headroom)}/day
         <Show when={p.budget && b().headroom != null && Number(p.budget) > Number(b().headroom)}>
-          <span class="text-[#990010] font-semibold"> · this budget is over what is free</span>
+          <span class="text-[#d93025] font-semibold"> · this budget is over what is free</span>
         </Show>
       </Show>
     </p>
@@ -949,7 +1013,7 @@ export function AdSlot(p) {
     <div class={`rounded-xl border p-3.5 ${has() ? "border-[#cfe9dd] bg-[#f6fbf8] dark:bg-green-900/10" : "border-dashed border-[#d5d9e4]"}`}>
       <p class="font-semibold text-sm">{p.s.label}</p>
       <p class="text-xs text-[#8f96ad] mb-2">{p.s.hint}<Show when={p.s.ratio}> <span class="font-semibold">{p.s.ratio}</span></Show></p>
-      <Show when={has()} fallback={<p class="text-xs text-[#990010] mb-2">Not added yet</p>}>
+      <Show when={has()} fallback={<p class="text-xs text-[#d93025] mb-2">Not added yet</p>}>
         <Show when={c().thumbnail_url}><img src={c().thumbnail_url} class="w-full h-28 object-cover rounded-lg mb-2" alt="" /></Show>
         <p class="text-xs mb-1 break-all">{c().file_name ? `File: ${c().file_name}${c().file_size_mb ? ` (${c().file_size_mb} MB)` : ""}` : `From the Meta library: ${c().meta_video_id || c().meta_image_hash}`}{c().width && c().height ? ` · ${c().width}×${c().height}` : ""}</p>
         <p class="text-xs text-[#5d6478] mb-2">Ad name: <b class="font-mono">{c().ad_name}</b>{c().in_meta ? " · in Meta" : ""}</p>

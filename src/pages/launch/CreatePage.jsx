@@ -31,6 +31,10 @@ import LeadFormPreview from "./LeadFormPreview";
 import { AUTOFILL_CHANGE, AUTOFILL_TARGET, autofillText, canFill, slotsFrom, suggestedCplText } from "./launchFixes";
 import { Audience } from "./parts";
 import AboutChip from "../../components/kb/AboutChip";
+import MetaShell, { AajneetiMark } from "./meta/MetaShell";
+import MetaAdPreview from "./meta/MetaAdPreview";
+import useActiveSection from "./meta/useActiveSection";
+import { META_SECTION, CARD_PAD, BTN_SECONDARY, INK, MUTE, SECTION_H, BTN_GHOST } from "./meta/metaStyle";
 import {
   AI_LINE, CPL_FROM, DESCRIBE_HINT, MODES, MODE_LABEL, NEVER_AI, costCapText, pauseText,
 } from "../../utils/createCampaign";
@@ -176,14 +180,14 @@ export default function CreatePage(props) {
   };
 
   const ModeSwitch = (p) => (
-    <div class="inline-flex rounded-lg border border-[#e3e5ee] dark:border-gray-600 overflow-hidden text-xs font-semibold" role="group">
+    <div class="inline-flex rounded-md border border-[#c9cfd6] dark:border-[#3e4042] overflow-hidden text-[13px] font-semibold" role="group">
       <For each={MODES}>
         {(m) => {
           const allowed = () => section(p.s).modes.includes(m);
           return (
             <button
               type="button"
-              class={`px-2.5 py-1.5 ${modeOf(p.s) === m ? "bg-[#141826] text-white" : "bg-white dark:bg-gray-800 text-[#5d6478]"} disabled:opacity-40 disabled:cursor-not-allowed`}
+              class={`px-3 py-1.5 ${modeOf(p.s) === m ? "bg-[#0866ff] text-white" : "bg-white dark:bg-[#242526] text-[#606770] dark:text-[#b0b3b8] hover:bg-[#f0f2f5] dark:hover:bg-[#3e4042]"} disabled:opacity-40 disabled:cursor-not-allowed`}
               disabled={!editable() || !allowed() || !!busy()}
               title={allowed() ? "" : m === "ai" ? NEVER_AI[p.s] || "A person decides this." : "Type it in this section."}
               onClick={() => switchMode(p.s, m)}
@@ -201,10 +205,10 @@ export default function CreatePage(props) {
       <div class="mt-2 flex flex-wrap gap-1.5">
         <For each={l().chips[p.s]}>
           {(c) => (
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F7] dark:bg-[#1A2B45] px-2.5 py-1 text-xs">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-[#e7f0ff] dark:bg-[#0866ff]/20 text-[#1c1e21] dark:text-[#e4e6eb] px-2.5 py-1 text-[13px]">
               {c.label}
               <Show when={editable() && !p.readOnly}>
-                <button type="button" class="text-[#8f96ad] hover:text-[#990010] disabled:opacity-40" title="Take this off the draft"
+                <button type="button" class="text-[#606770] hover:text-[#0866ff] disabled:opacity-40" title="Take this off the draft"
                   disabled={!!busy()} onClick={() => dropChip(p.s, c)}>×</button>
               </Show>
             </span>
@@ -214,10 +218,11 @@ export default function CreatePage(props) {
     </Show>
   );
 
+  const sectionTitle = (k) => META_SECTION[k] || section(k).label;
   const Section = (p) => (
-    <Card class="p-4 mb-3">
+    <section id={`meta-${p.s}`} class={`${CARD_PAD} mb-4 scroll-mt-20`}>
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h2 class="text-base font-bold text-[#141826] dark:text-gray-50">{section(p.s).label}<Show when={p.needed}><span class="ml-1 text-xs font-semibold text-[#990010]">needed</span></Show></h2>
+        <h2 class={SECTION_H}>{sectionTitle(p.s)}<Show when={p.needed}><span class="ml-2 text-[12px] font-semibold text-[#d93025] uppercase tracking-wider">needed</span></Show></h2>
         <ModeSwitch s={p.s} />
       </div>
       <Switch fallback={p.children}>
@@ -233,21 +238,21 @@ export default function CreatePage(props) {
         <Match when={modeOf(p.s) === "ai"}>
           <p class="text-sm text-[#5d6478] dark:text-gray-400">
             {AI_LINE}.{" "}
-            <button type="button" class="text-xs font-semibold text-[#990010] underline" onClick={() => setLooking(p.s, !looking[p.s])}>
+            <button type="button" class="text-[13px] font-semibold text-[#0866ff] hover:underline" onClick={() => setLooking(p.s, !looking[p.s])}>
               {looking[p.s] ? "Hide" : "Look"}
             </button>
           </p>
           <Show when={looking[p.s]}>
             <Chips s={p.s} readOnly empty="Nothing chosen yet. Claude fills this in the chat, in its next reply to you." />
             <Show when={editable()}>
-              <button type="button" class="mt-2 text-xs font-semibold text-[#990010] underline" onClick={() => switchMode(p.s, "type")}>
+              <button type="button" class="mt-2 text-[13px] font-semibold text-[#0866ff] hover:underline" onClick={() => switchMode(p.s, "type")}>
                 Change it myself
               </button>
             </Show>
           </Show>
         </Match>
       </Switch>
-    </Card>
+    </section>
   );
 
   // ---------------------------------------------------------------- Page and lead form
@@ -380,48 +385,113 @@ export default function CreatePage(props) {
       <span class="block mt-1 text-xs text-[#8f96ad]">
         {autofillText(p.k, using(p.k))}{" "}
         <Show when={!locked(AUTOFILL_TARGET[p.k]?.[0])}>
-          <button type="button" class="font-semibold text-[#990010] underline" onClick={() => focusField(p.k)}>{AUTOFILL_CHANGE}</button>
+          <button type="button" class="font-semibold text-[#0866ff] hover:underline" onClick={() => focusField(p.k)}>{AUTOFILL_CHANGE}</button>
         </Show>
       </span>
     </Show>
   );
 
-  return (
-    <div class="px-4 sm:px-6 lg:px-8 py-6">
-      <button class="text-sm text-[#5d6478] hover:text-[#990010] mb-3" onClick={props.onBack}>← All launches</button>
-      <ErrorNote error={err()} />
-      {/* Fix 10: the one banner while Meta writes are off on the server */}
-      <PreviewBanner options={opts()?.data} />
-      <Show when={l()} fallback={<Show when={!err()}><Loading /></Show>}>
-        <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-2 mb-1">
-              <Badge tone="navy">Create new campaign</Badge>
-              <Badge tone={STATUS_TONE[l().status]}>{l().status_label}</Badge>
-              <span class="text-xs text-[#8f96ad]">{l().client_name}<PilotBadge clientId={l().client_id} name={l().client_name} /></span>
-            </div>
-            <div class="flex items-center gap-2 flex-wrap">
-          <h1 class="text-xl font-extrabold text-[#141826] dark:text-gray-50 break-words">{l().display_name}</h1>
-          <AboutChip />
-        </div>
-            <p class="text-xs text-[#8f96ad] mt-0.5">
-              {l().campaign_name ? "The campaign name, made from the project, the budget, the date and your name." : "The campaign gets its name once the project and the budget are set."}
-            </p>
-          </div>
-          <Button onClick={() => props.onClassic(props.id)} title="Quick launch and the full form, for this same draft, with their own Create button.">
-            Switch to classic form
-          </Button>
-        </div>
+  // Which sections the server considers filled / blocked, for the step rail.
+  const sectionDone = () => {
+    const d = new Set();
+    if (f.project_nomen && f.ad_account_id) d.add("project");
+    if (f.daily_budget !== "" && f.ideal_cpl !== "" && f.start_date) d.add("budget");
+    if (f.page_id && f.lead_form_id) d.add("page");
+    const t = f.targeting || {};
+    if ((t.cities && t.cities.length) || (t.pins && t.pins.length)) d.add("audience");
+    if ((l()?.creatives || []).length) d.add("ads");
+    if (f.primary_text && f.headline && f.cta_type) d.add("text");
+    return d;
+  };
+  const sectionBlocked = () => {
+    const b = new Set();
+    for (const p of (l()?.prelaunch?.problems || [])) {
+      // Server tags each blocker with the section it belongs to; fall back to project.
+      b.add(p.section || "project");
+    }
+    return b;
+  };
+  const { active, goTo } = useActiveSection(["project", "budget", "audience", "page", "ads", "text"]);
 
+  return (
+    <Show when={l()} fallback={
+      <div class="px-4 py-10">
+        <ErrorNote error={err()} />
+        <Show when={!err()}><Loading /></Show>
+      </div>
+    }>
+      <MetaShell
+        rail={{ active: active(), done: sectionDone(), blocked: sectionBlocked(), onPick: goTo }}
+        preview={
+          <aside id="meta-chat" class="w-full lg:w-[400px] shrink-0 lg:sticky lg:top-4 space-y-4 scroll-mt-20">
+            <details open class="group">
+              <summary class={`cursor-pointer list-none text-[13px] font-semibold ${MUTE} mb-2`}>
+                Ad preview <span class="font-normal">(click to fold)</span>
+              </summary>
+              <MetaAdPreview inColumn
+                page_name={f.page_name || l().page_name}
+                primary_text={f.primary_text}
+                headline={f.headline}
+                description={f.description}
+                cta_label={CTA_LABEL?.[f.cta_type] || "Learn more"}
+                ads={l().creatives || []}
+              />
+            </details>
+            <Show when={l().chat_thread_id} fallback={
+              <div class={`${CARD_PAD} text-[14px] ${MUTE}`}>
+                This draft has no open chat with Claude. Fill it in here, or use the classic form.
+              </div>
+            }>
+              <ChatThread id={l().chat_thread_id} embedded noSide poke={poke()} onState={onChat} />
+            </Show>
+          </aside>
+        }
+        header={
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2 mb-1">
+                <AajneetiMark />
+                <Badge tone="navy">Create new campaign</Badge>
+                <Badge tone={STATUS_TONE[l().status]}>{l().status_label}</Badge>
+                <span class={`text-[12.5px] ${MUTE}`}>{l().client_name}<PilotBadge clientId={l().client_id} name={l().client_name} /></span>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 class={`text-[22px] font-bold ${INK} break-words leading-tight`}>{l().display_name}</h1>
+                <AboutChip />
+              </div>
+              <p class={`text-[13px] ${MUTE} mt-0.5`}>
+                {l().campaign_name ? "Campaign name made from the project, the budget, the date and your name." : "The campaign gets its name once the project and the budget are set."}
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" class={BTN_GHOST} onClick={props.onBack}>← All launches</button>
+              <button type="button" class={BTN_SECONDARY} onClick={() => props.onClassic(props.id)}
+                title="Quick launch and the full form, for this same draft, with their own Create button.">
+                Switch to classic form
+              </button>
+            </div>
+          </div>
+        }
+        publish={{
+          label: "Review and publish in chat",
+          title: "Create is Claude's button in the chat, after the plan is agreed.",
+          onClick: () => {
+            const el = document.getElementById("meta-chat");
+            if (el) { const top = el.getBoundingClientRect().top + window.scrollY - 60; window.scrollTo({ top, behavior: "smooth" }); }
+          },
+          left: l().campaign_name
+            ? `Draft: ${l().campaign_name}. Claude creates it in the chat when the plan is agreed.`
+            : "Fill in the project and the budget to see the campaign name.",
+        }}
+      >
+        <ErrorNote error={err()} />
+        <PreviewBanner options={opts()?.data} />
         <Show when={!editable()}>
-          <div class="mb-4 rounded-lg border border-[#e3e5ee] bg-[#F1F4F9] dark:bg-gray-800 px-4 py-3 text-sm text-[#5d6478]">
+          <div class="mb-4 rounded-md border border-[#dcdfe3] bg-[#e4e6eb]/40 dark:border-[#3e4042] dark:bg-[#3a3b3c]/40 px-4 py-3 text-[14px] text-[#606770] dark:text-[#b0b3b8]">
             This campaign is {l().status_label.toLowerCase()} and can't be changed here. The classic form shows where it is.
           </div>
         </Show>
-
-        <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_440px] items-start">
-          {/* ── The form ─────────────────────────────────────────── */}
-          <div class="min-w-0">
+        <div class="min-w-0">
             {/* Fix 1: every blocker and warning at once, with the button that fixes each */}
             <Show when={editable() && l().project_id}>
               <PrelaunchList clientId={l().client_id} projectId={l().project_id} launchId={props.id} version={ver()} toast={toast}
@@ -430,7 +500,7 @@ export default function CreatePage(props) {
             <Section s="project" needed={!f.project_nomen}>
               <div class="grid sm:grid-cols-2 gap-x-4">
                 <Field label="Client"><p class="py-2 text-sm font-semibold">{l().client_name}</p></Field>
-                <Field label="Project (as in the Nomenclature sheet)">
+                <Field label="Project (AAJneeti)">
                   <input class={inputCls} list="create-projects" disabled={locked("project_nomen")} value={f.project_nomen}
                     placeholder="e.g. DurgaResidency" onInput={(e) => set("project_nomen", e.currentTarget.value)}
                     onChange={() => save(["project_nomen"])} />
@@ -440,7 +510,7 @@ export default function CreatePage(props) {
                     <AskIdealCpl variant="line" projectId={l().project_id} clientId={l().client_id} launchId={props.id} class="mt-1.5" />
                   </Show>
                 </Field>
-                <Field label="Meta ad account">
+                <Field label="Ad account">
                   <select ref={acctEl} class={inputCls} disabled={locked("ad_account_id")} value={f.ad_account_id ?? ""}
                     onChange={(e) => { set("ad_account_id", e.currentTarget.value ? Number(e.currentTarget.value) : ""); save(["ad_account_id"]); }}>
                     <option value="">Choose</option>
@@ -450,7 +520,7 @@ export default function CreatePage(props) {
                   </select>
                   <Using k="ad_account" />
                 </Field>
-                <Field label="Your name in the campaign name">
+                <Field label="Campaign name — your part">
                   <input class={inputCls} disabled={locked("name_owner")} value={f.name_owner}
                     onInput={(e) => set("name_owner", e.currentTarget.value)} onChange={() => save(["name_owner"])} />
                 </Field>
@@ -459,7 +529,7 @@ export default function CreatePage(props) {
 
             <Section s="budget" needed={f.daily_budget === "" || f.ideal_cpl === ""}>
               <div class="grid sm:grid-cols-2 gap-x-4">
-                <Field label="Daily budget (₹)">
+                <Field label="Daily budget">
                   <input class={inputCls} type="number" min="100" step="50" disabled={locked("daily_budget")} value={f.daily_budget ?? ""}
                     onInput={(e) => set("daily_budget", e.currentTarget.value)} onChange={() => save(["daily_budget"])} />
                   <Show when={l().budget?.allowed != null}>
@@ -478,19 +548,19 @@ export default function CreatePage(props) {
                     <span class="block mt-1 text-xs text-[#8f96ad]">
                       {suggestedCplText(autoCpl().suggested_cpl)}{" "}
                       <Show when={editable()}>
-                        <button type="button" class="font-semibold text-[#990010] underline"
+                        <button type="button" class="font-semibold text-[#0866ff] hover:underline"
                           onClick={() => { set("ideal_cpl", String(Number(autoCpl().suggested_cpl.value))); save(["ideal_cpl"]); }}>Use it</button>
                       </Show>
                     </span>
                   </Show>
                   <Show when={f.ideal_cpl === "" && editable()}>
                     <Show when={suggested()} fallback={
-                      <button type="button" class="mt-1 text-xs font-semibold text-[#990010] underline disabled:opacity-50"
+                      <button type="button" class="mt-1 text-[13px] font-semibold text-[#0866ff] hover:underline disabled:opacity-50"
                         disabled={!!busy() || !f.ad_account_id || !f.project_nomen} onClick={askSuggestion}>
                         {busy() === "suggest" ? "Looking at past campaigns…" : "Suggest one from past campaigns"}
                       </button>
                     }>
-                      <button type="button" class="mt-1 text-xs font-semibold text-[#990010] underline" onClick={useSuggested}>
+                      <button type="button" class="mt-1 text-[13px] font-semibold text-[#0866ff] hover:underline" onClick={useSuggested}>
                         Use {fmtRs(suggested().likely)} (suggested, {fmtRs(suggested().low)} to {fmtRs(suggested().high)})
                       </button>
                     </Show>
@@ -525,7 +595,7 @@ export default function CreatePage(props) {
             <Section s="page" needed={!f.page_id || !f.lead_form_id}>
               <Show when={acct()} fallback={<p class="text-sm text-[#8f96ad]">Choose the ad account first (Client and project).</p>}>
                 <div class="grid sm:grid-cols-2 gap-x-4">
-                  <Field label="Page">
+                  <Field label="Facebook Page">
                     <select ref={pageEl} class={inputCls} disabled={locked("page_id")} value={f.page_id} onChange={(e) => pickPage(e.currentTarget.value)}>
                       <option value="">{pages.loading ? "Loading Pages…" : "Choose"}</option>
                       <Show when={f.page_id && !pageList().some((x) => x.id === f.page_id)}><option value={f.page_id}>{f.page_name || f.page_id}</option></Show>
@@ -534,7 +604,7 @@ export default function CreatePage(props) {
                     <Show when={pages()?.error}><p class="text-xs text-[#B07A14] mt-1">Couldn't list Pages from Meta ({pages().error}).</p></Show>
                     <Using k="page" />
                   </Field>
-                  <Field label="Lead form">
+                  <Field label="Instant form">
                     <Show when={f.page_id} fallback={<p class="text-sm text-[#8f96ad] py-2">Choose the Page first.</p>}>
                       <div class="flex gap-2">
                         <select ref={formEl} class={inputCls} disabled={!editable()} value={f.lead_form_id} onChange={(e) => pickForm(e.currentTarget.value)}>
@@ -619,14 +689,14 @@ export default function CreatePage(props) {
                     <p class="mt-2 text-xs text-[#5d6478]">Ideal CPL {fmtRs(plan().ideal_cpl)}: {plan().cpl_basis}</p>
                   </Show>
                   <Show when={plan().changed_since}>
-                    <p class="mt-2 text-xs text-[#990010]">The draft changed after this card. Ask Claude to post it again before you create.</p>
+                    <p class="mt-2 text-xs text-[#d93025]">The draft changed after this card. Ask Claude to post it again before you create.</p>
                   </Show>
                 </div>
               </Show>
               <Show when={editable() && problems().length}>
                 <div class="mt-3 rounded-lg bg-[#fbe9ea] dark:bg-red-900/20 px-3 py-2">
-                  <p class="text-xs font-semibold text-[#990010]">Before it can be created ({problems().length})</p>
-                  <ul class="mt-1 max-h-[30vh] overflow-y-auto text-sm text-[#990010] list-disc pl-5 space-y-0.5"><For each={problems()}>{(p) => <li>{p}</li>}</For></ul>
+                  <p class="text-xs font-semibold text-[#d93025]">Before it can be created ({problems().length})</p>
+                  <ul class="mt-1 max-h-[30vh] overflow-y-auto text-sm text-[#d93025] list-disc pl-5 space-y-0.5"><For each={problems()}>{(p) => <li>{p}</li>}</For></ul>
                 </div>
               </Show>
               <Show when={l().warnings?.length}>
@@ -644,21 +714,10 @@ export default function CreatePage(props) {
             </Show>
           </div>
 
-          {/* ── Claude ───────────────────────────────────────────── */}
-          <div class="min-w-0 lg:sticky lg:top-4">
-            <Show when={l().chat_thread_id} fallback={
-              <Card class="p-4 text-sm text-[#5d6478]">
-                This draft has no open chat with Claude. Fill it in here, or use the classic form.
-              </Card>
-            }>
-              <ChatThread id={l().chat_thread_id} embedded noSide poke={poke()} onState={onChat} />
-            </Show>
-          </div>
-        </div>
-      </Show>
+      </MetaShell>
       <LeadFormPreview open={leadForm()} launchId={props.id} toast={toast} onClose={() => setLeadForm(false)}
         onAttached={() => { load(); told(); }} />
       <toast.View />
-    </div>
+    </Show>
   );
 }
