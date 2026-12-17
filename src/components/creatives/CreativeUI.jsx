@@ -8,6 +8,7 @@ import {
   Show,
 } from "solid-js";
 import { Portal } from "solid-js/web";
+import AboutChip from "../kb/AboutChip";
 import {
   KINDS,
   fetchNomenOptions,
@@ -48,9 +49,12 @@ export function PageShell(props) {
           <p class="text-xs font-bold uppercase tracking-[0.12em] text-[#990010] dark:text-red-300 mb-1.5">
             {props.eyebrow ?? "Creatives"}
           </p>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-2xl font-bold text-[#141826] dark:text-white mb-1">
             {props.title}
           </h1>
+          <AboutChip />
+        </div>
           <Show when={props.subtitle}>
             <p class="text-md text-[#5d6478] dark:text-gray-400 max-w-2xl">
               {props.subtitle}

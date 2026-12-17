@@ -51,6 +51,7 @@ import {
 import FilterGroup, { AXIS_ICON } from "../../../components/filters/FilterGroup";
 import FilterPill from "../../../components/filters/FilterPill";
 import { canSeeDrive, fetchDriveLinks } from "../../../services/drive";
+import AboutChip from "../../../components/kb/AboutChip";
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -824,6 +825,7 @@ export default function Clients() {
         <div>
           {/* Matches the dashboard's heading treatment: crimson→gold tile,
               same gradient across the word. */}
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="flex items-center gap-2.5 text-2xl font-semibold tracking-tight">
             <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-crimson-dark to-brand-crimson text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
               <svg
@@ -844,6 +846,8 @@ export default function Clients() {
               Clients
             </span>
           </h1>
+          <AboutChip />
+        </div>
           {/* pl-[46px] = tile (36px) + gap (10px), so this starts under the
               heading text rather than under the icon. */}
           <p class="pl-[46px] text-sm text-gray-500 dark:text-gray-400 mt-0.5">

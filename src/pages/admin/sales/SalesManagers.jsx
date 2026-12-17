@@ -13,6 +13,7 @@ import {
   TONE_NAVY,
 } from "../../../components/sales/salesFormat";
 import { CMChips, MoneyTilesRow, PaymentsTable } from "../../../components/sales/salesUI";
+import AboutChip from "../../../components/kb/AboutChip";
 
 const slugify = (name) =>
   String(name ?? "")
@@ -154,9 +155,12 @@ export default function SalesManagers() {
           <p class="text-xs font-bold uppercase tracking-[0.12em] text-[#990010] mb-1.5">
             Admin · Team
           </p>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-2xl font-bold text-[#141826] dark:text-white mb-1">
             Sales Managers
           </h1>
+          <AboutChip />
+        </div>
           <p class="text-md text-[#5d6478] dark:text-gray-400">
             {managers().length} on the roster · open one to see their clients and
             this month's payments.

@@ -30,6 +30,7 @@ import {
   labelClass,
 } from "../../components/payments/paymentsFormat";
 import { sumMoney } from "../../components/sales/salesFormat";
+import AboutChip from "../../components/kb/AboutChip";
 
 // ─── Payments ledger (accounts / admin) ───────────────────────────────────────
 // The accounts desk's primary screen, and — with `lockDocsStatus="pending"` —
@@ -392,9 +393,12 @@ export default function PaymentsList(props) {
           <p class="text-xs font-bold uppercase tracking-[0.12em] text-[#990010] mb-1.5">
             {props.kicker ?? "Accounts"}
           </p>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-2xl font-bold text-[#141826] dark:text-white mb-1">
             {props.title ?? "Payments"}
           </h1>
+          <AboutChip />
+        </div>
           <p class="text-md text-[#5d6478] dark:text-gray-400 max-w-2xl">
             {props.blurb ??
               "Every payment recorded across all clients. Amounts count towards the client's received total as soon as they're entered."}

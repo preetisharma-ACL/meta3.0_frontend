@@ -12,6 +12,7 @@ import { scopeKey } from "../../stores/cmScope";
 import { isGlobalRead, currentUser } from "../../stores/currentUser";
 import Avatar from "../../components/common/Avatar";
 import useColumnSort from "../../components/Columnsorting";
+import AboutChip from "../../components/kb/AboutChip";
 import ClientTypeFilter, {
   DEFAULT_CLIENT_TYPES,
   toggleClientTypeIn,
@@ -841,6 +842,7 @@ export default function AccountFunding() {
               this section's sidebar glyph, gradient wordmark, supporting lines
               indented by tile (36px) + gap (10px). */}
           
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="flex items-center gap-2.5 text-2xl font-bold tracking-tight">
             <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-crimson-dark to-brand-crimson text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
               <svg
@@ -861,6 +863,8 @@ export default function AccountFunding() {
               Account Funding
             </span>
           </h1>
+          <AboutChip />
+        </div>
           <p class="pl-[46px] text-sm text-[#5d6478] dark:text-gray-400 mt-1">
             GST-inclusive 24-hour funding requirement per ad account, sorted by
             shortfall.

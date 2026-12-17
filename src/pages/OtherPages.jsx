@@ -1,8 +1,12 @@
+import AboutChip from "../components/kb/AboutChip";
 
 // export function Leads() {
 //     return (
 //         <div class="p-6">
-//             <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Leads</h1>
+//             <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Leads</h1>
+          <AboutChip />
+        </div>
 //             <p class="text-gray-600 dark:text-gray-400 mt-2">Track and manage your leads</p>
 //             <div class="mt-4 inline-flex items-center px-3 py-1 rounded-full bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300">
 //                 <span class="text-sm font-semibold">12 New Leads</span>

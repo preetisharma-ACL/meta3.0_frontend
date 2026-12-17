@@ -26,6 +26,7 @@ import {
 import { readLeadBreakdown, showsReplacement } from "../services/leadReplacement";
 import PayNowModal from "../components/billing/PayNowModal";
 import OnlinePaymentsTable from "../components/billing/OnlinePaymentsTable";
+import AboutChip from "../components/kb/AboutChip";
 import {
   fetchPaySummary,
   fetchPayOrders,
@@ -1813,12 +1814,15 @@ export default function Billing() {
       <div class=" mx-auto">
         {/* Header — title + tabs on one baseline, like the reference */}
         <header class="flex flex-wrap items-baseline justify-between gap-3">
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-2xl font-semibold tracking-tight text-gray-900 dark:text-gray-100">
             Billing{" "}
             <span class="font-medium text-gray-500 dark:text-gray-400">
               · {monthLabel()}
             </span>
           </h1>
+          <AboutChip />
+        </div>
           <div class="flex flex-wrap items-center gap-5">
             <nav class="flex gap-6 text-md font-medium">
               <For each={tabs}>

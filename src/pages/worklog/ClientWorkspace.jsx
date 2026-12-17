@@ -19,6 +19,7 @@ import LogComplaintModal from "../../components/worklog/LogComplaintModal";
 import AssignTaskModal from "../../components/worklog/AssignTaskModal";
 import ResolveComplaintModal from "../../components/worklog/ResolveComplaintModal";
 import ComplaintDetailModal from "../../components/worklog/ComplaintDetailModal";
+import AboutChip from "../../components/kb/AboutChip";
 import {
   CATEGORY_LABEL,
   CATEGORY_OPTIONS,
@@ -249,7 +250,10 @@ export default function ClientWorkspace() {
         <div class="ch-top">
           <div class="ch-logo">{initials()}</div>
           <div style="min-width:0">
-            <h1 class="ch-name">{clientName()}</h1>
+            <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="ch-name">{clientName()}</h1>
+          <AboutChip />
+        </div>
             <div class="ch-meta">
               <span class="mono">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

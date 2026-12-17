@@ -62,6 +62,7 @@ import {
 } from "../../services/clientStatus";
 import RowsPerPageSelect from "../../components/common/RowsPerPageSelect";
 import { loadErrorMessage } from "../../utils/apiErrors";
+import AboutChip from "../../components/kb/AboutChip";
 
 // ─── Command ──────────────────────────────────────────────────────────────────
 // One row per client, every operational number the desk works from in the
@@ -480,6 +481,7 @@ export default function CommandBoard() {
       {/* ══ Header ══ */}
       <div class="flex items-start justify-between gap-3 flex-wrap mb-6">
         <div>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="flex items-center gap-2.5 text-2xl font-semibold tracking-tight">
             <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-crimson-dark to-brand-crimson text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
               <svg
@@ -498,6 +500,8 @@ export default function CommandBoard() {
               Campaign Analysis
             </span>
           </h1>
+          <AboutChip />
+        </div>
           <p class="pl-[46px] text-sm text-gray-500 dark:text-gray-400 mt-0.5">
             Every client on one page: what's live, what it spends, what it
             returns, what's owed and who owns it.

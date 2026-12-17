@@ -20,6 +20,7 @@ import { currentUser, cmTier, canWriteCampaigns } from "../stores/currentUser";
 import { tierLabel as cmTierLabel } from "../utils/cmTiers";
 import CMHierarchy from "../components/CMHierarchy";
 import CampaignStatusControl from "../components/CampaignStatusControl";
+import AboutChip from "../components/kb/AboutChip";
 
 // ─── Formatting helpers (match existing dashboards) ───────────────────────────
 const fmtMoney = (val) => {
@@ -855,9 +856,12 @@ export default function CMDashboard() {
           <p class="text-xs font-bold uppercase tracking-[0.12em] text-[#990010] mb-1.5">
             Campaign manager · Live view
           </p>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-2xl font-bold text-[#141826] dark:text-white mb-1">
             Campaign Manager Dashboard
           </h1>
+          <AboutChip />
+        </div>
           <p class="text-md text-[#5d6478] dark:text-gray-400 flex items-center gap-2 flex-wrap">
             {currentUser.email}
             <Show when={tierLabel()}>

@@ -1,6 +1,7 @@
 import { createSignal, createMemo, For, Show } from "solid-js";
 import { A } from "@solidjs/router";
 import { DateRangeFilter } from "../components/DateRangeFilter";
+import AboutChip from "../components/kb/AboutChip";
 
 export default function Dashboard() {
     // const [selectedYear, setSelectedYear] = createSignal('2024');
@@ -236,7 +237,10 @@ export default function Dashboard() {
         <div class="p-6 space-y-6">
             {/* Header */}
             <div>
-                <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Client Dashboard</h1>
+                <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Client Dashboard</h1>
+          <AboutChip />
+        </div>
                 <p class="text-gray-600 dark:text-gray-400 mt-1">
                     Welcome back! Here's what's happening with your sales pipeline today.
                 </p>

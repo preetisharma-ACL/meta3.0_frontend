@@ -36,6 +36,7 @@ import CampaignOwnershipControl from "../components/campaignOwnership/CampaignOw
 import WearingOutChip from "../components/growth/WearingOutChip";
 import AskIdealCpl from "../components/cpl/AskIdealCpl";
 import { DateRangeFilter } from "../components/DateRangeFilter";
+import AboutChip from "../components/kb/AboutChip";
 // ROAS is hidden for every role. Meta has no sale value for a real estate lead,
 // so the figure is always empty; it comes back once booking values are imported
 // from the CRM. Flip this to true then.
@@ -187,12 +188,15 @@ export default function CampaignDetails() {
       {/* Header */}
       <div class="flex flex-col gap-4">
         <div>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="md:text-2xl text-xl font-semibold text-gray-800 dark:text-white">
             Campaign Details :
             {isAdmin() ? campaign()?.name : shownName()}
             {/* Staff only (the chip reads nothing for a client login): an ad here is wearing out. */}
             <WearingOutChip campaignId={campaignId} class="ml-2" />
           </h1>
+          <AboutChip />
+        </div>
         </div>
 
         <div class="flex items-center gap-3 flex-wrap">

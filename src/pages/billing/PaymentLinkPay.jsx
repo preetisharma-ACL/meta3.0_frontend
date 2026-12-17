@@ -1,6 +1,7 @@
 import { createSignal, createResource, For, Show } from "solid-js";
 import { useParams } from "@solidjs/router";
 import { errorMessage } from "../../utils/apiErrors";
+import AboutChip from "../../components/kb/AboutChip";
 import {
   fetchPaymentLink,
   startLinkPayment,
@@ -83,9 +84,12 @@ export default function PaymentLinkPay() {
           <p class="text-xs font-bold uppercase tracking-[0.18em] text-[#990010]">
             AAJneeti
           </p>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="mt-1 text-xl font-bold text-[#141826] dark:text-white">
             Payment request
           </h1>
+          <AboutChip />
+        </div>
         </div>
 
         {/* ── Loading ── */}

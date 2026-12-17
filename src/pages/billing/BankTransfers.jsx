@@ -9,6 +9,7 @@ import {
   RejectTransferModal,
 } from "../../components/billing/TransferReviewModals";
 import { refreshBankTransfersBadge } from "../../stores/bankTransfersBadge";
+import AboutChip from "../../components/kb/AboutChip";
 import {
   fetchBankTransfers,
   fetchProofBlobUrl,
@@ -111,9 +112,12 @@ export default function BankTransfers() {
           <p class="text-xs font-bold uppercase tracking-[0.12em] text-[#990010] mb-1.5">
             Client Billing
           </p>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-2xl font-bold text-[#141826] dark:text-white mb-1">
             Bank transfers to verify
           </h1>
+          <AboutChip />
+        </div>
           <p class="text-md text-[#5d6478] dark:text-gray-400 max-w-2xl">
             Payments clients made by NEFT, RTGS, IMPS or UPI and reported here.
             Nothing is credited until you verify it against the bank statement.

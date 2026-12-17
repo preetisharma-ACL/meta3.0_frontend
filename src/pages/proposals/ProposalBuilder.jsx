@@ -27,6 +27,7 @@ import {
 import BuilderChat from "../../components/proposals/BuilderChat";
 import BuilderForm from "../../components/proposals/BuilderForm";
 import BuilderPreview from "../../components/proposals/BuilderPreview";
+import AboutChip from "../../components/kb/AboutChip";
 
 // ─── Proposal builder (/proposals/:id) ────────────────────────────────────────
 // Three panels: chat with the AI (left), the inputs + checks + copy (middle)
@@ -400,9 +401,12 @@ function Builder(props) {
             </A>
             <div class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
               <span class="font-mono text-sm font-bold text-[#990010] dark:text-red-300">{d().number}</span>
-              <h1 class="text-xl font-bold text-[#141826] dark:text-white truncate max-w-full" title={title()}>
+              <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-xl font-bold text-[#141826] dark:text-white truncate max-w-full" title={title()}>
                 {title()}
               </h1>
+          <AboutChip />
+        </div>
               <ConfirmedBadge confirmed={!!d().confirmed} />
               <SaveStatus state={saveState()} error={saveError()} onRetry={() => flush().catch(() => {})} />
             </div>

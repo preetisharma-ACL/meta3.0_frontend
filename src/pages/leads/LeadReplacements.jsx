@@ -15,6 +15,7 @@ import Avatar from "../../components/common/Avatar";
 import RowsPerPageSelect from "../../components/common/RowsPerPageSelect";
 import SuccessToast, { showToast } from "../../components/common/SuccessToast";
 import SortBtn from "../../components/common/SortBtn";
+import AboutChip from "../../components/kb/AboutChip";
 import {
   sortRows,
   nextSort,
@@ -247,6 +248,7 @@ export default function LeadReplacements() {
           {/* Same heading treatment as the dashboard: crimson→gold tile with
               this section's sidebar glyph, gradient wordmark, description
               indented by tile (36px) + gap (10px). */}
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="flex items-center gap-2.5 text-2xl font-bold tracking-tight">
             <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-crimson-dark to-brand-crimson text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
               <svg
@@ -267,6 +269,8 @@ export default function LeadReplacements() {
               Lead Replacements
             </span>
           </h1>
+          <AboutChip />
+        </div>
           <p class="pl-[46px] text-sm text-brand-mute dark:text-gray-400 mt-0.5">
             Leads credited back to CPL and hybrid clients. Billable leads =
             generated − replaced.

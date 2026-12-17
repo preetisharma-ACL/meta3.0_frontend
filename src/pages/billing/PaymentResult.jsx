@@ -13,6 +13,7 @@ import {
   POLL_WINDOW_MS,
 } from "../../services/hdfcPay";
 import { OrderStatusBadge } from "../../components/billing/payStatus";
+import AboutChip from "../../components/kb/AboutChip";
 
 // ─── /payment-result ──────────────────────────────────────────────────────────
 // Where the HDFC gateway returns the browser. A PUBLIC route, mounted outside
@@ -139,9 +140,12 @@ export default function PaymentResult() {
           <p class="text-xs font-bold uppercase tracking-[0.18em] text-[#990010]">
             AAJneeti
           </p>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="mt-1 text-xl font-bold text-[#141826] dark:text-white">
             Payment result
           </h1>
+          <AboutChip />
+        </div>
         </div>
 
         {/* ── Nothing to read ── */}

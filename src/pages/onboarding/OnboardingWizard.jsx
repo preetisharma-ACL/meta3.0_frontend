@@ -6,6 +6,7 @@ import {
   Show,
 } from "solid-js";
 import { A } from "@solidjs/router";
+import AboutChip from "../../components/kb/AboutChip";
 import {
   fetchOnboardingOptions,
   createOnboardedUser,
@@ -723,9 +724,12 @@ export default function OnboardingWizard() {
           <p class="text-xs font-bold uppercase tracking-[0.12em] text-[#990010] mb-1.5">
             Onboarding
           </p>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-2xl font-bold text-[#141826] dark:text-white mb-1">
             Create a user
           </h1>
+          <AboutChip />
+        </div>
           <p class="text-md text-[#5d6478] dark:text-gray-400 max-w-2xl">
             Sets up the login and its role profile in one go. Nothing is created
             unless every part succeeds, so a rejected form is safe to correct and

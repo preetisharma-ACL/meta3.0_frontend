@@ -2,6 +2,7 @@ import { createSignal, createEffect, Show, For } from "solid-js";
 import { useDialog } from "../../utils/useDialog";
 import { Navigate } from "@solidjs/router";
 import { currentUser, isSuperuser } from "../../stores/currentUser";
+import AboutChip from "../../components/kb/AboutChip";
 
 // ─── Shared bits for the Control Centre screens ───────────────────────────────
 
@@ -45,9 +46,12 @@ export function PageHead(props) {
         <Show when={props.crumbs}>
           <p class="mb-1 text-xs text-gray-500 dark:text-gray-400 [overflow-wrap:anywhere]">{props.crumbs}</p>
         </Show>
-        <h1 class="text-2xl font-semibold tracking-tight text-gray-900 dark:text-white [overflow-wrap:anywhere]">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-2xl font-semibold tracking-tight text-gray-900 dark:text-white [overflow-wrap:anywhere]">
           {props.title}
         </h1>
+          <AboutChip />
+        </div>
         <Show when={props.subtitle}>
           <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400 [overflow-wrap:anywhere]">{props.subtitle}</p>
         </Show>

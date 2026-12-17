@@ -13,6 +13,7 @@ import { fetchHierarchyClients } from "../services/cm";
 import { currentUser } from "../stores/currentUser";
 import RowsPerPageSelect from "../components/common/RowsPerPageSelect";
 import Avatar from "../components/common/Avatar";
+import AboutChip from "../components/kb/AboutChip";
 
 // ─── Activity Log ─────────────────────────────────────────────────────────────
 // Read-only view of the append-only activity trail (GET /api/activity/). There is
@@ -1133,9 +1134,12 @@ export default function Activity() {
             <p class="text-xs font-bold uppercase tracking-[0.12em] text-[#990010] mb-1">
               Audit trail
             </p>
-            <h1 class="text-2xl font-bold text-[#141826] dark:text-white tracking-tight">
+            <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-2xl font-bold text-[#141826] dark:text-white tracking-tight">
               Activity Log
             </h1>
+          <AboutChip />
+        </div>
             <p class="text-sm text-[#5d6478] dark:text-gray-400 mt-0.5">
               A permanent, append-only record of actions taken in the dashboard.
             </p>

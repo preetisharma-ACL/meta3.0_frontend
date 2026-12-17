@@ -38,6 +38,7 @@ import {
 } from "../../services/chat";
 import { isAdmin } from "../../stores/currentUser";
 import DraftPanel, { ChangePanel } from "./DraftPanel";
+import AboutChip from "../../components/kb/AboutChip";
 
 const POLL_MS = 2000;
 const ACCEPT = "video/mp4,video/quicktime,image/jpeg,image/png,.mp4,.mov,.m4v,.jpg,.jpeg,.png";
@@ -413,9 +414,12 @@ export default function ChatThread(props) {
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div class="min-w-0">
           <button class="text-sm font-semibold text-[#990010]" onClick={() => props.onBack()}>← All chats</button>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="mt-1 text-xl font-extrabold text-[#141826] dark:text-gray-50 truncate">
             {thread()?.title || thread()?.campaign_name || (thread()?.kind === "help" ? "About a campaign" : "New campaign")}
           </h1>
+          <AboutChip />
+        </div>
           <Show when={thread()}>
             <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#5d6478]">
               <Badge tone="navy">{thread().kind === "help" ? "About a campaign" : isCampaign() ? "Campaign chat" : isGroup() ? "Several campaigns" : "New campaign"}</Badge>

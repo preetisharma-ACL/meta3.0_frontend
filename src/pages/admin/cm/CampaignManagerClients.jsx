@@ -36,6 +36,7 @@ import { canSeeValueTier } from "../../../stores/currentUser";
 import FilterGroup, { AXIS_ICON } from "../../../components/filters/FilterGroup";
 import FilterPill from "../../../components/filters/FilterPill";
 import CampaignActivityBadge from "../../../components/clientActivity/CampaignActivityBadge";
+import AboutChip from "../../../components/kb/AboutChip";
 import {
   ACTIVITY_FILTERS,
   ACTIVITY_MISMATCH,
@@ -627,9 +628,12 @@ export default function CampaignManagerClients() {
           </nav>
           <div class="flex items-end justify-between gap-6 flex-wrap">
             <div>
-              <h1 class="font-sans font-bold text-xl text-gray-700 dark:text-white">
+              <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="font-sans font-bold text-xl text-gray-700 dark:text-white">
                 Campaign Manager's Clients
               </h1>
+          <AboutChip />
+        </div>
               <p class="mt-2 text-[13.5px] text-gray-500 dark:text-gray-400 max-w-[560px]">
                 Active clients grouped by campaign manager — one card per manager,
                 each tagged CPL, Hybrid or Retainer.

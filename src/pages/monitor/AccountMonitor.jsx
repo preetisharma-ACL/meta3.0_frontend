@@ -7,6 +7,7 @@ import {
   fetchMonitorClientProjects,
 } from "../../services/monitor";
 import Avatar from "../../components/common/Avatar";
+import AboutChip from "../../components/kb/AboutChip";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Account & Budget Monitor (admin-only). Health screen: which accounts are
@@ -216,9 +217,12 @@ export default function AccountMonitor() {
          
           <div class="flex items-end justify-between gap-6 flex-wrap">
             <div>
-              <h1 class="font-sans font-bold text-2xl leading-[1.05] text-[#141826] dark:text-white">
+              <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="font-sans font-bold text-2xl leading-[1.05] text-[#141826] dark:text-white">
                 Account &amp; Budget Monitor
               </h1>
+          <AboutChip />
+        </div>
               <p class="mt-2 text-[13.5px] text-[#5d6478] dark:text-gray-400 max-w-[620px]">
                 Account health — low balance, under-one-day, and
                 budget-vs-delivery flags across all accounts.{" "}

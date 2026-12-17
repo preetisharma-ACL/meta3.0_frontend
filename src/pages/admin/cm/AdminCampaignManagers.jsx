@@ -22,6 +22,7 @@ import { clientManagerMap, setClientManagerMap } from "../../../stores/cmManager
 import Avatar from "../../../components/common/Avatar";
 import CMDashboard from "../../CMDashboard";
 import AlertsPanel from "../../../components/AlertsPanel";
+import AboutChip from "../../../components/kb/AboutChip";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ADMIN · Campaign Managers
@@ -314,9 +315,12 @@ export default function AdminCampaignManagers() {
               <span class="text-gray-300 dark:text-gray-600">·</span>
               <span class="text-gray-400 dark:text-gray-500">Team</span>
             </p>
-            <h1 class="text-xl md:text-2xl font-bold tracking-tight text-gray-900 dark:text-white leading-[1.06]">
+            <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-xl md:text-2xl font-bold tracking-tight text-gray-900 dark:text-white leading-[1.06]">
               Campaign Managers
             </h1>
+          <AboutChip />
+        </div>
             <p class="text-sm text-gray-500 dark:text-gray-400 mt-3 max-w-xl leading-relaxed">
               Every campaign manager on the desk. Open one to see their dashboard —
               clients, drill-down, alerts and AI insights — exactly as they see it.

@@ -8,6 +8,7 @@ import { scopeKey } from "../../stores/cmScope";
 import { canUseCplSetup, isAdmin, isCoordination } from "../../stores/currentUser";
 import Avatar from "../../components/common/Avatar";
 import AskIdealCpl from "../../components/cpl/AskIdealCpl";
+import AboutChip from "../../components/kb/AboutChip";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Tier B — CPL Rules & Alerts (admin + coordination + CM-scoped). Campaigns
@@ -896,6 +897,7 @@ export default function CplRules() {
       {/* ══ Header ══ */}
       <div class="flex items-start justify-between gap-3 flex-wrap mb-6">
         <div>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="flex items-center gap-2.5 text-2xl font-semibold tracking-tight">
             <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-crimson-dark to-brand-crimson text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
               <Target size={20} stroke-width={2} />
@@ -904,6 +906,8 @@ export default function CplRules() {
               CPL Rules &amp; Alerts
             </span>
           </h1>
+          <AboutChip />
+        </div>
           <p class="pl-[46px] text-sm text-gray-500 dark:text-gray-400 mt-0.5">
             Campaigns ranked by how far over their target CPL they run. Most over-target first.
           </p>

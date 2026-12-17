@@ -10,6 +10,7 @@ import {
 } from "../../services/sales";
 import { clearViewedClientType } from "../../hooks/useRole";
 import { currentUser } from "../../stores/currentUser";
+import AboutChip from "../../components/kb/AboutChip";
 import {
   fmtMoney,
   fmtNum,
@@ -228,9 +229,12 @@ export default function SalesDashboard() {
           <p class="text-xs font-bold uppercase tracking-[0.12em] text-[#990010] mb-1.5">
             Sales manager · Live view
           </p>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-2xl font-bold text-[#141826] dark:text-white mb-1">
             Sales Dashboard
           </h1>
+          <AboutChip />
+        </div>
           <p class="text-md text-[#5d6478] dark:text-gray-400">
             {currentUser.email}
           </p>

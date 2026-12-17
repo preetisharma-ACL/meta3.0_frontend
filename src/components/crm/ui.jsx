@@ -1,5 +1,6 @@
 import { For, Show, createSignal, splitProps } from "solid-js";
 import { useSearchParams } from "@solidjs/router";
+import AboutChip from "../kb/AboutChip";
 
 // Small shared kit for the CRM and Automation pages. Same palette as the rest of
 // the dashboard (src/styles/brand.js): crimson #990010, navy #141826, slate
@@ -38,7 +39,10 @@ export function PageHeader(props) {
   return (
     <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
       <div>
-        <h1 class="text-[clamp(24px,3vw,30px)] leading-tight font-extrabold text-brand-ink dark:text-gray-50 tracking-tight">{props.title}</h1>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-[clamp(24px,3vw,30px)] leading-tight font-extrabold text-brand-ink dark:text-gray-50 tracking-tight">{props.title}</h1>
+          <AboutChip />
+        </div>
         <Show when={props.sub}>
           <p class="mt-1 text-sm text-brand-mute dark:text-gray-400 max-w-3xl">{props.sub}</p>
         </Show>
@@ -260,7 +264,10 @@ export function TabbedPage(props) {
   return (
     <div>
       <Show when={props.title}>
-        <h1 class="px-4 sm:px-6 lg:px-8 pt-6 text-[clamp(24px,3vw,30px)] font-extrabold text-brand-ink dark:text-gray-50 tracking-tight">{props.title}</h1>
+        <div class="px-4 sm:px-6 lg:px-8 pt-6 flex items-center gap-2 flex-wrap">
+          <h1 class="text-[clamp(24px,3vw,30px)] font-extrabold text-brand-ink dark:text-gray-50 tracking-tight">{props.title}</h1>
+          <AboutChip />
+        </div>
       </Show>
       {/* An optional line under the title, the same on every tab (the Setup pages show the pilot list here). */}
       {props.note}

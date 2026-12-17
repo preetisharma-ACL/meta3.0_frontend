@@ -7,6 +7,7 @@ import {
   savePromise,
 } from "../services/projectDisplayConfig";
 import { loadErrorMessage } from "../../../utils/apiErrors";
+import AboutChip from "../../../components/kb/AboutChip";
 
 // Read per render, not once at import: the role can change without a reload.
 const isCoordinationViewer = () => {
@@ -155,7 +156,8 @@ export default function CplPromiseBackfill() {
         {/* Same heading treatment as Client Nomenclatures / Campaigns:
             crimson→gold tile, gradient wordmark, description indented by
             tile (36px) + gap (10px). */}
-        <h1 class="flex items-center gap-2.5 text-2xl font-semibold tracking-tight">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="flex items-center gap-2.5 text-2xl font-semibold tracking-tight">
           <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-crimson-dark to-brand-crimson text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
             <svg
               class="w-5 h-5"
@@ -175,6 +177,8 @@ export default function CplPromiseBackfill() {
             CPL Promise %
           </span>
         </h1>
+          <AboutChip />
+        </div>
         <p class="pl-[46px] mt-0.5 text-sm text-gray-500 dark:text-gray-400">
           Every active CPL rate needs a promised qualification %. Until it's set, the project bills on
           qualified leads.

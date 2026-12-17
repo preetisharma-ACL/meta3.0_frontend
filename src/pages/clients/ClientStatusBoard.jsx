@@ -18,6 +18,7 @@ import {
 import ClientStatusControl from "../../components/clientStatus/ClientStatusControl";
 import ClientStatusHistoryDrawer from "../../components/clientStatus/ClientStatusHistoryDrawer";
 import Avatar from "../../components/common/Avatar";
+import AboutChip from "../../components/kb/AboutChip";
 
 // ─── Client Status board ──────────────────────────────────────────────────────
 // GET /clients/status-board/ — every client the caller may see, bucketed by
@@ -208,6 +209,7 @@ export default function ClientStatusBoard() {
               lines indented by tile (36px) + gap (10px) so they start under
               the heading text rather than under the icon. */}
          
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="flex items-center gap-2.5 text-2xl font-semibold tracking-tight">
             <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-crimson-dark to-brand-crimson text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
               <svg
@@ -228,6 +230,8 @@ export default function ClientStatusBoard() {
               Client Status
             </span>
           </h1>
+          <AboutChip />
+        </div>
           <p class="pl-[46px] text-sm text-gray-500 dark:text-gray-400 mt-0.5">
             Where each engagement stands. Separate from a client's active /
             inactive account flag — this is the label your team sets, with a

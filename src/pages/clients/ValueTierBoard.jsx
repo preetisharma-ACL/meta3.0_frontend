@@ -15,6 +15,7 @@ import {
 import ValueTierControl from "../../components/clientValueTier/ValueTierControl";
 import ValueTierHistoryDrawer from "../../components/clientValueTier/ValueTierHistoryDrawer";
 import Avatar from "../../components/common/Avatar";
+import AboutChip from "../../components/kb/AboutChip";
 
 // ─── Value Tier board ─────────────────────────────────────────────────────────
 // GET /clients/value-tier-board/ — every client, bucketed by the manual value
@@ -223,6 +224,7 @@ export default function ValueTierBoard() {
       {/* ── Header ── */}
       <div class="flex items-start justify-between gap-3 flex-wrap mb-6">
         <div>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="flex items-center gap-2.5 text-2xl font-semibold tracking-tight">
             <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-crimson-dark to-brand-crimson text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
               <svg
@@ -243,6 +245,8 @@ export default function ValueTierBoard() {
               Value Tier
             </span>
           </h1>
+          <AboutChip />
+        </div>
           <p class="pl-[46px] text-sm text-gray-500 dark:text-gray-400 mt-0.5">
             How your team classifies each client commercially. Separate from
             engagement status and from live campaign activity — and{" "}

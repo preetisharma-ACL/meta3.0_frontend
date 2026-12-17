@@ -1,5 +1,6 @@
 import { createSignal, createMemo, For } from "solid-js";
 import { onMount, onCleanup } from "solid-js";
+import AboutChip from "../components/kb/AboutChip";
 
 const PerformingProjects = () => {
   const [city, setCity] = createSignal("");
@@ -192,7 +193,10 @@ const PerformingProjects = () => {
       {/* HEADER */}
       <div class="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 px-6 py-5 shadow-sm flex justify-between items-center">
         <div>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-2xl font-semibold mb-1">Performing Projects</h1>
+          <AboutChip />
+        </div>
           <p class="text-md text-gray-700 dark:text-gray-400">
             Discover top-performing projects based on historical and regional data.
           </p>

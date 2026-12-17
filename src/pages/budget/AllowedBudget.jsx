@@ -18,6 +18,7 @@ import { isAdmin, isGlobalRead } from "../../stores/currentUser";
 import Avatar from "../../components/common/Avatar";
 import BudgetHistory from "./BudgetHistory";
 import RequestBudgetModal from "../../components/budget/RequestBudgetModal";
+import AboutChip from "../../components/kb/AboutChip";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DESIGN REFRESH — v4 system. Every signal, createResource (with its object
@@ -902,7 +903,10 @@ export default function AllowedBudget() {
       <div class="mb-5 flex items-start justify-between gap-4 flex-wrap">
         <div>
           <p class="text-xs font-bold uppercase tracking-[0.12em] text-[#990010] mb-1.5">Coordination · Controls</p>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-2xl font-bold text-[#141826] dark:text-white tracking-tight">Allowed Budget</h1>
+          <AboutChip />
+        </div>
           <p class="text-sm text-[#5d6478] dark:text-gray-400 mt-1">
             Per-client spending budgets.{" "}
             {admin() ? "Set budgets directly and review increase requests." : "Request an increase when you need more delivery."}

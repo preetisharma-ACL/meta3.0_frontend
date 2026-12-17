@@ -1,6 +1,7 @@
 import { createSignal, For, createMemo } from "solid-js";
 import { onMount } from "solid-js";
 import { leads, setLeads, fetchLeads } from "../store/leadsStore";
+import AboutChip from "../components/kb/AboutChip";
 
 // ─── Category Mapping ───────────────────────────────────────────────────────
 const POSITIVE_OPTIONS = [
@@ -383,7 +384,10 @@ const LeadsPage = () => {
             {/* ── HEADER ─────────────────────────────────────────────────────── */}
             <div class="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 px-6 py-5 shadow-sm">
                 <div>
-                    <h1 class="text-2xl font-semibold mb-1">Leads Performance</h1>
+                    <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-2xl font-semibold mb-1">Leads Performance</h1>
+          <AboutChip />
+        </div>
                     <p class="text-sm text-gray-500 dark:text-gray-400">
                         Track lead progress and optimize your conversion strategy.
                     </p>

@@ -14,6 +14,7 @@ import {
 } from "../../components/sales/salesFormat";
 import { MoneyTilesRow, PaymentsTable } from "../../components/sales/salesUI";
 import MonthPicker from "../../components/sales/MonthPicker";
+import AboutChip from "../../components/kb/AboutChip";
 import ClientTypeFilter, {
   CLIENT_TYPES,
   toggleClientTypeIn,
@@ -215,9 +216,12 @@ export default function ClientBilling() {
           <p class="text-xs font-bold uppercase tracking-[0.12em] text-[#990010] mb-1.5">
             Client Billing
           </p>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-2xl font-bold text-[#141826] dark:text-white mb-1">
             Client Payments
           </h1>
+          <AboutChip />
+        </div>
           <p class="text-md text-[#5d6478] dark:text-gray-400">
             Opening, received, billed and remaining balances in{" "}
             <span class="font-semibold text-[#141826] dark:text-gray-200">

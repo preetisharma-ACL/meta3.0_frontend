@@ -10,6 +10,7 @@ import {
 } from "../../../stores/currentUser";
 import { useDialog } from "../../../utils/useDialog";
 import { loadErrorMessage } from "../../../utils/apiErrors";
+import AboutChip from "../../../components/kb/AboutChip";
 import SuccessToast, {
   showToast,
 } from "../../../components/common/SuccessToast";
@@ -372,9 +373,12 @@ export default function Projects() {
     <div class="min-h-screen bg-gray-50 dark:bg-gray-900 p-3 lg:p-8">
       {/* Page Header */}
       <div class="mb-6">
-        <h1 class="text-2xl font-semibold text-gray-900 dark:text-white tracking-tight">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-2xl font-semibold text-gray-900 dark:text-white tracking-tight">
           Projects
         </h1>
+          <AboutChip />
+        </div>
         <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
           <Show when={!loadError()} fallback="All client projects">
             {totalCount()} total · all client projects

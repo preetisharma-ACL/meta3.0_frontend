@@ -15,6 +15,7 @@ import { setBudgetGuardPendingCount } from "../../stores/budgetGuardPending";
 import { showNotice } from "../../components/common/NoticeToast";
 import { errorMessage, loadErrorMessage } from "../../utils/apiErrors";
 import BudgetGuardHistory from "./BudgetGuardHistory";
+import AboutChip from "../../components/kb/AboutChip";
 
 // ─── Budget Guard: today's risk board ─────────────────────────────────────────
 // (Approvals redesign; Alok picked version B on 15 Dec 2026.)
@@ -469,12 +470,15 @@ export default function BudgetGuardBoard(props) {
               Budget Guard · Live
               <Show when={fmtClock(d().refreshed_at)}> · {fmtClock(d().refreshed_at)}</Show>
             </p>
-            <h1 class="mt-1.5 text-[34px] leading-[1.1] font-extrabold tracking-tight text-brand-ink dark:text-gray-50">
+            <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="mt-1.5 text-[34px] leading-[1.1] font-extrabold tracking-tight text-brand-ink dark:text-gray-50">
               Today's{" "}
               <span class="text-brand-crimson dark:text-brand-crimson-light">
                 risk board
               </span>
             </h1>
+          <AboutChip />
+        </div>
             <p class="mt-2 text-[15px] text-brand-mute dark:text-gray-400">
               Only live campaigns. Each card moves out on its own once it's fixed or paused.
             </p>

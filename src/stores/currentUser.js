@@ -26,6 +26,7 @@ const defaultUser = {
   // The pilot list (Step 5), staff only: { restricted, ids, nomen_ids, names, unknown, unreadable }.
   // A client login is never sent it, so it stays null for them.
   pilot: null,
+  knowledge_base: true, // from /auth/me: KNOWLEDGE_BASE_ENABLED (default true)
   raw: null, // the /auth/me body as sent, for screens that show profile fields
 };
 
@@ -201,6 +202,7 @@ export const canSeeGuidance = () => chatFlag("guidance");
 export const canSeeAiCosts = () => chatFlag("costs");
 export const canChatOnCampaign = () => chatFlag("campaign");
 export const canSetApplyMode = () => chatFlag("apply_mode");
+export const hasKnowledgeBase = () => currentUser.knowledge_base !== false;
 
 // ─── Pilot clients (Step 5) ───────────────────────────────────────────────────
 // While the server has a pilot list (PILOT_CLIENT_IDS in its settings), changes
@@ -489,6 +491,7 @@ export const loadCurrentUser = async (force = false) => {
         canUseCplSetup: u.can_use_cpl_setup === true,
         chat: u.chat ?? null,
         pilot: u.pilot ?? null,
+        knowledge_base: u.knowledge_base !== false,
         raw: u,
       });
 
@@ -508,6 +511,7 @@ export const loadCurrentUser = async (force = false) => {
           auth.isSuperuser = u.is_superuser === true;
           auth.canUseCplSetup = u.can_use_cpl_setup === true;
           auth.chat = u.chat ?? null;
+          auth.knowledge_base = u.knowledge_base !== false;
           localStorage.setItem("auth", JSON.stringify(auth));
         }
       } catch {}

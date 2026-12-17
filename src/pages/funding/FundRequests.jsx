@@ -31,6 +31,7 @@ import { scopeKey, isSwitched } from "../../stores/cmScope";
 import { refreshFundRequestsBadge } from "../../stores/fundRequestsBadge";
 import { showNotice } from "../../components/common/NoticeToast";
 import { errorMessage, loadErrorMessage } from "../../utils/apiErrors";
+import AboutChip from "../../components/kb/AboutChip";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Fund Requests — one page for the top-up queue that used to live in WhatsApp.
@@ -2137,6 +2138,7 @@ export default function FundRequests() {
       {/* Header */}
       <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
         <div>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="flex items-center gap-2.5 text-2xl font-bold tracking-tight">
             <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-crimson-dark to-brand-crimson text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
               <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -2147,6 +2149,8 @@ export default function FundRequests() {
               Fund Requests
             </span>
           </h1>
+          <AboutChip />
+        </div>
           <p class="pl-[46px] text-sm text-[#5d6478] dark:text-gray-400 mt-1">
             Prepaid ad accounts waiting for a top-up, most urgent first.
           </p>

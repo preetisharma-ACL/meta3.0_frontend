@@ -9,6 +9,7 @@ import { isAdmin } from "../../../stores/currentUser";
 import { showNotice } from "../../../components/common/NoticeToast";
 import { errorMessage } from "../../../utils/apiErrors";
 import { Modal } from "../../../components/crm/ui";
+import AboutChip from "../../../components/kb/AboutChip";
 
 // Meta's account_status codes: 1 = Active, anything else = Disabled/Suspended
 // (2 disabled, 3 unsettled, 7/8/9/100/101/… all unusable). Treat it as a binary.
@@ -336,7 +337,8 @@ export default function AdAccounts() {
         {/* Same heading treatment as the dashboard: crimson→gold tile with
             this section's sidebar glyph, gradient wordmark, description
             indented by tile (36px) + gap (10px). */}
-        <h1 class="flex items-center gap-2.5 text-2xl font-semibold tracking-tight">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="flex items-center gap-2.5 text-2xl font-semibold tracking-tight">
           <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-crimson-dark to-brand-crimson text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
             <svg
               class="w-5 h-5"
@@ -356,6 +358,8 @@ export default function AdAccounts() {
             Ad Accounts
           </span>
         </h1>
+          <AboutChip />
+        </div>
         <p class="pl-[46px] text-sm text-gray-500 dark:text-gray-400 mt-0.5">
           {allAccounts().length} total · click a row to see its campaigns
         </p>

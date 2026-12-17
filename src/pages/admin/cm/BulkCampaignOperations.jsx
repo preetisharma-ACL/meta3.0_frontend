@@ -40,6 +40,7 @@ import { fetchAllAdminCampaigns, normAccountId } from "../services/campaigns";
 import { fetchAdAccounts } from "../services/adAccount";
 import { canWriteCampaigns } from "../../../stores/currentUser";
 import Avatar from "../../../components/common/Avatar";
+import AboutChip from "../../../components/kb/AboutChip";
 
 // ── Meta ad-account id resolution ────────────────────────────────────────────
 // A campaign's `ad_account_id` is usually the internal ad-account ROW id (a small
@@ -231,9 +232,12 @@ function Masthead() {
         <span class="text-[#990010]">Bulk Operations</span>
       </nav>
       <div>
-        <h1 class="font-sans font-bold text-xl text-gray-700 dark:text-white">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="font-sans font-bold text-xl text-gray-700 dark:text-white">
           Bulk Campaign Operations
         </h1>
+          <AboutChip />
+        </div>
         <p class="mt-2 text-[13.5px] text-gray-500 dark:text-gray-400 max-w-[620px]">
           Pause, resume or set the daily budget across many campaigns at once.
           Every action is previewed and requires a typed confirmation before it

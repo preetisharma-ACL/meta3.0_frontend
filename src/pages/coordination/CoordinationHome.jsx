@@ -9,6 +9,7 @@ import { timeAgo } from "../../services/drive";
 import { loadErrorMessage } from "../../utils/apiErrors";
 import { openClientPage } from "../../utils/openClientPage";
 import { nomenIssuesOpen, refreshNomenIssuesCount } from "../../stores/nomenIssuesCount";
+import AboutChip from "../../components/kb/AboutChip";
 
 // ─── Coordination desk ────────────────────────────────────────────────────────
 // Coordination's /dashboard: work queues from GET /clients/coordination/home/
@@ -199,7 +200,10 @@ export default function CoordinationHome() {
       {/* Header */}
       <div class="flex flex-wrap items-end justify-between gap-3 mb-6">
         <div>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-2xl font-bold text-[#141826] dark:text-white">Coordination desk</h1>
+          <AboutChip />
+        </div>
           <p class="text-sm text-[#5d6478] dark:text-gray-400">
             <Show when={data()?.generated_at} fallback={<>&nbsp;</>}>
               <span title={data().generated_at}>Updated {timeAgo(data().generated_at, now())}</span>

@@ -4,6 +4,7 @@ import { A } from "@solidjs/router";
 import { fetchAdAccounts } from "../services/adAccount";
 import { fetchAllAdminCampaigns, normAccountId } from "../services/campaigns";
 import Avatar from "../../../components/common/Avatar";
+import AboutChip from "../../../components/kb/AboutChip";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ADMIN · Ad Account Clients  (route: /ad-account-clients)
@@ -129,9 +130,12 @@ export default function AdAccountClients() {
 
       {/* Page Header */}
       <div class="mb-4">
-        <h1 class="text-2xl font-semibold text-gray-900 dark:text-white tracking-tight">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-2xl font-semibold text-gray-900 dark:text-white tracking-tight">
           Ad Account Clients
         </h1>
+          <AboutChip />
+        </div>
         <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
           {accounts().length} account{accounts().length !== 1 ? "s" : ""} · every
           client running campaigns on each ad account

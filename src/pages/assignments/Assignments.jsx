@@ -18,6 +18,7 @@ import {
 import { specificError } from "../../utils/apiErrors";
 import AssignmentConfirmModal from "./AssignmentConfirmModal";
 import AssignmentHistoryDrawer from "./AssignmentHistoryDrawer";
+import AboutChip from "../../components/kb/AboutChip";
 import {
   CARD,
   FIELD,
@@ -433,9 +434,12 @@ export default function Assignments() {
           <p class="text-xs font-bold uppercase tracking-[0.12em] text-[#990010] mb-1.5">
             Access
           </p>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-2xl font-bold text-[#141826] dark:text-white mb-1">
             Campaign manager assignments
           </h1>
+          <AboutChip />
+        </div>
           <p class="text-md text-[#5d6478] dark:text-gray-400 max-w-2xl">
             Assignments decide which clients each campaign manager can see. A
             client can have several managers, and a manager many clients — work

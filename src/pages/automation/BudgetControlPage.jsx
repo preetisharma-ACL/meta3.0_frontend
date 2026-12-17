@@ -17,6 +17,7 @@ import { fetchAllowedBudgetClients } from "../../services/allowedBudget";
 import { currentRole } from "../../components/crm/ui";
 import { showNotice } from "../../components/common/NoticeToast";
 import { errorMessage, loadErrorMessage } from "../../utils/apiErrors";
+import AboutChip from "../../components/kb/AboutChip";
 
 // ─── Automation ▸ Budget control: the log (Step 2g) ──────────────────────────
 // Every change the hourly job made, or would have made in a test run, newest
@@ -399,6 +400,7 @@ export default function BudgetControlPage() {
             Automation · Budget control
             <Show when={d().next_run_at}> · next run {clock24(d().next_run_at)}</Show>
           </p>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class={`mt-1.5 text-[34px] leading-[1.1] font-extrabold tracking-tight ${INK}`}>
             Budget control
             <Show when={mode()}>
@@ -410,6 +412,8 @@ export default function BudgetControlPage() {
               <span class={MUTED}>{lastRun() ? `last run ${lastRun()}` : "not run yet"}</span>
             </Show>
           </h1>
+          <AboutChip />
+        </div>
           <p class={`mt-2 text-[15px] ${MUTED}`}>
             Every change the hourly job made, newest first. Overspend cuts come back only through an approved budget request or an admin's undo; funds stretches come back on their own once the top-up lands.
           </p>

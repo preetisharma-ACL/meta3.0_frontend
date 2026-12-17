@@ -15,6 +15,7 @@ import { safeRow } from "../utils/safeCell";
 import useRole, { clientRole } from "./../hooks/useRole";
 import { createResource } from "solid-js"; // add to existing solid-js import
 import { fetchAllAdminClients } from "./admin/services/fetchClients";
+import AboutChip from "../components/kb/AboutChip";
 import {
   money,
   moneyCredit,
@@ -1004,9 +1005,12 @@ export default function DailyReports() {
       {/* ── Page Header ── */}
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-6">
         <div>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-2xl font-semibold text-gray-900 dark:text-white">
             Daily Reports
           </h1>
+          <AboutChip />
+        </div>
           <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
             View leads, CPL, and spend grouped by date and project.
           </p>

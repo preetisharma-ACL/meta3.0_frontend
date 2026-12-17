@@ -15,6 +15,7 @@ import CampaignStatusControl from "../../../components/CampaignStatusControl";
 import CampaignOwnershipControl from "../../../components/campaignOwnership/CampaignOwnershipControl";
 import { scopeKey } from "../../../stores/cmScope";
 import { campaignLine, countsAfter, tableTitle } from "./overviewLogic";
+import AboutChip from "../../../components/kb/AboutChip";
 
 // Campaigns ▸ one client, or one project. Mock-up 2: a client header, a card per project, and
 // the picked project's campaigns underneath with tick boxes, Pause/Resume, Move and History.
@@ -359,11 +360,14 @@ export default function CampaignDrilldown(props) {
 
         <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
           <div>
-            <h1 class="text-[22px] font-bold text-[#141826] dark:text-gray-50">
+            <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-[22px] font-bold text-[#141826] dark:text-gray-50">
               <Show when={isProjectRoute()} fallback={client()?.data?.client?.name || "Client"}>
                 {projectInfo()?.name || "Project"}
               </Show>
             </h1>
+          <AboutChip />
+        </div>
             <Show when={isProjectRoute() && !nomenId() && sharedBy().length > 1}>
               <p class="text-[13px] text-[#5d6478] dark:text-gray-400">
                 Shared by {sharedBy().map((c) => c.name).join(", ")}. Each campaign shows its own client.

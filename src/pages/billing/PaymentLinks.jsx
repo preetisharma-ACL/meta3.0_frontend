@@ -16,6 +16,7 @@ import {
   OrderStatusBadge,
 } from "../../components/billing/payStatus";
 import { createPayQuote } from "../../components/billing/payQuote";
+import AboutChip from "../../components/kb/AboutChip";
 import {
   fetchPayLinkClients,
   createPaymentLink,
@@ -233,9 +234,12 @@ export default function PaymentLinks() {
           <p class="text-xs font-bold uppercase tracking-[0.12em] text-[#990010] mb-1.5">
             Client Billing
           </p>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-2xl font-bold text-[#141826] dark:text-white mb-1">
             Payment links
           </h1>
+          <AboutChip />
+        </div>
           <p class="text-md text-[#5d6478] dark:text-gray-400 max-w-2xl">
             Issue a credit card payment link for one client, share it on WhatsApp, and
             follow what the bank sends back. Campaign managers can issue links

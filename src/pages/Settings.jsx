@@ -17,6 +17,7 @@ import { updateMyProfile } from "../services/userProfile";
 import { setHeaderCache } from "../cacheStore/appStore";
 import ProfileSavedPopup from "../components/settings/ProfileSavedPopup";
 import { collectFieldErrors, errorBanner } from "../utils/apiErrors";
+import AboutChip from "../components/kb/AboutChip";
 
 // ─── Settings → Profile ───────────────────────────────────────────────────────
 // Reached from the header avatar menu ("Profile Settings"). The card is seeded
@@ -263,7 +264,8 @@ export default function Settings() {
           gradient wordmark, and the description indented by tile (36px) +
           gap (10px) so it starts under the heading text. */}
       <div class="mb-6">
-        <h1 class="flex items-center gap-2.5 text-2xl font-semibold tracking-tight">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="flex items-center gap-2.5 text-2xl font-semibold tracking-tight">
           <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-crimson-dark to-brand-crimson text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
             <Settings2 class="w-5 h-5" stroke-width={2} />
           </span>
@@ -271,6 +273,8 @@ export default function Settings() {
             Settings
           </span>
         </h1>
+          <AboutChip />
+        </div>
         <p class="pl-[46px] text-sm text-gray-500 dark:text-gray-400 mt-0.5">
           Manage your account settings and preferences
         </p>

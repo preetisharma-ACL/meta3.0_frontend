@@ -1,5 +1,6 @@
 import { createMemo, createSignal, Index, onMount, Show } from "solid-js";
 import { leads, fetchLeads, updateLead, deleteLead } from "../store/leadsStore";
+import AboutChip from "../components/kb/AboutChip";
 
 const FollowUp = () => {
 
@@ -105,7 +106,10 @@ const FollowUp = () => {
 
             {/* HEADER */}
             <div class="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 px-6 py-5 shadow-sm">
-                <h1 class="text-2xl font-bold">Follow-Up Leads</h1>
+                <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-2xl font-bold">Follow-Up Leads</h1>
+          <AboutChip />
+        </div>
                 <p class="text-sm text-gray-500 dark:text-gray-400">
                     Manage and track your follow-up leads
                 </p>

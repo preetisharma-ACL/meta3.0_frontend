@@ -3,6 +3,7 @@ import { useNavigate } from "@solidjs/router";
 import Swal from "sweetalert2";
 import { fetchAlerts, acknowledgeAlert } from "../services/alert-service";
 import { asTeamMemberId } from "../stores/cmScope";
+import AboutChip from "../kb/AboutChip";
 
 // Severity styling keyed off the API `type` field.
 const TYPE_CONFIG = {
@@ -147,7 +148,8 @@ export default function AlertsPanel() {
         {/* Header */}
         <div class="flex items-start justify-between flex-wrap gap-3">
           <div>
-            <h1 class="text-2xl font-semibold text-gray-900 dark:text-gray-100 tracking-tight flex items-center gap-3">
+            <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-2xl font-semibold text-gray-900 dark:text-gray-100 tracking-tight flex items-center gap-3">
               Alerts
               {/* Unacknowledged count badge (bell) */}
               <span class="relative inline-flex items-center justify-center w-9 h-9 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-300">
@@ -162,6 +164,8 @@ export default function AlertsPanel() {
                 </Show>
               </span>
             </h1>
+          <AboutChip />
+        </div>
             <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
               {unackTotal() > 0
                 ? `${unackTotal()} unacknowledged alert${unackTotal() > 1 ? "s" : ""} need attention`

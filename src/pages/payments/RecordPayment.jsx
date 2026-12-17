@@ -11,6 +11,7 @@ import {
   DocsBadge,
 } from "../../components/payments/paymentsFormat";
 import { isAccountsDesk } from "../../stores/currentUser";
+import AboutChip from "../../components/kb/AboutChip";
 
 // ─── Record Payment (accounts + tier-1 CM) ────────────────────────────────────
 // ONE page for both roles. The role only decides two things:
@@ -77,9 +78,12 @@ export default function RecordPayment() {
           <p class="text-xs font-bold uppercase tracking-[0.12em] text-[#990010] mb-1.5">
             {isAccounts() ? "Accounts" : "Campaign Manager"}
           </p>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-2xl font-bold text-[#141826] dark:text-white mb-1">
             Record Payment
           </h1>
+          <AboutChip />
+        </div>
           <p class="text-md text-[#5d6478] dark:text-gray-400 max-w-2xl">
             <Show
               when={isAccounts()}

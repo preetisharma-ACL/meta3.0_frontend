@@ -8,6 +8,7 @@ import {
 import { BASE_URL } from "../../api/api";
 import { clearAllCache } from "../../cacheStore/appStore";
 import { nextAfterLogin } from "../../utils/loginNext";
+import AboutChip from "../../components/kb/AboutChip";
 import {
   logoutOnServer,
   twoFactorStep,
@@ -412,7 +413,10 @@ export default function Login() {
                             <span class="form-logo-text">Aajneeti Reporting Dashboard</span>
                         </div> */}
 
-            <h1 class="form-heading">Aajneeti Reporting Dashboard</h1>
+            <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="form-heading">Aajneeti Reporting Dashboard</h1>
+          <AboutChip />
+        </div>
             <p class="form-subheading mt-2">
               Login to your account to continue
             </p>

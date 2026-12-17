@@ -81,6 +81,7 @@ import CmProfiles from "./pages/cmProfiles/CmProfiles";
 import AccountMonitor from "./pages/monitor/AccountMonitor";
 import MyWork from "./pages/worklog/MyWork";
 import MyWorkTasks from "./pages/worklog/MyWorkTasks.jsx";
+import KnowledgeBase from "./pages/help/KnowledgeBase.jsx";
 import ClientWorkspace from "./pages/worklog/ClientWorkspace";
 import CplRules from "./pages/cpl/CplRules";
 import LeadReplacements from "./pages/leads/LeadReplacements";
@@ -1307,6 +1308,9 @@ function App() {
                 </AdminRoute>
               )}
             />
+            {/* Knowledge base (Batch 3 item 3): /help and /help/:slug, all roles */}
+            <Route path="/help" component={KnowledgeBase} />
+            <Route path="/help/:slug" component={KnowledgeBase} />
             {/* Retired: the coordination payments dashboard was a third copy of
                 /client-payments. It was also gated by a bare <AdminRoute> whose
                 default roles=["admin"] locked the coordination team out of

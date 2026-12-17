@@ -5,6 +5,7 @@ import { fetchAllAdminCampaigns, campaignMatchesAccount } from "../services/camp
 import { fetchBulkCampaignInsights } from "../../../services/campaigns";
 import Avatar from "../../../components/common/Avatar";
 import { DateRangeFilter } from "../../../components/DateRangeFilter";
+import AboutChip from "../../../components/kb/AboutChip";
 
 const fmtSpend = (n) => `₹${(Number(n) || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
@@ -184,6 +185,7 @@ export default function AdAccountCampaigns() {
           <h1 class="text-2xl font-semibold text-gray-900 dark:text-white tracking-tight">
             {loading() ? "Loading…" : "Ad Account"}
           </h1>
+          <AboutChip />
         }>
           <Avatar name={account().name} />
           <div>

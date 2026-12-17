@@ -20,6 +20,7 @@ import { fetchAllowedBudgetClients, engagementLabel } from "../../../services/al
 import { loadErrorMessage } from "../../../utils/apiErrors";
 import BillingGapsPanel from "../../../components/billingGaps/BillingGapsPanel";
 import { readUserFlag, writeUserFlag } from "../../../utils/userPref";
+import AboutChip from "../../../components/kb/AboutChip";
 import {
   isAdmin,
   isSeniorTier,
@@ -1161,6 +1162,7 @@ export default function ProjectDisplayConfig() {
           {/* Same heading treatment as the dashboard: crimson→gold tile with
               this section's sidebar glyph, gradient wordmark, description
               indented by tile (36px) + gap (10px). */}
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="flex items-center gap-2.5 text-2xl font-semibold tracking-tight">
             <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-crimson-dark to-brand-crimson text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
               <svg
@@ -1181,6 +1183,8 @@ export default function ProjectDisplayConfig() {
               Project Display Configs
             </span>
           </h1>
+          <AboutChip />
+        </div>
           <p class="pl-[46px] text-sm text-gray-500 dark:text-gray-400 mt-0.5">
             <Show when={!loadError()} fallback="Billing rules per project">
               {configs().length} total · billing rules per project

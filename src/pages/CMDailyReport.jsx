@@ -30,6 +30,7 @@ import {
 } from "../services/ledgerCells";
 import { scopeKey } from "../stores/cmScope";
 import { currentUser } from "../stores/currentUser";
+import AboutChip from "../components/kb/AboutChip";
 
 const logoUrl = "/logo.webp";
 
@@ -791,9 +792,12 @@ export default function CMDailyReport() {
         <p class="text-xs font-bold uppercase tracking-[0.12em] text-[#990010] mb-1.5">
           Campaign manager · Reporting
         </p>
-        <h1 class="text-2xl font-semibold text-gray-900 dark:text-white">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-2xl font-semibold text-gray-900 dark:text-white">
           Daily Report
         </h1>
+          <AboutChip />
+        </div>
         <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
           Pick one of your assigned clients and a date range, then generate the
           client's daily report.

@@ -47,6 +47,7 @@ import Chart from "chart.js/auto";
 import Avatar from "../components/common/Avatar";
 import useRole, { shownClientRole, seesClientView } from "./../hooks/useRole";
 import { ensureSalesViewedClientType } from "../services/sales";
+import AboutChip from "../components/kb/AboutChip";
 
 // rawSpendOf / sumInsightRows / cplFrom live in services/campaignTotals.js —
 // every number in this page's footer goes through them. They are imported, not
@@ -1130,7 +1131,10 @@ export default function ProjectDetails() {
       {/* ================= PROJECT OVERVIEW ================= */}
       <div>
         <div class="flex flex-wrap items-start justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-2xl font-semibold">All campaigns</h1>
+          <AboutChip />
+        </div>
           <Show when={selectedClientNomen()}>
             <div class="inline-flex items-center gap-2.5 bg-[#141826] text-white px-5 py-2.5 rounded-full text-sm font-medium shadow-sm">
               <span class="w-2 h-2 rounded-full bg-[#3DD598]"></span>

@@ -24,6 +24,7 @@ import PayingAsPill from "../../components/funding/PayingAsPill";
 import CheckoutList from "../../components/funding/CheckoutList";
 import CheckoutPanel from "../../components/funding/CheckoutPanel";
 import { money, isNum, openedByMe, claimedByOther, EditModal, CancelModal, RaiseModal, BTN_PRIMARY, EYEBROW } from "../../components/funding/checkoutBits";
+import AboutChip from "../../components/kb/AboutChip";
 
 // ─── Fund requests: the two-pane checkout ─────────────────────────────────────
 // (Approvals redesign; Alok picked version B on 15 Dec 2026.)
@@ -451,6 +452,7 @@ export default function FundRequestsCheckout(props) {
       <div class="flex flex-wrap items-end justify-between gap-4 mb-7">
         <div class="min-w-0">
           <p class={EYEBROW}>Fund requests</p>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="mt-1.5 text-[34px] leading-[1.1] font-extrabold tracking-tight text-[#141826] dark:text-gray-50">
             Top-ups ·{" "}
             <span class="text-brand-crimson dark:text-brand-crimson-light tabular-nums">
@@ -458,6 +460,8 @@ export default function FundRequestsCheckout(props) {
             </span>{" "}
             waiting
           </h1>
+          <AboutChip />
+        </div>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
           <Show when={cms().length}>

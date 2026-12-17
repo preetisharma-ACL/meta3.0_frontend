@@ -8,6 +8,7 @@ import {
 import { Button, Loading, ago, fmtWhen } from "../../components/crm/ui";
 import { setCplSetupLeft } from "../../stores/cplSetupLeft";
 import { forgetIdealCplStatus } from "../../stores/idealCplStatus";
+import AboutChip from "../../components/kb/AboutChip";
 import {
   cardOf, changeNote, cleanCplInput, clientCounts, cplWarning, isConflict, keyAction, num,
   progressText, queueState, rupees, saveLabel, suggestionOf, waitingLine, waitingTitle,
@@ -445,7 +446,10 @@ function BigCard(props) {
         <p class={`text-[18px] font-semibold mb-2 ${WARN}`}>You skipped this one earlier. It is back because the others are done.</p>
       </Show>
 
-      <h1 class={`text-[44px] sm:text-[48px] leading-tight font-bold ${INK}`}>{card().project.name}</h1>
+      <div class="flex items-center gap-2 flex-wrap">
+          <h1 class={`text-[44px] sm:text-[48px] leading-tight font-bold ${INK}`}>{card().project.name}</h1>
+          <AboutChip />
+        </div>
       <p class={`text-[22px] mt-1 ${MUTED}`}>
         {[card().project.property_type_label || card().project.property_type, card().project.city].filter(Boolean).join(" · ")}
         <Show when={clients().length}>

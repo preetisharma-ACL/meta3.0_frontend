@@ -1,0 +1,2195 @@
+{
+  "version": 1,
+  "written": "2026-12-16",
+  "sections": [
+    "Start here",
+    "Home",
+    "Inbox",
+    "Performance",
+    "Leads",
+    "Campaigns",
+    "Automation",
+    "Clients",
+    "Money",
+    "Team",
+    "Setup"
+  ],
+  "articles": [
+    {
+      "slug": "getting-around",
+      "title": "Getting around META 3.0",
+      "section": "Start here",
+      "paths": [],
+      "roles": [
+        "admin",
+        "campaign_manager",
+        "coordination",
+        "accounts",
+        "sales",
+        "creative"
+      ],
+      "short": "META 3.0 is AAJneeti's one place to run Meta lead campaigns, the leads they bring, the money behind them and the team. This page explains how the menu is laid out and how the help notes work.",
+      "body": "## What META 3.0 is\nOne portal for the whole job: launching Meta lead campaigns, watching their cost per lead, getting every lead to the client, collecting feedback on those leads, managing client money, and keeping the team on top of what needs doing.\n\n## How the menu is organised\nThe left menu has ten sections, one per kind of work:\n- **Home**: what needs you today.\n- **Inbox**: things waiting on a person (approvals, alerts, wrong names, My work).\n- **Performance**: reports and rankings.\n- **Leads**: every lead, how fast it was called, site visits, lead fixes and where leads go.\n- **Campaigns**: the campaign list, launching new campaigns, budgets and ad accounts.\n- **Automation**: the rules and switches that watch campaigns, ideal CPLs and AI settings.\n- **Clients**: client lists, health, onboarding and assignments.\n- **Money**: payments, funding, billing and balances.\n- **Team**: campaign managers, sales team and the activity log.\n- **Setup**: rates, names and system pages.\n\nYou only see the rows your role is allowed to use, so two people may see different menus.\n\n## The ⓘ note on every page\nEvery page has a small **ⓘ About this page** link beside its title. Click it for a short note on what the page does. Click **Read more** in that note to open the full article here in the Knowledge base.\n\n## Finding an article\nUse the search box at the top of the Knowledge base, or open a menu section on the left of it.",
+      "related": [
+        "glossary"
+      ],
+      "position": 1
+    },
+    {
+      "slug": "glossary",
+      "title": "Words we use",
+      "section": "Start here",
+      "paths": [],
+      "roles": [
+        "admin",
+        "campaign_manager",
+        "coordination",
+        "accounts",
+        "sales",
+        "creative"
+      ],
+      "short": "Short meanings of the words and numbers used across META 3.0: CPL, ideal CPL, qualified lead, client types, tiers, nomenclature and more.",
+      "body": "- **CPL (cost per lead)**: money spent divided by leads received.\n- **Ideal CPL**: the CPL a project should reach. It is set once per project on Automation ▸ Set ideal CPLs. Automation skips any campaign whose project has none.\n- **CPL colours**: green at or under the ideal CPL, amber up to 1.5 times it, red above that, grey when no ideal CPL is set.\n- **Qualified lead**: a lead that counts for billing. Generated leads minus replaced and disqualified leads.\n- **Replacement / disqualification**: a lead the client is not charged for, recorded on Leads ▸ Replacements & disqualified.\n- **Client types**: **CPL** clients pay per lead; **Hybrid** clients pay ad spend plus a service charge and markup; **Retainer** clients pay a fixed service charge and fund their own ads.\n- **Service charge**: the percentage on Meta ad spend. It is not the same as an additional service such as website work.\n- **Nomenclature (nomen)**: the fixed naming style for clients, projects and campaigns. A wrongly named campaign is missed by reports, so it shows on Inbox ▸ Wrong campaign names.\n- **CM tiers**: Tier 1 campaign managers lead a team and can approve launches and record lead fixes; Tier 2 and 3 work their own clients.\n- **Budget Guard**: the overspend alarm that can stop a campaign until an admin decides.\n- **Allowed budget**: the most a client may spend per day and per month.\n- **LeadsGate**: the module that receives every lead from Meta and passes it on to the client.\n- **Learning record**: the permanent record of every AI and automation decision and what happened after.\n- **Pilot clients**: the few clients moved onto META 3.0 first.",
+      "related": [
+        "getting-around"
+      ],
+      "position": 2
+    },
+    {
+      "slug": "using-your-portal",
+      "title": "Using your portal",
+      "section": "Start here",
+      "paths": [],
+      "roles": [
+        "client",
+        "client_staff"
+      ],
+      "short": "Your AAJneeti portal shows your campaigns' results, your leads, your balance and your AAJneeti team. This page explains what is where.",
+      "body": "## What you can do here\n- **Home** shows your spend, leads and cost per lead for the dates you pick, and your balance.\n- **Leads** lists every lead from your campaigns. A client admin can assign leads to their sales staff; a salesperson sees the leads given to them.\n- **Follow-ups** and **My calls** keep each salesperson's day in order.\n- **Site visits** shows every visit booked from a lead.\n- **Money ▸ Billing** shows your balance, payments and invoices, and lets you pay.\n- **Team ▸ Meet your team** lists the AAJneeti people who look after you and how to reach them.\n\n## The ⓘ note on every page\nClick **ⓘ About this page** beside a page title for a short explanation, and **Read more** for the full article.\n\n## Why your feedback matters\nEach time you mark a lead as interested, a site visit, booked or not suitable, Meta learns which people to show your ads to. Updating lead statuses every day brings better leads at a lower cost.",
+      "related": [],
+      "position": 3
+    },
+    {
+      "slug": "knowledge-base",
+      "title": "About the Knowledge base",
+      "section": "Start here",
+      "paths": [
+        "/help",
+        "/help/:slug"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager",
+        "coordination",
+        "accounts",
+        "sales",
+        "creative",
+        "client",
+        "client_staff"
+      ],
+      "short": "This Knowledge base explains every page of META 3.0. Search it, or open a section. Admins can edit any article.",
+      "body": "## Good to know\n- Every page has an ⓘ About this page link beside its title that opens the short note for that page.\n- Admins can edit any article with **Edit**. Every edit is kept, and older versions can be restored.",
+      "related": [
+        "getting-around"
+      ],
+      "position": 4
+    },
+    {
+      "slug": "home",
+      "title": "Home",
+      "section": "Home",
+      "paths": [
+        "/dashboard"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager",
+        "coordination",
+        "accounts"
+      ],
+      "short": "Home tells you what needs you today. Every section of META 3.0 is checked and shown as one tile: red means act now, amber means take a look, the rest is fine. Click a tile or a button to go straight to the problem.",
+      "body": "## What it's for\nSo nobody has to open twenty pages each morning to find what went wrong. Home checks every section for you and lists only what needs a person.\n\n## What you'll see\n- **A headline** with the number of things that need you today.\n- **A red banner** when leads are not reaching META 3.0 or a client's CRM, or a system part is down. These come first because every hour costs leads.\n- **One tile per section** (Inbox, Leads, Campaigns, Money, Clients, Automation, Team). A tile is coloured only when that section needs someone.\n- **A numbers strip** with today's spend, leads and CPL.\n- **A Setup line** for missing set-up, such as projects with no ideal CPL.\n\n## What you can do\n- Admins can pick one campaign manager with **All CMs ▾** to see Home as that person does.\n- Every row has a button that opens the exact page and filter that fixes it.\n\n## Good to know\n- A campaign manager sees only their own clients.\n- Home refreshes by itself every minute while it is open.\n- The older Home (the Active Projects ledger) is at Performance ▸ Project ledger.",
+      "related": [
+        "project-ledger",
+        "my-work"
+      ],
+      "position": 5
+    },
+    {
+      "slug": "home-sales",
+      "title": "Home (sales)",
+      "section": "Home",
+      "paths": [
+        "/dashboard"
+      ],
+      "roles": [
+        "sales"
+      ],
+      "short": "Your sales home shows the clients you brought in, how their accounts are doing and what they have paid, so you can follow up at the right time.",
+      "body": "## What it's for\nA salesperson's view of their own book: the clients they signed and the money and results behind each one.\n\n## What you'll see\nYour clients with their type, status and the month's figures, and links into each client's page and payments.\n\n## Good to know\n- Proposals for new clients are under Clients ▸ Proposals.\n- Payments for your clients are under Money ▸ Client payments.",
+      "related": [
+        "proposals",
+        "client-payments"
+      ],
+      "position": 6
+    },
+    {
+      "slug": "home-client",
+      "title": "Home",
+      "section": "Home",
+      "paths": [
+        "/dashboard",
+        "/:client"
+      ],
+      "roles": [
+        "client"
+      ],
+      "short": "Your Home shows how your campaigns are doing: money spent, leads received, cost per lead and your balance, for the dates you choose.",
+      "body": "## What it's for\nOne screen with the results of your AAJneeti campaigns.\n\n## What you'll see\n- Spend, leads and cost per lead for the dates you pick, by project.\n- Your current balance and how long it is likely to last.\n- Charts of leads over time.\n\n## What you can do\n- Change the date range at the top.\n- Open a project to see its campaigns.\n- Go to Money ▸ Billing to add funds.\n\n## Good to know\nNumbers come from Meta and are refreshed through the day, so today's figures can still change.",
+      "related": [
+        "billing",
+        "leads-all-client"
+      ],
+      "position": 7
+    },
+    {
+      "slug": "approvals",
+      "title": "Approvals",
+      "section": "Inbox",
+      "paths": [
+        "/inbox/approvals"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager",
+        "accounts",
+        "coordination"
+      ],
+      "short": "Everything that is waiting for a person's yes or no, in one place: AI actions and new launches, Budget Guard stops and Fund requests. Each tab carries a count so you can see what is waiting.",
+      "body": "## What it's for\nNothing risky happens in META 3.0 without a person agreeing. This page collects every such decision.\n\n## The three tabs\n- **AI actions**: changes the automation or Claude wants to make (pause, budget change) and new campaigns waiting to go live. See its own article.\n- **Budget Guard**: live campaigns that are risky on money or CPL, and the ones the guard has stopped.\n- **Fund requests**: ad accounts that need a top-up, with a quick way to pay and mark them paid.\n\n## Good to know\n- The red number on Approvals in the menu adds up all three tabs.\n- Every decision asks for a short reason. That reason is kept, so later anyone can see why.",
+      "related": [
+        "approvals-ai",
+        "budget-guard-board",
+        "fund-requests"
+      ],
+      "position": 8
+    },
+    {
+      "slug": "approvals-ai",
+      "title": "AI actions and launch approvals",
+      "section": "Inbox",
+      "paths": [
+        "/inbox/approvals?section=ai"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager"
+      ],
+      "short": "What the automation or Claude wants to do and is waiting on a person for, plus new campaigns waiting to go live. Approve, reject or edit each one. Nothing here changes Meta until someone approves it.",
+      "body": "## What it's for\nWhen a rule is set to **Ask me first**, or a campaign manager launches a campaign, the action waits here.\n\n## What you'll see\n- The campaign, what the system wants to do and why, with the numbers behind it.\n- For a new campaign: one approval card with the plan, the safety checklist and any red lines the CM had to answer.\n- For a Quick launch: the ideal CPL to confirm before it can go live.\n\n## What you can do\n- **Approve** to carry the action out. **Reject** with a reason.\n- Change the ideal CPL on a quick launch before approving.\n\n## Who sees what\nAdmins see everything. A Tier 1 manager sees their whole team. A Tier 2 manager sees their own clients and their juniors' clients.\n\n## Good to know\nEvery approval and rejection is written to the learning record, so the system learns what the team accepts.",
+      "related": [
+        "approvals",
+        "launch-campaign",
+        "learning-record"
+      ],
+      "position": 9
+    },
+    {
+      "slug": "budget-guard-board",
+      "title": "Budget Guard risk board",
+      "section": "Inbox",
+      "paths": [
+        "/inbox/approvals?section=guard"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager"
+      ],
+      "short": "Live campaigns that are risky on money or cost per lead, sorted into three columns: Decide now, Act today and Keep an eye. Only admins decide on a stopped campaign; others can see their own clients.",
+      "body": "## What it's for\nBudget Guard is the overspend alarm. Most days it does not trip, so this board also watches every running campaign for early trouble.\n\n## The three columns\n- **Decide now**: campaigns the guard has stopped. An admin must let it run or keep it stopped.\n- **Act today**: losing money now, for example high CPL over the last 3 days or spend with no leads.\n- **Keep an eye**: not urgent yet, such as close to the spend limit.\n\n## What you can do\n- Open a card, choose a quick reason or type one, and confirm the action.\n- **History →** shows old decisions and campaigns already paused.\n\n## Good to know\n- Cards leave the board by themselves once fixed or paused.\n- Starting thresholds: ₹1,000 spent today with no lead, CPL over the last 3 days, and 80% of the limit. Admins can change them.\n- Pause and raise-limit actions still need Meta writes to be switched on.",
+      "related": [
+        "approvals",
+        "budget-guard-admin",
+        "allowed-budget"
+      ],
+      "position": 10
+    },
+    {
+      "slug": "fund-requests",
+      "title": "Fund requests",
+      "section": "Inbox",
+      "paths": [
+        "/inbox/approvals?section=funds",
+        "/fund-requests",
+        "/hub/funding?section=requests"
+      ],
+      "roles": [
+        "admin",
+        "accounts",
+        "campaign_manager"
+      ],
+      "short": "Ad accounts that need money added, most urgent first. Choose once who is paying, click Pay in Ads Manager, pay in Meta, then Mark paid. A request closes by itself once Meta sees the top-up.",
+      "body": "## What it's for\nPrepaid ad accounts stop running when their balance runs out. This page makes topping them up quick.\n\n## What you'll see\n- On the left, open requests, most urgent first.\n- On the right, the selected request with the amount needed and two steps.\n\n## What you can do\n1. Set **Paying as** at the top once. It is remembered.\n2. Click **Pay in Ads Manager**. Meta opens on the payment page.\n3. Come back and click **Mark paid**. You have ten seconds to undo.\n\nYou can mark several opened accounts paid together.\n\n## Good to know\n- Requests are raised automatically when a balance will not last until the next top-up time.\n- Meta's own top-up closes a request within about ten minutes, even if nobody clicks Mark paid.",
+      "related": [
+        "account-funding",
+        "budget-control-log"
+      ],
+      "position": 11
+    },
+    {
+      "slug": "alerts",
+      "title": "Alerts",
+      "section": "Inbox",
+      "paths": [
+        "/inbox/alerts",
+        "/notifications",
+        "/cm-alerts"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager",
+        "coordination",
+        "accounts",
+        "sales",
+        "creative",
+        "client"
+      ],
+      "short": "Every alert META 3.0 has raised for you: campaigns with no leads, high CPL, ad account problems, low balance and more. One alert per problem, and a Resolved note when it is fixed.",
+      "body": "## What it's for\nA single feed of problems that need attention, so you do not have to watch every campaign yourself.\n\n## What you'll see\nAlerts with what is wrong, which client or campaign, and when it started. Ad account suspensions have their own tab.\n\n## Good to know\n- Alerts are not repeated for the same problem. A fixed problem gets a Resolved note.\n- For staff, alerts are also becoming tasks with an owner in Inbox ▸ My work.\n- Clients see only alerts about their own account.",
+      "related": [
+        "my-work",
+        "home"
+      ],
+      "position": 12
+    },
+    {
+      "slug": "nomen-issues",
+      "title": "Wrong campaign names",
+      "section": "Inbox",
+      "paths": [
+        "/nomen-issues"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager"
+      ],
+      "short": "Campaigns whose names do not follow AAJneeti's naming style. A wrongly named campaign is not matched to its client or project, so its spend and leads go missing from reports and billing. Fix the name in Meta.",
+      "body": "## What it's for\nReports, billing and automation find a campaign's client and project from its name. A wrong name means that campaign is invisible to them.\n\n## What you'll see\nEach wrongly named campaign, what is wrong with the name and how many days it has been wrong. Three days or more turns red.\n\n## What you can do\n- Rename the campaign in Meta, or use the rename button where it is offered.\n- **Run check now** checks again straight away.\n\n## Good to know\nTier 2 and 3 managers see only their own clients' campaigns.",
+      "related": [
+        "names",
+        "campaigns"
+      ],
+      "position": 13
+    },
+    {
+      "slug": "bank-transfers",
+      "title": "Bank transfers to verify",
+      "section": "Inbox",
+      "paths": [
+        "/billing/bank-transfers"
+      ],
+      "roles": [
+        "admin",
+        "accounts"
+      ],
+      "short": "Payments clients have reported by NEFT, RTGS, IMPS or UPI, waiting to be checked. Verifying one adds the money to the client's balance, so compare it with the bank statement first.",
+      "body": "## What it's for\nThis is the only screen that credits a client's balance from a bank transfer.\n\n## What you can do\n- **View proof** to see what the client uploaded.\n- **Verify** opens a check that shows what the client reported against what will be credited.\n- **Reject** asks for a reason, which the client will read.\n\n## Good to know\n- The menu count tells the team this queue has work in it.\n- An amber warning appears if you credit more than the client reported.",
+      "related": [
+        "client-payments",
+        "bank-details"
+      ],
+      "position": 14
+    },
+    {
+      "slug": "my-work",
+      "title": "My work",
+      "section": "Inbox",
+      "paths": [
+        "/my-work"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager"
+      ],
+      "short": "Your task list. Every alert becomes one task with an owner, a due time and a status, together with tasks people assign and client complaints. Most urgent first.",
+      "body": "## What it's for\nSo every problem has one owner and nothing is forgotten.\n\n## What you'll see\n- Your own tasks, or the whole team's if you lead one.\n- Each task's client, what is wrong, who owns it and when it is due.\n- Budget tasks (overspend, funds short) with the buttons to fix them.\n\n## What you can do\n- Set a task to **Working on it**, **Resolved** or **Not required** (with a reason).\n- Assign a task, log a complaint, resolve a complaint.\n\n## Good to know\n- A repeat of the same problem updates the open task instead of making a new one.\n- Tasks close by themselves when the problem goes away.\n- Overdue tasks are reported to the admins once.",
+      "related": [
+        "alerts",
+        "home"
+      ],
+      "position": 15
+    },
+    {
+      "slug": "cm-daily-report",
+      "title": "Daily report (campaign manager)",
+      "section": "Inbox",
+      "paths": [
+        "/cm-daily-report"
+      ],
+      "roles": [
+        "campaign_manager"
+      ],
+      "short": "Your clients' spend, leads and CPL for any date range, as a table you can download and share. The same numbers as the admin Daily reports page.",
+      "body": "## What it's for\nA ready report for your clients, for your own review or to send to a client.\n\n## What you can do\n- Pick a client and a date range.\n- Choose columns. Untick the raw cost columns to make a report that is safe to share with the client.\n- Download it.\n\n## Good to know\nEvery figure comes from the same ledger the admin report uses, so the two always agree.",
+      "related": [
+        "daily-reports"
+      ],
+      "position": 16
+    },
+    {
+      "slug": "project-ledger",
+      "title": "Project ledger",
+      "section": "Performance",
+      "paths": [
+        "/performance/ledger"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager",
+        "coordination",
+        "accounts"
+      ],
+      "short": "The previous Home, kept whole: the Active Projects ledger for admins, the CM dashboard for campaign managers, the coordination work queue and the accounts payments ledger.",
+      "body": "## What it's for\nThe detailed numbers behind every active project, as people knew them before Home was redesigned.\n\n## What you'll see\nDepending on your role: every active project with spend, leads, CPL and balance (admin); your clients and drill-downs (CM); the coordination queue; or the payments ledger (accounts).\n\n## Good to know\nIf Home is switched off, this page shows on Home instead.",
+      "related": [
+        "home"
+      ],
+      "position": 17
+    },
+    {
+      "slug": "campaign-analysis",
+      "title": "Campaign analysis",
+      "section": "Performance",
+      "paths": [
+        "/campaign-analysis",
+        "/command"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager"
+      ],
+      "short": "One row per client with every number the desk works from in the morning: what is live, what it is spending, what it returns, what is owed and who owns it. Sort, filter and search across all clients.",
+      "body": "## What it's for\nA morning board for the whole book of clients.\n\n## What you'll see\nEach client's live campaigns, spend, leads, CPL, balance, dues and campaign manager. A warning appears where a CPL or hybrid client has leads in a period no rate covers, which means leads nobody has priced.\n\n## Who sees it\nAdmins, coordination and Tier 1 managers. A Tier 1 manager sees all clients but can only open their own team's.\n\n## Good to know\nSorting, filters and search run on the server, so totals always describe the full list.",
+      "related": [
+        "clients",
+        "rates"
+      ],
+      "position": 18
+    },
+    {
+      "slug": "daily-reports",
+      "title": "Daily reports",
+      "section": "Performance",
+      "paths": [
+        "/daily-reports"
+      ],
+      "roles": [
+        "admin",
+        "client"
+      ],
+      "short": "Spend, leads and cost per lead per client and project for the dates you pick, as a table you can download.",
+      "body": "## What it's for\nThe standard report of results over any period.\n\n## What you can do\n- Pick a date range. Nothing shows until you do, so large reports are never loaded by mistake.\n- Admins can choose which columns to show before sharing.\n- Download the report.\n\n## Good to know\nToday's figures can still change as Meta updates its numbers.",
+      "related": [
+        "cm-daily-report",
+        "weekly-report"
+      ],
+      "position": 19
+    },
+    {
+      "slug": "weekly-report",
+      "title": "Weekly report",
+      "section": "Performance",
+      "paths": [
+        "/reports/weekly"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager",
+        "client"
+      ],
+      "short": "The weekly summary each client receives by email: leads, quality and what was done that week. Clients read their reports here; staff preview, add a note and send a test.",
+      "body": "## What it's for\nKeeps every client informed once a week without anyone writing a report by hand.\n\n## What you'll see\nA client and a week, shown exactly as the email will look. It has counts only, never money or a lead's name.\n\n## What you can do (staff)\n- Add **What we did this week**.\n- Ask Claude for a three-line note, which a person approves.\n- **Send test to me**.\n\n## Good to know\nWhile sending is switched off, the test only says what would have been sent.",
+      "related": [
+        "lead-quality"
+      ],
+      "position": 20
+    },
+    {
+      "slug": "lead-quality",
+      "title": "Lead quality",
+      "section": "Performance",
+      "paths": [
+        "/leads/quality"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager",
+        "client"
+      ],
+      "short": "What share of leads turn out good, and the cost per good lead, by client, project, campaign and creative. \"Good\" means Interested, Site visit scheduled or done, Meeting done or Booked.",
+      "body": "## What it's for\nCheap leads are no use if they do not convert. This page shows which campaigns and creatives bring leads that do.\n\n## What you'll see\nGood % and cost per good lead, by month, for each level you choose.\n\n## Good to know\n- A client who keeps leads in their own CRM only has these figures if they send statuses back. When they stop, the page says \"not told\", not zero.\n- A dash means nothing was rated that way that month, which is different from 0%.",
+      "related": [
+        "client-crm",
+        "feedback-upload"
+      ],
+      "position": 21
+    },
+    {
+      "slug": "manager-performance",
+      "title": "Manager performance",
+      "section": "Performance",
+      "paths": [
+        "/manager-performance"
+      ],
+      "roles": [
+        "admin"
+      ],
+      "short": "Each campaign manager's month: clients handled, billing, spend, profit and margin, ranked. Profit is worked out only on projects that have a rate set, so check the coverage before reading a loss.",
+      "body": "## What you'll see\nEvery manager with their client count, billable amount, profit and margin, and a bar chart to compare.\n\n## What you can do\nPick a month and rank by profit or by margin.\n\n## Good to know\nLow rate coverage usually means missing rates, not a real loss. Set rates on Setup ▸ Rates & CPL promises.",
+      "related": [
+        "rates",
+        "team-managers"
+      ],
+      "position": 22
+    },
+    {
+      "slug": "performing-projects",
+      "title": "Performing projects",
+      "section": "Performance",
+      "paths": [
+        "/performing-projects"
+      ],
+      "roles": [
+        "admin"
+      ],
+      "short": "Projects that are doing well, with the actions to offer them to channel partners: send a proposal, start, or connect.",
+      "body": "## What it's for\nTo spot projects that convert well so they can be offered to more channel partners.\n\n## Good to know\nSome actions on this page are not yet connected to the server and the list may still be sample data.",
+      "related": [
+        "proposals"
+      ],
+      "position": 23
+    },
+    {
+      "slug": "creatives",
+      "title": "Creatives",
+      "section": "Performance",
+      "paths": [
+        "/hub/creatives",
+        "/creatives"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager",
+        "creative"
+      ],
+      "short": "The creative library and how each creative performs. Three tabs: Library (every creative and its code), Ranking (best creatives by leads and CPL) and Untagged ads (ads the ranking cannot see).",
+      "body": "## How creatives are tracked\nEvery creative gets a code, and the code goes at the start of the ad name in Meta. That is how META 3.0 joins Meta's results back to the creative.\n\n## The three tabs\n- **Library**: every creative, its code, project and status. Admin, coordination and the creative team add and edit; CMs read.\n- **Ranking**: creatives ranked by leads and CPL over a date range. Creatives with fewer than 5 leads are listed apart, because a 1-lead result is noise.\n- **Untagged ads**: ads with no code or a code the library never issued. Their spend is invisible to the ranking.\n\n## Good to know\n\"Rejected by Meta ×N\" on a creative counts how many times Meta rejected ads using it.",
+      "related": [
+        "creative-scorecard"
+      ],
+      "position": 24
+    },
+    {
+      "slug": "creative-library",
+      "title": "Creative library",
+      "section": "Performance",
+      "paths": [
+        "/hub/creatives?section=library"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager",
+        "creative"
+      ],
+      "short": "Every creative and its code. Open one to see its details and results. The creative team, admin and coordination add creatives; campaign managers read them.",
+      "body": "## What you can do\n- Filter by type, client, project or status, or search.\n- **Add creative** to issue a new code.\n- Edit or delete (admin and coordination).\n\n## Good to know\nPut the code at the start of the ad name in Meta, or the ad's results will not reach this creative.",
+      "related": [
+        "creatives"
+      ],
+      "position": 25
+    },
+    {
+      "slug": "creative-ranking",
+      "title": "Creative ranking",
+      "section": "Performance",
+      "paths": [
+        "/hub/creatives?section=ranking",
+        "/creatives/ranking"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager",
+        "creative"
+      ],
+      "short": "Creatives ranked by leads and then CPL over the dates you pick. Creatives with too few leads are shown separately, and unknown codes found in ad names are listed so they can be fixed.",
+      "body": "## Good to know\n- The rank stays the same whatever column you sort by, so #3 always means third by leads.\n- Unknown codes are usually typos in ad names.",
+      "related": [
+        "creatives"
+      ],
+      "position": 26
+    },
+    {
+      "slug": "untagged-ads",
+      "title": "Untagged ads",
+      "section": "Performance",
+      "paths": [
+        "/hub/creatives?section=untagged",
+        "/creatives/untagged"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager"
+      ],
+      "short": "Ads with no creative code in their name, or a code the library never issued. Tag coverage shows what share of spend the ranking can actually see.",
+      "body": "## What you can do\nRename these ads in Meta with the right code. CMs can tick **Only my clients**.",
+      "related": [
+        "creatives"
+      ],
+      "position": 27
+    },
+    {
+      "slug": "account-monitor",
+      "title": "Account monitor",
+      "section": "Performance",
+      "paths": [
+        "/account-monitor"
+      ],
+      "roles": [
+        "admin",
+        "accounts"
+      ],
+      "short": "A health check of every ad account: which are low on funds and which under-delivered yesterday. Most urgent first.",
+      "body": "## What you'll see\nEach ad account with balance, how long it will last and yesterday's delivery against budget. \"No data yet\" is neutral, not a problem.\n\n## What you can do\nFilter to flagged or healthy accounts and sort by any column.",
+      "related": [
+        "account-funding",
+        "fund-requests"
+      ],
+      "position": 28
+    },
+    {
+      "slug": "leads-all-staff",
+      "title": "All leads",
+      "section": "Leads",
+      "paths": [
+        "/leads/all",
+        "/leads"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager"
+      ],
+      "short": "Every lead from your clients' campaigns in one list, with tabs for feedback pending, not called and follow-ups. Staff view is read only and phone numbers are masked.",
+      "body": "## What it's for\nTo see whether leads are being called and given feedback, client by client.\n\n## The tabs\n- **All**: every lead in your scope.\n- **Feedback pending**: leads the client has not updated.\n- **Not called**: leads nobody has called yet. Hot leads waiting show here first.\n- **Follow-ups**: leads with a follow-up date.\n\n## What you can do\nFilter by client, project, campaign, status and date, and open a lead to see its history.\n\n## Good to know\n- Phone and email are masked for staff. Only admins can unmask, and every download is logged.\n- Leads without a call in 24 hours, or without feedback in 48 hours, raise an alert to the client too.",
+      "related": [
+        "speed-to-lead",
+        "feedback-upload",
+        "lead-downloads"
+      ],
+      "position": 29
+    },
+    {
+      "slug": "leads-all-client",
+      "title": "Your leads",
+      "section": "Leads",
+      "paths": [
+        "/leads/all",
+        "/leads"
+      ],
+      "roles": [
+        "client"
+      ],
+      "short": "Every lead from your campaigns, with full contact details. Assign leads to your sales staff and update each lead's status after the call.",
+      "body": "## What you can do\n- Assign a lead to a salesperson.\n- Open a lead to call, add notes, set a follow-up and change its status.\n- Filter by project, status and date.\n\n## Why statuses matter\nStatuses such as Interested, Site visit scheduled, Booked, Not interested and Broker are sent back to Meta, so Meta finds more people like your good leads. Update them every day.\n\n## Good to know\nA lead not called in 24 hours, or with no status after 48 hours, sends a reminder.",
+      "related": [
+        "follow-ups",
+        "site-visits",
+        "sales-team-client"
+      ],
+      "position": 30
+    },
+    {
+      "slug": "leads-all-sales-staff",
+      "title": "My leads",
+      "section": "Leads",
+      "paths": [
+        "/leads/all",
+        "/leads"
+      ],
+      "roles": [
+        "client_staff"
+      ],
+      "short": "The leads assigned to you. Call each one, record what happened and set the next follow-up.",
+      "body": "## What you can do\n- Open a lead to call it, add notes and change its status.\n- Set a follow-up date so it shows on your Follow-ups list.\n- Book a site visit.\n\n## Good to know\nCall new leads as soon as they arrive. Speed matters more than anything else for turning a lead into a visit.",
+      "related": [
+        "follow-ups",
+        "my-calls",
+        "site-visits"
+      ],
+      "position": 31
+    },
+    {
+      "slug": "lead-check",
+      "title": "Lead check",
+      "section": "Leads",
+      "paths": [
+        "/leads/lead-check"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager"
+      ],
+      "short": "Compares, every 15 minutes, the leads Meta counted with the leads that reached META 3.0. A gap means leads are being lost on the way, so the client never gets them.",
+      "body": "## What it's for\nTo catch a broken lead pipe (Pabbly or Zapier stuck, webhook down, a form not mapped) before the client notices.\n\n## What you'll see\nOne card per client with a gap, the campaigns inside it, and a 7-day history strip.\n\n## What you can do (admins)\n- **Fetch missing leads** pulls the missing leads from Meta.\n- **Ignore for today**, with a reason.\n\n## Good to know\nMore leads in META 3.0 than in Meta is shown calmly and is not an alert.",
+      "related": [
+        "leadsgate",
+        "home"
+      ],
+      "position": 32
+    },
+    {
+      "slug": "follow-ups",
+      "title": "Follow-ups",
+      "section": "Leads",
+      "paths": [
+        "/leads/follow-ups",
+        "/follow-up"
+      ],
+      "roles": [
+        "client",
+        "client_staff"
+      ],
+      "short": "Leads with a follow-up due, most urgent first, so every promised call back happens on time.",
+      "body": "## What you can do\nOpen a lead, make the call, record the result and set the next follow-up or close it.",
+      "related": [
+        "leads-all-client",
+        "my-calls"
+      ],
+      "position": 33
+    },
+    {
+      "slug": "my-calls",
+      "title": "My calls",
+      "section": "Leads",
+      "paths": [
+        "/leads/my-calls"
+      ],
+      "roles": [
+        "client",
+        "client_staff"
+      ],
+      "short": "The calls you logged on a given day, with totals by outcome.",
+      "body": "## What you can do\nPick a date to see every call logged that day, and a breakdown by outcome.",
+      "related": [
+        "follow-ups"
+      ],
+      "position": 34
+    },
+    {
+      "slug": "speed-to-lead",
+      "title": "Speed to lead",
+      "section": "Leads",
+      "paths": [
+        "/leads/speed-to-lead",
+        "/leads/speed-to-call"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager",
+        "client"
+      ],
+      "short": "How fast each new lead gets its first call, counted in the client's working hours, India time. Faster first calls bring more site visits.",
+      "body": "## What you'll see\nAverage and typical time to first call, by client, project and salesperson, and the leads still waiting.\n\n## What you can do\nAdmins, the client's CM and the client admin can set the client's working hours.\n\n## Good to know\nThis is shown to clients as help, not blame.",
+      "related": [
+        "leads-all-staff",
+        "sales-team-client"
+      ],
+      "position": 35
+    },
+    {
+      "slug": "site-visits",
+      "title": "Site visits",
+      "section": "Leads",
+      "paths": [
+        "/leads/site-visits"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager",
+        "client",
+        "client_staff"
+      ],
+      "short": "Every site visit booked from a lead: today, tomorrow, this week, those waiting for an answer and those with no date yet.",
+      "body": "## What you can do\n- Open a visit to confirm it, change the date, or record whether it happened.\n- Reminders are sent before each visit and link straight here.\n\n## Who sees what\nStaff see their clients' visits. A client admin works every visit of their team. A salesperson sees their own.",
+      "related": [
+        "leads-all-client"
+      ],
+      "position": 36
+    },
+    {
+      "slug": "lead-fixes",
+      "title": "Replacements & disqualified",
+      "section": "Leads",
+      "paths": [
+        "/leads/fixes"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager"
+      ],
+      "short": "Leads a client is not charged for. Replacements give the client a new lead in place of a bad one; disqualifications simply stop a lead being billable. Two tabs, same layout.",
+      "body": "## The two tabs\n- **Replacements**: batches of leads replaced, with the cost credited.\n- **Disqualified**: CPL clients only. A count of leads that stop being billable, with no money column.\n\nQualified leads = generated − replaced − disqualified.\n\n## Who can do what\n- Admins and Tier 1 managers record a batch.\n- Only admins can revoke a batch, and every change is kept in an audit log.",
+      "related": [
+        "lead-replacements",
+        "lead-disqualifications"
+      ],
+      "position": 37
+    },
+    {
+      "slug": "lead-replacements",
+      "title": "Replacements",
+      "section": "Leads",
+      "paths": [
+        "/leads/fixes?section=replacements",
+        "/lead-replacements"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager"
+      ],
+      "short": "Record a batch of leads that were replaced for a client, and see past batches with their cost.",
+      "body": "## Good to know\nRecord the batch the day the replacement is agreed, so billing and lead counts stay right.",
+      "related": [
+        "lead-fixes"
+      ],
+      "position": 38
+    },
+    {
+      "slug": "lead-disqualifications",
+      "title": "Disqualified leads",
+      "section": "Leads",
+      "paths": [
+        "/leads/fixes?section=disqualified",
+        "/lead-disqualifications"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager"
+      ],
+      "short": "Record leads that a CPL client should not be billed for. This is a count only; no money is credited.",
+      "body": "## Good to know\nOnly admins can revoke a recorded batch.",
+      "related": [
+        "lead-fixes"
+      ],
+      "position": 39
+    },
+    {
+      "slug": "lead-feeding",
+      "title": "Lead feeding",
+      "section": "Leads",
+      "paths": [
+        "/feeded-leads"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager"
+      ],
+      "short": "Leads that were pushed to clients by hand or in batches, with their status, so you can check what each client received.",
+      "body": "## What you can do\nSearch across every batch, or filter by status (active or revoked) to find what a client received.",
+      "related": [
+        "leadsgate"
+      ],
+      "position": 40
+    },
+    {
+      "slug": "leadsgate",
+      "title": "LeadsGate",
+      "section": "Leads",
+      "paths": [
+        "/leads/intake"
+      ],
+      "roles": [
+        "admin"
+      ],
+      "short": "Where every lead enters META 3.0. Today through Pabbly or Zapier; later straight from Meta's own lead webhook. This page shows each route, each Meta Page and whether leads are flowing.",
+      "body": "## What it's for\nLeadsGate receives each lead the moment it is submitted, saves it, rates it and sends it on to the client.\n\n## What you'll see\n- The intake routes and when each last received a lead.\n- Each Meta Page and whether it can read leads.\n\n## Good to know\n- A stuck route shows on Leads ▸ Lead check as missing leads.\n- Where leads go after LeadsGate is set per client on Leads ▸ Where leads go.",
+      "related": [
+        "lead-check",
+        "client-crm"
+      ],
+      "position": 41
+    },
+    {
+      "slug": "brokers",
+      "title": "Possible brokers",
+      "section": "Leads",
+      "paths": [
+        "/leads/brokers"
+      ],
+      "roles": [
+        "admin"
+      ],
+      "short": "How the broker flag is doing, and the broker list that is kept out of ads. A flagged lead looks like a broker; people confirm or reject the flag.",
+      "body": "## What you'll see\n- Flags confirmed against flags rejected. If most come back \"not a broker\", the flag needs tuning.\n- The broker exclusion audience sent to Meta, so ads stop being shown to brokers.\n\n## Good to know\nPhone numbers are stored only in coded form, so they are never shown here.",
+      "related": [
+        "leads-all-staff"
+      ],
+      "position": 42
+    },
+    {
+      "slug": "client-crm",
+      "title": "Where leads go",
+      "section": "Leads",
+      "paths": [
+        "/leads/client-crm"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager",
+        "coordination",
+        "client"
+      ],
+      "short": "Every lead reaches META 3.0 first. This page sets what happens next for each client: our CRM, their own CRM, or both, and how lead statuses come back to us.",
+      "body": "## Why it matters\nIf your leads go into your own CRM, the statuses must come back. Without them nobody knows which leads became visits, and Meta cannot learn.\n\n## Who can change what\n- Only AAJneeti can change where leads are sent.\n- Your AAJneeti team sets how statuses come back and can send a test lead.\n- You can read your own set-up here.\n\n## Good to know\nYour account cannot be switched to your own CRM without a way to send statuses back, either an automatic link or a regular file upload.",
+      "related": [
+        "feedback-upload",
+        "lead-quality"
+      ],
+      "position": 43
+    },
+    {
+      "slug": "feedback-upload",
+      "title": "Lead feedback upload",
+      "section": "Leads",
+      "paths": [
+        "/leads/feedback-upload"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager",
+        "coordination",
+        "client"
+      ],
+      "short": "For clients who keep leads in their own CRM: upload a file of lead statuses. You first see what would change; nothing is saved until you press Apply, and an applied upload can be undone for 7 days.",
+      "body": "## How it works\n1. Choose the client and upload the file.\n2. Match the columns.\n3. Check the preview: how many leads would change, and which rows were refused and why.\n4. Press **Apply**.\n\n## Good to know\n- A bad row is refused on its own; the rest of the file still goes in.\n- Coordination can check a file; applying it is for admins, the client's CM and the client admin.",
+      "related": [
+        "client-crm",
+        "lead-quality"
+      ],
+      "position": 44
+    },
+    {
+      "slug": "lead-downloads",
+      "title": "Lead downloads",
+      "section": "Leads",
+      "paths": [
+        "/leads/downloads"
+      ],
+      "roles": [
+        "admin",
+        "client"
+      ],
+      "short": "A log of every time leads were downloaded, by whom and when. Admins see all; a client admin sees downloads of their own leads.",
+      "body": "## Good to know\nLead data is sensitive. Every download is recorded so any leak can be traced.",
+      "related": [
+        "leads-all-staff"
+      ],
+      "position": 45
+    },
+    {
+      "slug": "launch-by-chat",
+      "title": "Launch by chat",
+      "section": "Campaigns",
+      "paths": [
+        "/campaigns/chat"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager"
+      ],
+      "short": "Tell Claude about a new campaign in your own words: the client, the daily budget and a short brief. Claude asks the questions it needs, drafts the campaign and the ad text, and sends it for approval.",
+      "body": "## How it works\n1. Pick the client, type the daily budget and describe the campaign.\n2. Press **Start**. Claude asks 5 to 10 questions.\n3. You get a **Plan we agreed** card and a draft campaign with ad text.\n4. It goes to Inbox ▸ Approvals like any other launch.\n\n## What else you can do\n- Discuss a problem with a live campaign, or open **Analyse with Claude** from the Campaigns page to compare several campaigns.\n- Tell Claude what to remember for a client. Notes for all clients wait for an admin on Automation ▸ Guidance for Claude.\n\n## Good to know\n- Every launch passes the same safety checks as the form.\n- Each chat has a cost limit; costs are on Automation ▸ AI costs.\n- This page shows only while campaign chat is switched on.",
+      "related": [
+        "launch-campaign",
+        "guidance",
+        "ai-costs"
+      ],
+      "position": 46
+    },
+    {
+      "slug": "campaigns",
+      "title": "Campaigns",
+      "section": "Campaigns",
+      "paths": [
+        "/campaigns",
+        "/hub/campaigns",
+        "/campaigns/client/:id",
+        "/campaigns/project/:id"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager"
+      ],
+      "short": "All campaigns, grouped by client, by project or by campaign manager, for the last 30 days by default. Click a client, then a project, to drill down. Panels show top performers, campaigns that need attention and those waiting for approval.",
+      "body": "## What you'll see\n- **By client / By project / By campaign manager / All campaigns** views.\n- Spend, leads and CPL, coloured against the ideal CPL: green at or under, amber up to 1.5×, red above, grey with none set.\n- Top performers, Needs attention and Waiting for approval panels.\n\n## What you can do\n- Change the date range.\n- Tick campaigns to pause or resume them, move them to another CM, or **Analyse with Claude**.\n- **Bulk changes** for many campaigns at once.\n- **+ Launch campaign for this client** from a client's row.\n\n## Who can do what\nPause and resume: admin, coordination and Tier 1 managers. Move: admin and Tier 1. History: every CM.\n\n## Good to know\nA CM sees only their own clients.",
+      "related": [
+        "campaign-details",
+        "launch-campaign",
+        "bulk-changes"
+      ],
+      "position": 47
+    },
+    {
+      "slug": "bulk-changes",
+      "title": "Bulk changes",
+      "section": "Campaigns",
+      "paths": [
+        "/campaigns?view=bulk",
+        "/bulk-campaign-operations"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager"
+      ],
+      "short": "Change many campaigns at once: pause, resume or change budgets for a selected set, with a preview before anything is sent to Meta.",
+      "body": "## Good to know\nCheck the preview carefully. Budget raises are refused above a client's allowed budget.",
+      "related": [
+        "campaigns",
+        "allowed-budget"
+      ],
+      "position": 48
+    },
+    {
+      "slug": "campaign-details",
+      "title": "Campaign details",
+      "section": "Campaigns",
+      "paths": [
+        "/campaign/:id"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager",
+        "coordination",
+        "client"
+      ],
+      "short": "Everything about one campaign: its results over time, its ad sets and ads, its budget and status, and its history of changes.",
+      "body": "## What you can do\nChange the date range, see each ad's results, and (staff with permission) pause, resume or change the budget. Staff can open the campaign's chat with Claude when it is switched on.",
+      "related": [
+        "campaigns"
+      ],
+      "position": 49
+    },
+    {
+      "slug": "project-details",
+      "title": "Project details",
+      "section": "Campaigns",
+      "paths": [
+        "/project/:id"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager",
+        "coordination",
+        "client"
+      ],
+      "short": "One project's campaigns and results: spend, leads and CPL over time, and each campaign running for it.",
+      "body": "## Good to know\nThe project's ideal CPL sets the colours on its numbers.",
+      "related": [
+        "campaigns",
+        "ideal-cpl"
+      ],
+      "position": 50
+    },
+    {
+      "slug": "launch-campaign",
+      "title": "Launch campaign",
+      "section": "Campaigns",
+      "paths": [
+        "/campaigns/launch"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager",
+        "coordination"
+      ],
+      "short": "Build a new Meta lead campaign: client, project, budget, audience, Page, lead form and videos. META 3.0 names it in AAJneeti's style, runs the safety checks, creates it paused in Meta, and an admin or Tier 1 manager approves it before it spends.",
+      "body": "## Three ways to start\n- **Create new campaign**: the form and Claude side by side. Type each part, describe it in plain words, or leave it to AI.\n- **Quick launch**: fills itself from the client's past campaigns. You check and send.\n- **Classic form**: every field by hand.\n\n## Before launch checks\nA checklist catches common mistakes: location outside the project area, budget too high or balance too low, wrong Page or lead form, wrong project name, price or RERA number, duplicate launch, an ideal CPL with an extra zero, old offers copied from an older campaign, two AAJneeti clients on the same project and more. Each flagged line must be answered; some need an admin.\n\n## Good to know\n- A launch needs a founder video and a project video, in Feed and Stories/Reels sizes.\n- Only the client's approved Pages, ad accounts and forms can be used. Admins manage these lists under **Meta assets** on this page.\n- After launch, the campaign is watched and you are alerted if Meta rejects an ad or it stops matching what was approved.",
+      "related": [
+        "approvals-ai",
+        "launch-by-chat",
+        "ideal-cpl"
+      ],
+      "position": 51
+    },
+    {
+      "slug": "creative-scorecard",
+      "title": "Creative scorecard",
+      "section": "Campaigns",
+      "paths": [
+        "/campaigns/creative-scorecard"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager"
+      ],
+      "short": "Which creative, hook, format and language brings the cheapest qualified lead, using Meta's results and the clients' feedback. It also suggests what to make next. Staff only.",
+      "body": "## What you'll see\nEvery creative ranked by cost per qualified lead over the dates you pick, with \"Too early\" where there is not enough data yet.\n\n## What you can do\nFilter by client, project, property type and format. **What to make next** suggests the next creative to produce.\n\n## Good to know\nA client never sees this page.",
+      "related": [
+        "creatives",
+        "lead-quality"
+      ],
+      "position": 52
+    },
+    {
+      "slug": "allowed-budget",
+      "title": "Allowed budget",
+      "section": "Campaigns",
+      "paths": [
+        "/allowed-budget"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager"
+      ],
+      "short": "The most each client may spend per day and per month, how much is used and how much is left. Budget raises and launches above the allowed budget are refused.",
+      "body": "## What you'll see\nEach client's allowed daily and monthly budget, used and headroom, and any pending request to raise it.\n\n## What you can do\n- Request a higher budget for a client.\n- Admins review requests and see the full history of changes.\n\n## Good to know\nIf live budgets add up to more than the allowed daily budget, the hourly Budget control job cuts the worst campaign.",
+      "related": [
+        "budget-control-log",
+        "bulk-changes"
+      ],
+      "position": 53
+    },
+    {
+      "slug": "ad-accounts",
+      "title": "Meta ad accounts",
+      "section": "Campaigns",
+      "paths": [
+        "/hub/ad-accounts",
+        "/ad-accounts",
+        "/setup"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager",
+        "accounts"
+      ],
+      "short": "Every Meta ad account, its status, balance and campaigns, and which client uses it. Two tabs: Ad accounts, and Account ↔ client.",
+      "body": "## The two tabs\n- **Ad accounts**: each account's status (active or disabled), balance, live daily budget and campaigns. Admins set **Auto-adjust budgets** and the next top-up time here.\n- **Account ↔ client**: which client each ad account belongs to.\n\n## Good to know\nSwitching Auto-adjust off needs a one-line reason. The budget job then suggests changes instead of making them.",
+      "related": [
+        "budget-control-log",
+        "account-funding"
+      ],
+      "position": 54
+    },
+    {
+      "slug": "spend-segregation",
+      "title": "Spend segregation",
+      "section": "Campaigns",
+      "paths": [
+        "/spend-segregation"
+      ],
+      "roles": [
+        "admin",
+        "accounts"
+      ],
+      "short": "Today's and yesterday's ad spend split by client type: CPL, Hybrid and Retainer. CPL and Hybrid spend is AAJneeti's own money until it is billed.",
+      "body": "## What you can do\nClick a type in the chart to see the clients behind it.",
+      "related": [
+        "account-funding"
+      ],
+      "position": 55
+    },
+    {
+      "slug": "automation",
+      "title": "Rules, switches & learning",
+      "section": "Automation",
+      "paths": [
+        "/automation"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager",
+        "coordination",
+        "accounts"
+      ],
+      "short": "How META 3.0 watches campaigns on its own. Tabs: Rules (when to act), Switches (act on its own or ask first), Learning (suggested rule changes), Learning record, What it did, and Budget control.",
+      "body": "## The tabs\n- **Rules**: the conditions that trigger an action.\n- **Switches**: Automatic or Ask me first, for everyone, a client or a campaign, and the kill switch.\n- **Learning**: rule changes the system suggests from what people approved and rejected.\n- **Learning record** (admin): every AI and automation decision and what happened after.\n- **What it did**: the log of every check and action, with undo.\n- **Budget control**: the hourly budget job's log.\n\n## Good to know\nAutomation skips any campaign whose project has no ideal CPL.",
+      "related": [
+        "rules",
+        "switches",
+        "ideal-cpl"
+      ],
+      "position": 56
+    },
+    {
+      "slug": "rules",
+      "title": "Rules",
+      "section": "Automation",
+      "paths": [
+        "/automation?section=rules"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager"
+      ],
+      "short": "The conditions under which automation acts, such as CPL at 2× the ideal with at least 4 leads, or no lead after spending 4× the ideal. A client or campaign version of a rule overrides the global one.",
+      "body": "## What you can do\n- Add a rule or edit one.\n- Copy a global rule down to one client to tune it without affecting everyone.\n- **Test** a rule on recent days' numbers before saving, to see what it would have done.",
+      "related": [
+        "switches",
+        "automation-log"
+      ],
+      "position": 57
+    },
+    {
+      "slug": "switches",
+      "title": "Switches",
+      "section": "Automation",
+      "paths": [
+        "/automation?section=switches"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager"
+      ],
+      "short": "Choose whether automation pauses campaigns and raises budgets on its own (Automatic) or waits for a person (Ask me first). Set it for everyone, then per client and per campaign. The kill switch stops every automatic change at once.",
+      "body": "## Good to know\n- Pausing is Automatic by default; budget increases are Ask me first.\n- Ask-me-first actions wait in Inbox ▸ Approvals.",
+      "related": [
+        "rules",
+        "approvals-ai"
+      ],
+      "position": 58
+    },
+    {
+      "slug": "learning",
+      "title": "Learning",
+      "section": "Automation",
+      "paths": [
+        "/automation?section=learning"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager"
+      ],
+      "short": "Every night the system looks at what people approved, rejected and undid, and at lead quality, and suggests rule changes. Nothing changes until someone approves a suggestion here.",
+      "body": "## What you can do\nApprove or reject each suggestion.",
+      "related": [
+        "rules",
+        "learning-record"
+      ],
+      "position": 59
+    },
+    {
+      "slug": "learning-record",
+      "title": "Learning record",
+      "section": "Automation",
+      "paths": [
+        "/automation?section=record"
+      ],
+      "roles": [
+        "admin"
+      ],
+      "short": "The permanent record of every AI suggestion and automation action, what the person did with it, and what the campaign actually did 7 days later. Read only; nothing here changes a campaign.",
+      "body": "## Why it exists\nSo every lesson is kept, including for a future AAJneeti AI model.\n\n## What you'll see\nEach decision with its inputs, the person's choice, and checkpoints such as \"d7: CPL ₹420 vs suggested ₹380\".\n\n## What you can do\nFilter and export (admins only).",
+      "related": [
+        "learning"
+      ],
+      "position": 60
+    },
+    {
+      "slug": "automation-log",
+      "title": "What it did",
+      "section": "Automation",
+      "paths": [
+        "/automation?section=log"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager"
+      ],
+      "short": "Everything automation checked, decided and did, newest first, with undo.",
+      "body": "## Good to know\nUndo puts a campaign back as it was. The undo is logged too.",
+      "related": [
+        "rules",
+        "switches"
+      ],
+      "position": 61
+    },
+    {
+      "slug": "budget-control-log",
+      "title": "Budget control",
+      "section": "Automation",
+      "paths": [
+        "/automation?section=budget-control"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "accounts",
+        "campaign_manager"
+      ],
+      "short": "The hourly budget job's log. It cuts the worst campaign when a client's live budgets go over the allowed daily budget, and lowers budgets when a prepaid account will run out before the next top-up. Each change shows before → after, why and the result.",
+      "body": "## What the job does\n- **Overspend**: cuts the campaign with the highest 3-day CPL (zero-lead spenders first, never one under 2 days old), or pauses it if the cut would go under ₹300.\n- **Funds stretch**: lowers all of an account's budgets by the same % so the money lasts until the next top-up, and raises a Fund request for the exact amount. Budgets come back after the top-up.\n\n## What you can do\n- Admins can undo a change for 24 hours, apply a suggested change by hand, and run the job now.\n- A CM sees their own clients and can apply where allowed.\n\n## Good to know\nIn test mode the job logs what it would do and changes nothing.",
+      "related": [
+        "allowed-budget",
+        "fund-requests",
+        "ad-accounts"
+      ],
+      "position": 62
+    },
+    {
+      "slug": "ideal-cpl",
+      "title": "Set ideal CPLs",
+      "section": "Automation",
+      "paths": [
+        "/automation/ideal-cpl"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager"
+      ],
+      "short": "Set each project's ideal cost per lead, one project at a time, with a suggestion from past campaigns. An ideal CPL is set once per project and applies to every client selling it. Automation skips projects without one.",
+      "body": "## How it works\n1. A project comes up with its details and a suggested CPL.\n2. Click a suggestion or type a number, then **Save and next** (or press Enter). Press S to skip.\n3. The next project appears.\n\n## Good to know\n- Nothing is saved by itself; a number is saved only when someone presses Save.\n- **Ask for ideal CPL** sends a request to the people who set them.\n- Only the people allowed to set ideal CPLs see this page.",
+      "related": [
+        "cpl-rules",
+        "rules"
+      ],
+      "position": 63
+    },
+    {
+      "slug": "cpl-rules",
+      "title": "CPL alert rules",
+      "section": "Automation",
+      "paths": [
+        "/cpl-rules"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager"
+      ],
+      "short": "Campaigns ranked by how far over their target CPL they are running, and high-volume client tags. Every campaign uses its project's ideal CPL, or a ₹300 default marked with * when none is set.",
+      "body": "## The tabs\n- **All**: every campaign over target.\n- **High CPL by CM**: one manager's campaigns.\n- **Expensive**: only the most expensive.\n\n## Good to know\nA campaign with spend and no leads ranks above every percentage, because it is the worst case.",
+      "related": [
+        "ideal-cpl",
+        "campaigns"
+      ],
+      "position": 64
+    },
+    {
+      "slug": "budget-guard-admin",
+      "title": "Budget Guard",
+      "section": "Automation",
+      "paths": [
+        "/budget-guard"
+      ],
+      "roles": [
+        "admin"
+      ],
+      "short": "The overspend alarm. When a campaign spends past its guard limit, it is stopped until an admin decides to let it run or keep it stopped. The day-to-day board is on Inbox ▸ Approvals ▸ Budget Guard.",
+      "body": "## Good to know\nEvery decision needs a reason, which is kept as the audit trail.",
+      "related": [
+        "budget-guard-board"
+      ],
+      "position": 65
+    },
+    {
+      "slug": "guidance",
+      "title": "Guidance for Claude",
+      "section": "Automation",
+      "paths": [
+        "/automation/guidance"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager"
+      ],
+      "short": "What the team has told Claude to remember, for example \"for this builder always lead with the founder video\". Notes for one client work at once; notes for all clients wait here until an admin or Tier 1 manager switches them on.",
+      "body": "## Good to know\n- Active notes are used by Claude in chat and shown under Team notes in Quick launch.\n- A note that no longer holds is retired, never deleted.",
+      "related": [
+        "launch-by-chat"
+      ],
+      "position": 66
+    },
+    {
+      "slug": "ai-costs",
+      "title": "AI costs",
+      "section": "Automation",
+      "paths": [
+        "/automation/ai-costs"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager"
+      ],
+      "short": "What every AI feature has cost: today, the last 7 days or this month, by feature, by person and by chat, and what one chat launch costs on average.",
+      "body": "## Good to know\n- Rupee figures are converted from dollars at the server's rate.\n- The higher the cache share, the cheaper each message.\n- Admins and Tier 1 managers only. Daily and per-chat limits are shown.",
+      "related": [
+        "launch-by-chat"
+      ],
+      "position": 67
+    },
+    {
+      "slug": "messages",
+      "title": "Messages",
+      "section": "Automation",
+      "paths": [
+        "/automation/messages"
+      ],
+      "roles": [
+        "admin"
+      ],
+      "short": "Every message the system sent, or would have sent while sending is off: hot-lead alerts, site visit reminders, weekly reports, low-balance reminders and client health alerts. The last 500.",
+      "body": "## Good to know\nAddresses are masked, and a push never carries a lead's name.",
+      "related": [
+        "low-balance",
+        "weekly-report"
+      ],
+      "position": 68
+    },
+    {
+      "slug": "clients",
+      "title": "Clients",
+      "section": "Clients",
+      "paths": [
+        "/hub/clients",
+        "/clients"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager"
+      ],
+      "short": "Every client and their status, in five tabs: All clients, Status, Value tier, Dead clients and Edit details. Open a client to see their dashboard.",
+      "body": "## The tabs\n- **All clients**: the list, opening on active clients with running campaigns.\n- **Status**: clients grouped by engagement status (Active, Hold, Completed, Dead) with the last change and why.\n- **Value tier** (admin, coordination): each client's tier against the tier their funding suggests.\n- **Dead clients**: clients that stopped, with who handled them and why.\n- **Edit details** (admin, coordination): correct a client's details.",
+      "related": [
+        "client-status",
+        "dead-clients",
+        "onboarding"
+      ],
+      "position": 69
+    },
+    {
+      "slug": "client-list",
+      "title": "All clients",
+      "section": "Clients",
+      "paths": [
+        "/hub/clients?section=list"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager"
+      ],
+      "short": "The full client list with type, status, campaign manager and activity. Click a client to open their dashboard.",
+      "body": "## What you can do\nFilter by type (CPL, Hybrid, Retainer), engagement, activity and campaign manager, and search by name.",
+      "related": [
+        "clients"
+      ],
+      "position": 70
+    },
+    {
+      "slug": "client-status",
+      "title": "Client status",
+      "section": "Clients",
+      "paths": [
+        "/hub/clients?section=status",
+        "/client-status"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager"
+      ],
+      "short": "Every client grouped by engagement status (Active, Hold, Completed, Dead), with the latest change, who made it and why. Change a client's status here.",
+      "body": "## Good to know\nMoving a client off Dead or Completed brings them back into every list at once.",
+      "related": [
+        "dead-clients"
+      ],
+      "position": 71
+    },
+    {
+      "slug": "value-tier",
+      "title": "Value tier",
+      "section": "Clients",
+      "paths": [
+        "/hub/clients?section=value",
+        "/client-value-tier"
+      ],
+      "roles": [
+        "admin",
+        "coordination"
+      ],
+      "short": "Each client's value tier, set by hand, next to the tier their funding suggests. Used for the quarterly review: work down the mismatches first. Internal only.",
+      "body": "## Good to know\n- A mismatch means someone set a tier and the money has moved since.\n- Unclassified clients have no tier yet but have a suggestion.",
+      "related": [
+        "clients"
+      ],
+      "position": 72
+    },
+    {
+      "slug": "dead-clients",
+      "title": "Dead clients",
+      "section": "Clients",
+      "paths": [
+        "/hub/clients?section=dead",
+        "/dead-clients"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager"
+      ],
+      "short": "Clients that have stopped: marked Dead with no live campaign, or Completed with no spend or leads for 20 days. They drop out of every other list and live here.",
+      "body": "## Good to know\n- **Flagged** lists clients marked Dead whose campaign is still live.\n- A client revives itself within the hour when its status changes or a campaign spends or gets a lead.",
+      "related": [
+        "client-status"
+      ],
+      "position": 73
+    },
+    {
+      "slug": "edit-clients",
+      "title": "Edit client details",
+      "section": "Clients",
+      "paths": [
+        "/hub/clients?section=edit",
+        "/edit-clients"
+      ],
+      "roles": [
+        "admin",
+        "coordination"
+      ],
+      "short": "Find a client and correct their details: name, organisation, type, sales owner, contacts and more. New clients are created on Onboarding.",
+      "body": "## Good to know\nEvery change is saved straight away and logged.",
+      "related": [
+        "onboarding"
+      ],
+      "position": 74
+    },
+    {
+      "slug": "client-health",
+      "title": "Client health",
+      "section": "Clients",
+      "paths": [
+        "/clients/health"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager"
+      ],
+      "short": "A score from 0 to 100 for every active client, worked out each Monday: green at 70 and above, amber 40 to 69, red under 40, worst first, with the three reasons pulling it down most.",
+      "body": "## What you can do\nClick a client to see each signal, its weight, the last 12 weeks, and set the account manager's concern flag.\n\n## Good to know\nInternal only. A client never sees this.",
+      "related": [
+        "clients"
+      ],
+      "position": 75
+    },
+    {
+      "slug": "onboarding",
+      "title": "Onboarding",
+      "section": "Clients",
+      "paths": [
+        "/onboarding"
+      ],
+      "roles": [
+        "admin",
+        "coordination"
+      ],
+      "short": "Create a new login and its profile in one step: a client, a campaign manager or another staff role. Three steps: Account, Role, Profile.",
+      "body": "## Good to know\n- If anything fails, nothing is created, so you can fix it and submit again.\n- To change a client afterwards, use Clients ▸ Edit details.",
+      "related": [
+        "edit-clients",
+        "assignments"
+      ],
+      "position": 76
+    },
+    {
+      "slug": "assignments",
+      "title": "Client assignments",
+      "section": "Clients",
+      "paths": [
+        "/assignments"
+      ],
+      "roles": [
+        "admin",
+        "coordination"
+      ],
+      "short": "Which campaign managers look after which clients. A client can have several managers and a manager many clients. Assignment decides who can see a client's data.",
+      "body": "## Good to know\n- Removing an assignment keeps its history; assigning again brings it back.\n- A Tier 1 lead also sees whatever their Tier 2 reports are assigned.",
+      "related": [
+        "team-managers"
+      ],
+      "position": 77
+    },
+    {
+      "slug": "google-drive",
+      "title": "Google Drive",
+      "section": "Clients",
+      "paths": [
+        "/google-drive"
+      ],
+      "roles": [
+        "admin",
+        "coordination"
+      ],
+      "short": "Clients without a Google Drive folder, and a log of every folder created.",
+      "body": "## What you can do\nCreate the missing folders and check the log when one fails.",
+      "related": [],
+      "position": 78
+    },
+    {
+      "slug": "sales-clients",
+      "title": "My clients (sales)",
+      "section": "Clients",
+      "paths": [
+        "/sales/clients"
+      ],
+      "roles": [
+        "sales"
+      ],
+      "short": "The clients you brought in, with their type and status. Open one to see their dashboard.",
+      "body": "",
+      "related": [
+        "home-sales"
+      ],
+      "position": 79
+    },
+    {
+      "slug": "proposals",
+      "title": "Proposals",
+      "section": "Clients",
+      "paths": [
+        "/hub/proposals",
+        "/proposals"
+      ],
+      "roles": [
+        "admin",
+        "sales"
+      ],
+      "short": "Build proposals for new clients and keep the shared text they draw on. Two tabs: Proposals and Library.",
+      "body": "## The tabs\n- **Proposals**: your proposals (admin sees everyone's). Create one, edit it with help from Claude, and download the PDF.\n- **Library** (admin): the shared text every proposal uses, such as developer details, About us, contacts, guides and terms. Every save is a revision you can restore.",
+      "related": [
+        "home-sales"
+      ],
+      "position": 80
+    },
+    {
+      "slug": "client-dashboard-staff",
+      "title": "Client dashboard",
+      "section": "Clients",
+      "paths": [
+        "/:client"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager",
+        "sales"
+      ],
+      "short": "One client's dashboard, as the client sees it plus staff details: spend, leads and CPL by project for the dates you pick, their balance and their campaigns.",
+      "body": "## What you can do\nChange the dates, open a project or campaign, and jump to the client's leads, payments or campaigns.\n\n## Good to know\nYou see a client only if you are assigned to them, lead someone who is, or are admin or coordination.",
+      "related": [
+        "clients",
+        "campaigns"
+      ],
+      "position": 81
+    },
+    {
+      "slug": "billing",
+      "title": "Billing",
+      "section": "Money",
+      "paths": [
+        "/billing",
+        "/payment-billing"
+      ],
+      "roles": [
+        "client"
+      ],
+      "short": "Your balance, payments and invoices. Add funds by card or bank transfer, and see every payment and charge.",
+      "body": "## What you'll see\n- Your current balance and leads or spend it covers.\n- Payment history: money you added, carried-over balances and any credits.\n\n## What you can do\n- **Add funds** online by card, or by bank transfer or UPI using the details shown. A bank transfer is added to your balance once AAJneeti verifies it.",
+      "related": [
+        "home-client"
+      ],
+      "position": 82
+    },
+    {
+      "slug": "client-payments",
+      "title": "Client payments",
+      "section": "Money",
+      "paths": [
+        "/client-payments",
+        "/sales/payments"
+      ],
+      "roles": [
+        "admin",
+        "accounts",
+        "coordination",
+        "campaign_manager",
+        "sales"
+      ],
+      "short": "Each client's billing for the month: billed, received and what is still due. Campaign managers see the clients they can see; admin, coordination and accounts see everyone.",
+      "body": "## What you can do\nPick a month, filter by client type, open a client to see their payments.",
+      "related": [
+        "payments-ledger",
+        "record-payment"
+      ],
+      "position": 83
+    },
+    {
+      "slug": "payments-ledger",
+      "title": "Payments ledger",
+      "section": "Money",
+      "paths": [
+        "/payments"
+      ],
+      "roles": [
+        "admin",
+        "accounts"
+      ],
+      "short": "The accounts desk's main screen: every payment entered, with filters for month, client type, documents, method, client and organisation.",
+      "body": "## What you can do\nEdit an entry, add its reference or invoice, delete where allowed.\n\n## Good to know\nAll filters run on the server, so the totals describe every matching row, not just the page you are on.",
+      "related": [
+        "needs-docs",
+        "record-payment"
+      ],
+      "position": 84
+    },
+    {
+      "slug": "record-payment",
+      "title": "Record payment",
+      "section": "Money",
+      "paths": [
+        "/payments/record"
+      ],
+      "roles": [
+        "admin",
+        "accounts",
+        "campaign_manager"
+      ],
+      "short": "Enter a payment received from a client. Accounts also add the reference, invoice and date; a Tier 1 manager's entry waits in Needs docs until accounts complete it.",
+      "body": "## Good to know\nGST is shown before you save.",
+      "related": [
+        "needs-docs"
+      ],
+      "position": 85
+    },
+    {
+      "slug": "needs-docs",
+      "title": "Needs docs",
+      "section": "Money",
+      "paths": [
+        "/payments/needs-docs"
+      ],
+      "roles": [
+        "admin",
+        "accounts"
+      ],
+      "short": "Payments entered by campaign managers that still need a reference or invoice. Filling them in moves the entry out of this queue.",
+      "body": "",
+      "related": [
+        "payments-ledger"
+      ],
+      "position": 86
+    },
+    {
+      "slug": "my-payment-entries",
+      "title": "My payment entries",
+      "section": "Money",
+      "paths": [
+        "/payments/my-entries"
+      ],
+      "roles": [
+        "campaign_manager"
+      ],
+      "short": "The payments you have entered and whether accounts have completed them. Read only.",
+      "body": "",
+      "related": [
+        "record-payment"
+      ],
+      "position": 87
+    },
+    {
+      "slug": "additional-services",
+      "title": "Additional services",
+      "section": "Money",
+      "paths": [
+        "/billing/additional-services"
+      ],
+      "roles": [
+        "admin",
+        "accounts",
+        "coordination",
+        "campaign_manager"
+      ],
+      "short": "Record non-ad charges such as website development, SEO, social media or content. They come off the client's main balance. This is not the service charge on ad spend.",
+      "body": "## Good to know\n- One client at a time.\n- Tier 2 managers can read the list to answer \"why did this balance drop\" but cannot change it.\n- Clients never see the notes or who recorded a service.",
+      "related": [
+        "client-payments"
+      ],
+      "position": 88
+    },
+    {
+      "slug": "payment-links",
+      "title": "Payment links",
+      "section": "Money",
+      "paths": [
+        "/billing/payment-links"
+      ],
+      "roles": [
+        "admin",
+        "accounts",
+        "coordination",
+        "campaign_manager"
+      ],
+      "short": "Create a card payment link for one client, send it on WhatsApp, and see whether it was paid. Any amount can be asked for, including a part payment.",
+      "body": "## Good to know\nA CM can only make links for their own clients.",
+      "related": [
+        "online-payments"
+      ],
+      "position": 89
+    },
+    {
+      "slug": "low-balance",
+      "title": "Low balance",
+      "section": "Money",
+      "paths": [
+        "/money/low-balance"
+      ],
+      "roles": [
+        "admin",
+        "accounts",
+        "coordination",
+        "campaign_manager"
+      ],
+      "short": "Clients running low, and the reminders sent or due: a CPL client with a few days or leads left, a hybrid or retainer client under a share of their last top-up. At most one reminder every 48 hours.",
+      "body": "## Good to know\n- A payment or a recovered balance ends the reminders.\n- While billing is still on the old system, reminders are recorded but not sent.",
+      "related": [
+        "fund-requests",
+        "messages"
+      ],
+      "position": 90
+    },
+    {
+      "slug": "funding",
+      "title": "Funding",
+      "section": "Money",
+      "paths": [
+        "/hub/funding"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager",
+        "accounts"
+      ],
+      "short": "Money in the Meta ad accounts. Three tabs: Account funding (balances now), Funds added (money loaded on a date) and Fund requests (accounts that need a top-up).",
+      "body": "",
+      "related": [
+        "account-funding",
+        "funds-added",
+        "fund-requests"
+      ],
+      "position": 91
+    },
+    {
+      "slug": "account-funding",
+      "title": "Account funding",
+      "section": "Money",
+      "paths": [
+        "/hub/funding?section=funding",
+        "/account-funding"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager",
+        "accounts"
+      ],
+      "short": "Every ad account's balance right now, grouped by client, with how long it will last. Refresh a balance on demand.",
+      "body": "## Good to know\nBalances sync every hour; the refresh button asks for one now.",
+      "related": [
+        "fund-requests",
+        "funds-added"
+      ],
+      "position": 92
+    },
+    {
+      "slug": "funds-added",
+      "title": "Funds added",
+      "section": "Money",
+      "paths": [
+        "/hub/funding?section=funds-added",
+        "/hub/funding?section=added",
+        "/funds-added"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager",
+        "accounts"
+      ],
+      "short": "How much money was loaded into each ad account on a chosen date, with a total on top.",
+      "body": "## Good to know\nThis needs balance snapshots from before the date, so the first day or two after snapshots began show \"collecting data\".",
+      "related": [
+        "account-funding"
+      ],
+      "position": 93
+    },
+    {
+      "slug": "online-payments",
+      "title": "Online payments",
+      "section": "Money",
+      "paths": [
+        "/billing/online-payments"
+      ],
+      "roles": [
+        "admin",
+        "accounts"
+      ],
+      "short": "Every client's online card payments over a date range, for checking against the HDFC settlement report. Export to CSV.",
+      "body": "## Good to know\nOrder ID and bank reference are shown exactly as HDFC has them, so you can match line by line.",
+      "related": [
+        "payment-links"
+      ],
+      "position": 94
+    },
+    {
+      "slug": "bank-details",
+      "title": "Bank details",
+      "section": "Money",
+      "paths": [
+        "/billing/bank-details"
+      ],
+      "roles": [
+        "admin",
+        "accounts"
+      ],
+      "short": "The account number, IFSC and UPI QR that clients see when paying by bank transfer. Check every digit: a typo sends real money to the wrong place.",
+      "body": "## Good to know\nA preview shows exactly what clients will see before you save.",
+      "related": [
+        "bank-transfers"
+      ],
+      "position": 95
+    },
+    {
+      "slug": "team-managers",
+      "title": "Campaign managers",
+      "section": "Team",
+      "paths": [
+        "/hub/team-managers",
+        "/campaign-managers",
+        "/campaign-manager-clients",
+        "/cm-profiles"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "accounts",
+        "campaign_manager"
+      ],
+      "short": "The campaign manager team. Tabs: Campaign managers (the roster), Who handles which client, and Profiles & tiers.",
+      "body": "## The tabs\n- **Campaign managers** (admin): every manager, with their dashboard.\n- **Who handles which client** (admin): one card per manager with their clients by type.\n- **Profiles & tiers**: each manager's tier and team lead. Admin and coordination change them.\n\n## Good to know\n- A tier is a permission level: Tier 1 can approve launches, record lead fixes and more.\n- Moving a manager to another team lead moves all their clients into that lead's view at once.",
+      "related": [
+        "assignments",
+        "manager-performance"
+      ],
+      "position": 96
+    },
+    {
+      "slug": "sales-team",
+      "title": "Sales team",
+      "section": "Team",
+      "paths": [
+        "/hub/sales-team",
+        "/sales-managers",
+        "/sales-leaderboard"
+      ],
+      "roles": [
+        "admin"
+      ],
+      "short": "AAJneeti's sales people. Tabs: Sales managers (each person's clients and money) and Leaderboard (ranked by billed amount or collection).",
+      "body": "",
+      "related": [
+        "proposals"
+      ],
+      "position": 97
+    },
+    {
+      "slug": "sales-team-client",
+      "title": "My sales team",
+      "section": "Team",
+      "paths": [
+        "/leads/sales-team"
+      ],
+      "roles": [
+        "client"
+      ],
+      "short": "Add and remove your own sales staff, see how fast each person calls new leads, and choose who gets a repeat enquiry.",
+      "body": "## Good to know\nA repeat enquiry is someone who enquired in the last 90 days. By default it goes to a different salesperson.",
+      "related": [
+        "leads-all-client",
+        "speed-to-lead"
+      ],
+      "position": 98
+    },
+    {
+      "slug": "my-team",
+      "title": "Meet your team",
+      "section": "Team",
+      "paths": [
+        "/my-team"
+      ],
+      "roles": [
+        "client"
+      ],
+      "short": "The AAJneeti people who look after your account and how to reach them, including the Head of Operations if you need to escalate.",
+      "body": "",
+      "related": [
+        "using-your-portal"
+      ],
+      "position": 99
+    },
+    {
+      "slug": "activity",
+      "title": "Activity log",
+      "section": "Team",
+      "paths": [
+        "/activity"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager"
+      ],
+      "short": "Who did what and when: logins, campaign changes, payments and lead pushes. Entries cannot be edited or deleted.",
+      "body": "## What you can do\nFilter by person, role, action, result and date.",
+      "related": [
+        "audit-log"
+      ],
+      "position": 100
+    },
+    {
+      "slug": "rates",
+      "title": "Rates & CPL promises",
+      "section": "Setup",
+      "paths": [
+        "/hub/rates"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager"
+      ],
+      "short": "What each project is billed at. Tabs: Project rates (the rate per client and project, with dates) and CPL promises (the promised qualification %).",
+      "body": "## Why it matters\nA project with no rate means leads nobody has priced, and profit reports read wrong.",
+      "related": [
+        "project-rates",
+        "cpl-promises"
+      ],
+      "position": 101
+    },
+    {
+      "slug": "project-rates",
+      "title": "Project rates",
+      "section": "Setup",
+      "paths": [
+        "/hub/rates?section=display",
+        "/project-display-config"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager"
+      ],
+      "short": "The billing rate for each client and project, and the dates it applies. Two rates cannot overlap for the same dates.",
+      "body": "",
+      "related": [
+        "rates"
+      ],
+      "position": 102
+    },
+    {
+      "slug": "cpl-promises",
+      "title": "CPL promises",
+      "section": "Setup",
+      "paths": [
+        "/hub/rates?section=promise",
+        "/cpl-promise"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager"
+      ],
+      "short": "Set the promised qualification % for each active CPL rate that has none. An unset promise bills on qualified leads, so each gap bills on the wrong basis until set.",
+      "body": "## Good to know\nA promise is set here once; later changes are made on Project rates.",
+      "related": [
+        "project-rates"
+      ],
+      "position": 103
+    },
+    {
+      "slug": "names",
+      "title": "Names",
+      "section": "Setup",
+      "paths": [
+        "/hub/names"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager"
+      ],
+      "short": "The official names that campaigns must use. Tabs: Projects and Client names.",
+      "body": "## Why it matters\nReports and automation find a campaign's client and project from its name. See Inbox ▸ Wrong campaign names for campaigns that break the rule.",
+      "related": [
+        "nomen-issues"
+      ],
+      "position": 104
+    },
+    {
+      "slug": "projects",
+      "title": "Projects",
+      "section": "Setup",
+      "paths": [
+        "/hub/names?section=projects",
+        "/projects-nomen"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager"
+      ],
+      "short": "Every project with its name, city, property type and details such as price, sizes and possession. These details feed launches and the ideal CPL suggestions.",
+      "body": "",
+      "related": [
+        "names",
+        "ideal-cpl"
+      ],
+      "position": 105
+    },
+    {
+      "slug": "client-names",
+      "title": "Client names",
+      "section": "Setup",
+      "paths": [
+        "/hub/names?section=clients",
+        "/client-nomen"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager"
+      ],
+      "short": "The official name for each client used in campaign names, and whether it is linked to a client account.",
+      "body": "",
+      "related": [
+        "names"
+      ],
+      "position": 106
+    },
+    {
+      "slug": "system-health",
+      "title": "System health",
+      "section": "Setup",
+      "paths": [
+        "/control/health",
+        "/control"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager",
+        "coordination",
+        "accounts",
+        "sales",
+        "creative",
+        "client"
+      ],
+      "short": "Whether every part of META 3.0 is running: the Meta sync, background jobs and credentials. Amber means data is over 6 hours old; red means over 24 hours, so call the developer.",
+      "body": "",
+      "related": [
+        "audit-log"
+      ],
+      "position": 107
+    },
+    {
+      "slug": "data-console",
+      "title": "Data console",
+      "section": "Setup",
+      "paths": [
+        "/control/data",
+        "/control/data/:app/:model",
+        "/control/data/:app/:model/add",
+        "/control/data/:app/:model/:pk/change"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager",
+        "coordination",
+        "accounts",
+        "sales",
+        "creative",
+        "client"
+      ],
+      "short": "Direct view and edit of the data behind META 3.0, for superusers only. Every change needs a reason and is recorded in the Audit log.",
+      "body": "## Good to know\nUse the normal pages wherever possible. A wrong change here can affect billing and reports.",
+      "related": [
+        "audit-log"
+      ],
+      "position": 108
+    },
+    {
+      "slug": "audit-log",
+      "title": "Audit log",
+      "section": "Setup",
+      "paths": [
+        "/control/audit"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager",
+        "coordination",
+        "accounts",
+        "sales",
+        "creative",
+        "client"
+      ],
+      "short": "Every write made through the Data console, with the reason and before → after, and every change made from any screen.",
+      "body": "",
+      "related": [
+        "data-console",
+        "activity"
+      ],
+      "position": 109
+    },
+    {
+      "slug": "settings",
+      "title": "Your settings",
+      "section": "Setup",
+      "paths": [
+        "/settings"
+      ],
+      "roles": [
+        "admin",
+        "campaign_manager",
+        "coordination",
+        "accounts",
+        "sales",
+        "creative",
+        "client",
+        "client_staff"
+      ],
+      "short": "Your profile: update your email and phone number.",
+      "body": "",
+      "related": [],
+      "position": 110
+    }
+  ]
+}

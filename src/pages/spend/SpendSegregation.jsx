@@ -5,6 +5,7 @@ import { fetchSpendSegregation, fetchSpendSegregationClients } from "../../servi
 import { fetchHierarchyClients, fetchHierarchyProjects, fetchHierarchyCampaigns } from "../../services/cm";
 import SpendDonut from "../../components/SpendDonut";
 import Avatar from "../../components/common/Avatar";
+import AboutChip from "../../components/kb/AboutChip";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Themed to the project (ClientDashboard family): navy ink (#141826), brand red
@@ -332,7 +333,8 @@ export default function SpendSegregation() {
         {/* Same heading treatment as the dashboard: crimson→gold tile with
             this section's sidebar glyph, gradient wordmark, supporting lines
             indented by tile (36px) + gap (10px). */}
-        <h1 class="flex items-center gap-2.5 text-2xl font-bold tracking-tight">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="flex items-center gap-2.5 text-2xl font-bold tracking-tight">
           <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-crimson-dark to-brand-crimson text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
             <svg
               class="w-5 h-5"
@@ -352,6 +354,8 @@ export default function SpendSegregation() {
             Company Spend Segregation
           </span>
         </h1>
+          <AboutChip />
+        </div>
         <p class="pl-[46px] text-sm text-[#5d6478] dark:text-gray-400 mt-1">
           Total ad spend split by client commercial type — CP + Hybrid is the agency's own cost.
         </p>

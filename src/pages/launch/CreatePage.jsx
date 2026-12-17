@@ -30,6 +30,7 @@ import PrelaunchList, { PreviewBanner } from "./Prelaunch";
 import LeadFormPreview from "./LeadFormPreview";
 import { AUTOFILL_CHANGE, AUTOFILL_TARGET, autofillText, canFill, slotsFrom, suggestedCplText } from "./launchFixes";
 import { Audience } from "./parts";
+import AboutChip from "../../components/kb/AboutChip";
 import {
   AI_LINE, CPL_FROM, DESCRIBE_HINT, MODES, MODE_LABEL, NEVER_AI, costCapText, pauseText,
 } from "../../utils/createCampaign";
@@ -399,7 +400,10 @@ export default function CreatePage(props) {
               <Badge tone={STATUS_TONE[l().status]}>{l().status_label}</Badge>
               <span class="text-xs text-[#8f96ad]">{l().client_name}<PilotBadge clientId={l().client_id} name={l().client_name} /></span>
             </div>
-            <h1 class="text-xl font-extrabold text-[#141826] dark:text-gray-50 break-words">{l().display_name}</h1>
+            <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-xl font-extrabold text-[#141826] dark:text-gray-50 break-words">{l().display_name}</h1>
+          <AboutChip />
+        </div>
             <p class="text-xs text-[#8f96ad] mt-0.5">
               {l().campaign_name ? "The campaign name, made from the project, the budget, the date and your name." : "The campaign gets its name once the project and the budget are set."}
             </p>

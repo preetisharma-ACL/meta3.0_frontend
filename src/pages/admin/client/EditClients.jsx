@@ -16,6 +16,7 @@ import SuccessToast, {
 import Avatar from "../../../components/common/Avatar";
 import EditClientDrawer from "../../../components/clientEdit/EditClientDrawer";
 import { fetchAllAdminClients } from "../services/fetchClients";
+import AboutChip from "../../../components/kb/AboutChip";
 
 // ─── Edit Clients ─────────────────────────────────────────────────────────────
 // The other half of onboarding. The wizard at /onboarding creates a client login
@@ -294,6 +295,7 @@ export default function EditClients() {
       {/* Header */}
       <div class="flex items-start justify-between gap-4 mb-5">
         <div>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="flex items-center gap-2.5 text-2xl font-semibold tracking-tight">
             <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-crimson-dark to-brand-crimson text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
               <svg
@@ -314,6 +316,8 @@ export default function EditClients() {
               Edit Clients
             </span>
           </h1>
+          <AboutChip />
+        </div>
           <p class="pl-[46px] text-sm text-gray-500 dark:text-gray-400 mt-0.5">
             Change a client that was already onboarded — {total()} shown
           </p>

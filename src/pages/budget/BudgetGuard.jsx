@@ -24,6 +24,7 @@ import { setBudgetGuardPendingCount } from "../../stores/budgetGuardPending";
 import BudgetGuardDecisionModal from "../../components/budgetGuard/BudgetGuardDecisionModal";
 import SuccessToast, { showToast } from "../../components/common/SuccessToast";
 import { errorMessage } from "../../utils/apiErrors";
+import AboutChip from "../../components/kb/AboutChip";
 
 // ─── Budget Guard ─────────────────────────────────────────────────────────────
 // Where a campaign the guard stopped gets released — or doesn't.
@@ -211,6 +212,7 @@ export default function BudgetGuard() {
       {/* ── Header ─────────────────────────────────────────────────────────── */}
       <div class="flex flex-wrap items-start justify-between gap-3 mb-6">
         <div>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="flex items-center gap-2.5 text-2xl font-bold tracking-tight">
             <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-crimson-dark to-brand-crimson text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
               <svg
@@ -233,6 +235,8 @@ export default function BudgetGuard() {
               Budget Guard
             </span>
           </h1>
+          <AboutChip />
+        </div>
           <p class="pl-[46px] text-sm text-[#5d6478] dark:text-gray-400 mt-0.5 max-w-2xl">
             Three rules stop a campaign automatically: an ad-set daily budget
             above the cap (which also drops the budget to ₹100/day, because a

@@ -9,6 +9,7 @@ import {
 import { istDateTime } from "../../services/deadClients";
 import { loadErrorMessage } from "../../utils/apiErrors";
 import { openClientPage } from "../../utils/openClientPage";
+import AboutChip from "../../components/kb/AboutChip";
 
 // ─── Google Drive (admin + coordination) ──────────────────────────────────────
 // Two tables:
@@ -96,7 +97,10 @@ export default function DriveAdmin() {
 
   return (
     <section class="w-full px-4 sm:px-6 lg:px-8 py-6 bg-gray-50 dark:bg-gray-900 min-h-screen">
-      <h1 class="text-2xl font-bold text-[#141826] dark:text-white mb-1">Google Drive</h1>
+      <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-2xl font-bold text-[#141826] dark:text-white mb-1">Google Drive</h1>
+          <AboutChip />
+        </div>
       <p class="text-sm text-[#5d6478] dark:text-gray-400 mb-6">
         Client folders that need attention, and every create action taken from the dashboard.
       </p>

@@ -2,6 +2,7 @@ import { createSignal, createMemo, For, Show, onMount, createEffect, untrack } f
 import { useNavigate } from "@solidjs/router";
 import { fetchAlerts, fetchAllSuspensionAlerts } from "../services/alert-service";
 import { setHeaderCache, headerCache } from "../cacheStore/appStore";
+import AboutChip from "../components/kb/AboutChip";
 import {
   budgetGuardPending,
   canSeeBudgetGuard,
@@ -445,9 +446,12 @@ export default function Notifications() {
         {/* ── Header ── */}
         <div class="flex items-start justify-between flex-wrap gap-3">
           <div>
-            <h1 class="text-2xl font-semibold text-gray-900 dark:text-gray-100 tracking-tight">
+            <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-2xl font-semibold text-gray-900 dark:text-gray-100 tracking-tight">
               Notifications
             </h1>
+          <AboutChip />
+        </div>
             <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
               {loading()
                 ? "Loading alerts..."

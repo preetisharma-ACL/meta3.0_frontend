@@ -10,6 +10,7 @@ import {
   fmtDateTime,
 } from "../../services/budgetGuard";
 import { loadErrorMessage } from "../../utils/apiErrors";
+import AboutChip from "../../components/kb/AboutChip";
 
 // ─── Budget Guard: History ────────────────────────────────────────────────────
 // Where the old "Recent decisions" cards went (?section=guard&view=history).
@@ -45,12 +46,15 @@ export default function BudgetGuardHistory(props) {
       <div class="flex flex-wrap items-end justify-between gap-4 mb-7">
         <div>
           <p class={EYEBROW}>Budget Guard · History</p>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="mt-1.5 text-[34px] leading-[1.1] font-extrabold tracking-tight text-brand-ink dark:text-gray-50">
             Past{" "}
             <span class="text-brand-crimson dark:text-brand-crimson-light">
               decisions
             </span>
           </h1>
+          <AboutChip />
+        </div>
           <p class="mt-2 text-[15px] text-brand-mute dark:text-gray-400">Newest first. What the guard stopped, and what was decided.</p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">

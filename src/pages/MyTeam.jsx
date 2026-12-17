@@ -2,6 +2,7 @@ import { createResource, createSignal, For, Show } from "solid-js";
 import { Phone, Mail, Users, UserRound } from "lucide-solid";
 import { getMyTeam } from "../services/clientType-service";
 import { BRAND } from "../styles/brand";
+import AboutChip from "../components/kb/AboutChip";
 
 // ── Brand tokens ────────────────────────────────────────────────────────────
 // The reference design runs on brass over paper; this is the same layout in the
@@ -572,9 +573,12 @@ export default function MyTeam() {
           <p class={`${EYEBROW} mb-3`} style={{ color: RED }}>
             AAJneeti Connect · Account team
           </p>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-2xl sm:text-3xl font-bold tracking-tight leading-tight text-gray-900 dark:text-gray-50">
             Meet your team
           </h1>
+          <AboutChip />
+        </div>
           <p class="mt-3 text-[15px] leading-relaxed text-gray-500 dark:text-gray-400 max-w-[52ch]">
             These are the people running your campaigns day to day. Reach any of
             them directly — no ticket queue, no switchboard. Start at the top and

@@ -16,6 +16,7 @@ import { currentRole } from "../../components/crm/ui";
 import { canUseCplSetup } from "../../stores/currentUser";
 import { scopeKey } from "../../stores/cmScope";
 import { loadErrorMessage } from "../../utils/apiErrors";
+import AboutChip from "../../components/kb/AboutChip";
 
 // ─── Home: the Morning brief (Step 2e; Alok picked direction A2 on 15 Dec 2026) ──
 //
@@ -353,6 +354,7 @@ export default function HomeBrief(props) {
           <p class={EYEBROW}>
             {eyebrowDate(refreshedAt() ?? new Date())} · {scopeLabel()}
           </p>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class={`mt-1.5 text-[34px] leading-[1.1] font-extrabold tracking-tight ${INK}`}>
             <Show when={data()} fallback={`${greetingWord()}.`}>
               {greetingWord()}
@@ -373,6 +375,8 @@ export default function HomeBrief(props) {
               </Show>
             </Show>
           </h1>
+          <AboutChip />
+        </div>
           <p class={`mt-2 text-[15px] ${MUTED}`}>Only what needs someone today. A line disappears once it's handled.</p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">

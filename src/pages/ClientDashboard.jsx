@@ -85,6 +85,7 @@ import { canRecordReplacement } from "../stores/currentUser";
 import { scopeKey } from "../stores/cmScope";
 import { makeLedgerCells } from "../services/ledgerCells";
 import SuccessToast, { showToast } from "../components/common/SuccessToast";
+import AboutChip from "../components/kb/AboutChip";
 
 // Guards against stale in-flight loads overwriting the cache after the
 // dashboard context switches (e.g. admin leaves a client dashboard and returns
@@ -2304,6 +2305,7 @@ export default function MainDashboard() {
               solid so the heading reads at a glance even where the gradient
               text is thin; `pb-0.5` keeps bg-clip-text from shaving the
               descender off the "j"-height glyphs. */}
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="flex items-center gap-2.5 text-2xl font-bold mb-1">
             <span class="inline-flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-brand-crimson-dark to-brand-crimson text-white shadow-[0_2px_8px_rgba(126,21,34,.32)]">
               <svg
@@ -2326,6 +2328,8 @@ export default function MainDashboard() {
               Active Projects
             </span>
           </h1>
+          <AboutChip />
+        </div>
           <p class="pl-[46px] text-md text-[#5d6478] dark:text-gray-400">
             All projects with live marketing campaigns.
           </p>

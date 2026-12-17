@@ -19,6 +19,7 @@ import {
   canLaunchByChat,
   canSeeGuidance,
   canSeeAiCosts,
+  hasKnowledgeBase,
 } from "../stores/currentUser";
 import { cplSetupLeft } from "../stores/cplSetupLeft";
 import {
@@ -439,6 +440,13 @@ export default function Sidebar() {
         sub("Data console", "/control/data", [...ALL_STAFF, "client"], { when: isSuperuser }),
         sub("Audit log", "/control/audit", [...ALL_STAFF, "client"], { when: isSuperuser }),
       ]),
+      {
+        name: "Knowledge base",
+        roles: [...ALL_STAFF, "client", "client_staff"],
+        icon: () => <Icon d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.747 0-3.332.477-4.5 1.253" />,
+        path: "/help",
+        when: hasKnowledgeBase,
+      },
       {
         name: isLoggedIn() ? "Logout" : "Login",
         roles: [...ALL_STAFF, "client", "client_staff"],

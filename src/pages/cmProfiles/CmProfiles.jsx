@@ -16,6 +16,7 @@ import {
 import { canWriteCmProfiles } from "../../stores/currentUser";
 import ProfileChangeModal from "./ProfileChangeModal";
 import ProfileHistoryDrawer from "./ProfileHistoryDrawer";
+import AboutChip from "../../components/kb/AboutChip";
 import {
   CARD,
   Avatar,
@@ -425,9 +426,12 @@ export default function CmProfiles() {
           <p class="text-xs font-bold uppercase tracking-[0.12em] text-[#990010] dark:text-red-300 mb-1.5">
             Access
           </p>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-2xl font-bold text-[#141826] dark:text-white mb-1">
             Campaign manager profiles
           </h1>
+          <AboutChip />
+        </div>
           <p class="text-md text-[#5d6478] dark:text-gray-400 max-w-2xl">
             Tier decides what a manager may do — pausing campaigns, setting
             budgets, recording payments. Team lead decides whose dashboard their

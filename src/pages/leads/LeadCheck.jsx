@@ -5,6 +5,7 @@ import { fmtClockShort } from "../../services/home";
 import { currentRole, Modal, inputCls } from "../../components/crm/ui";
 import { showNotice } from "../../components/common/NoticeToast";
 import { errorMessage, loadErrorMessage } from "../../utils/apiErrors";
+import AboutChip from "../../components/kb/AboutChip";
 
 // ─── Leads ▸ Lead check: Meta vs CRM (Step 2e, Part B) ───────────────────────
 // Every lead Meta counts should be in META 3.0's CRM. A gap means leads are
@@ -277,6 +278,7 @@ export default function LeadCheck() {
             Leads · Lead check · Meta vs CRM
             <Show when={dateLabel()}> · {dateLabel()}</Show>
           </p>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class={`mt-1.5 text-[34px] leading-[1.1] font-extrabold tracking-tight ${INK}`}>
             <Show when={data()} fallback={off() ? "Lead check is not on this server yet." : "Lead check"}>
               <Show
@@ -292,6 +294,8 @@ export default function LeadCheck() {
               </Show>
             </Show>
           </h1>
+          <AboutChip />
+        </div>
           <p class={`mt-2 text-[15px] ${MUTED} max-w-3xl`}>
             Every lead Meta counts should be in the CRM. A gap means leads are being lost on the way: Pabbly or Zapier
             stuck, the webhook down, a form not mapped, or an ingest error.

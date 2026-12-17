@@ -1,6 +1,7 @@
 import { createSignal, createResource, createMemo, For, Show } from "solid-js";
 import { fetchManagerPerformance } from "../../services/performance";
 import Avatar from "../../components/common/Avatar";
+import AboutChip from "../../components/kb/AboutChip";
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
 const money0 = (v) => {
@@ -231,7 +232,10 @@ export default function ManagerPerformance() {
     <div class="min-h-screen bg-gray-50 dark:bg-gray-900 p-4 md:p-6 lg:p-8">
       <div class="flex items-start justify-between flex-wrap gap-3 mb-6">
         <div>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-2xl font-bold text-[#141826] dark:text-white tracking-tight">Manager Performance</h1>
+          <AboutChip />
+        </div>
           <p class="text-sm text-[#8f96ad] dark:text-gray-400 mt-0.5">
             Monthly profitability per manager — revenue minus ad spend for CP + Hybrid clients.
           </p>

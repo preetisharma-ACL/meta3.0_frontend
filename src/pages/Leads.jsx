@@ -1,5 +1,6 @@
 import { createSignal, For, createMemo } from "solid-js";
 import { Index } from "solid-js";
+import AboutChip from "../components/kb/AboutChip";
 
 const Leads = () => {
     const [darkMode, setDarkMode] = createSignal(false);
@@ -200,7 +201,10 @@ const Leads = () => {
             {/* HEADER */}
             <div class="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-800 px-6 py-5 shadow-sm">
                 <div>
-                    <h1 class="text-2xl md:text-2xl font-semibold mb-1">Leads </h1>
+                    <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-2xl md:text-2xl font-semibold mb-1">Leads </h1>
+          <AboutChip />
+        </div>
                     <p class="text-md text-gray-700 dark:text-gray-400">Track lead progress and optimize your conversion strategy.</p>
                 </div>
 

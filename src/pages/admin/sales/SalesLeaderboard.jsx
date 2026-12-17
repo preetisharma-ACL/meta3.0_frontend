@@ -1,6 +1,7 @@
 import { createSignal, createResource, createMemo, For, Show } from "solid-js";
 import Avatar from "../../../components/common/Avatar";
 import { fetchSalesManagers, fetchSalesPayments } from "../../../services/sales";
+import AboutChip from "../../../components/kb/AboutChip";
 import {
   fmtMoney,
   fmtNum,
@@ -228,9 +229,12 @@ export default function SalesLeaderboard() {
           <p class="text-xs font-bold uppercase tracking-[0.12em] text-[#990010] mb-1.5">
             Sales Leaderboard
           </p>
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-2xl font-bold text-[#141826] dark:text-white mb-1">
             Sales Manager Leaderboard
           </h1>
+          <AboutChip />
+        </div>
           <p class="text-md text-[#5d6478] dark:text-gray-400">
             Billed vs collected by manager for{" "}
             <span class="font-semibold text-[#141826] dark:text-gray-200">

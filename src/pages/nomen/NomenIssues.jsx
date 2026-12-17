@@ -11,6 +11,7 @@ import { timeAgo } from "../../services/drive";
 import { count, DASH } from "../../services/commandRules";
 import { loadErrorMessage } from "../../utils/apiErrors";
 import { showNotice } from "../../components/common/NoticeToast";
+import AboutChip from "../../components/kb/AboutChip";
 
 // ─── Wrong campaign names (/nomen-issues) ─────────────────────────────────────
 // Admin, coordination and every CM tier. The backend scopes the rows (Tier 2/3
@@ -117,7 +118,10 @@ export default function NomenIssues() {
       {/* Header */}
       <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
         <div class="max-w-3xl">
+          <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-2xl font-bold text-[#141826] dark:text-white">Wrong campaign names</h1>
+          <AboutChip />
+        </div>
           <p class="mt-1 text-sm text-[#5d6478] dark:text-gray-400">
             Campaign names must be clientNomen | projectNomen | ... exactly as in the
             Nomenclature sheet (same capitals, same spaces). Paused and stopped campaigns
