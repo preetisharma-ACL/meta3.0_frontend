@@ -135,6 +135,7 @@ console.log("\nthe tabs (pages/hub/Hubs.jsx)");
   const unread = [];
   let tabs = 0;
   let pages = 0;
+  const keysOf = new Map(); // hub route -> its tab keys
   for (const block of hubs.split(/\nexport const /).slice(1)) {
     const name = block.match(/^(\w+)/)[1];
     if (!block.includes("<TabbedPage")) continue;
@@ -144,8 +145,10 @@ console.log("\nthe tabs (pages/hub/Hubs.jsx)");
     const route = [...before.matchAll(/<Route\s+path="([^"]+)"/g)].pop()?.[1];
     if (!route) { unread.push(`${name}: its route was not found in App.jsx`); continue; }
     pages += 1;
+    keysOf.set(route, new Set());
     for (const t of block.matchAll(/\{\s*key:\s*"([^"]+)",\s*label:\s*"([^"]+)"(?:,\s*roles:\s*(\[[^\]]*\]|[A-Z][A-Z_]*))?/g)) {
       tabs += 1;
+      keysOf.get(route).add(t[1]);
       // No roles on the tab, or roles from another file: the route's own guard decides. Check admin.
       const roles = (t[3] && rolesOf(t[3], consts)) || ["admin"];
       const none = missingFor(route, `section=${t[1]}`, roles);
@@ -155,6 +158,16 @@ console.log("\nthe tabs (pages/hub/Hubs.jsx)");
   check("every hub's route was found", unread);
   check("the hubs were read (at least 10 pages, 30 tabs)", pages >= 10 && tabs >= 30 ? [] : [`${pages} pages, ${tabs} tabs: the hubs' shape changed, update this script`]);
   check(`every tab has an article for every role it is shown to (${tabs} tabs on ${pages} pages)`, gaps);
+  // An article that names a tab that is not there would never be shown for it.
+  const dead = [];
+  for (const a of articles) {
+    for (const p of a.paths ?? []) {
+      const [route, search = ""] = p.split("?");
+      const key = new URLSearchParams(search).get("section");
+      if (key && keysOf.has(route) && !keysOf.get(route).has(key)) dead.push(`${a.slug}: ${p} (the tabs are ${[...keysOf.get(route)].join(", ")})`);
+    }
+  }
+  check("every article's ?section= names a real tab of that page", dead);
 }
 
 console.log(`\n${passed} passed, ${failed} failed.`);
