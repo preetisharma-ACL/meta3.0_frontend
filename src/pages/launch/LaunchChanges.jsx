@@ -16,6 +16,9 @@ import {
 import { Badge, Button, Card, Drawer, Field, Loading, fmtRs, fmtWhen, inputCls } from "../../components/crm/ui";
 import Checklist from "./Checklist";
 import { Audience, LibraryPicker } from "./parts";
+import AudiencePicker, { useAudience } from "../../components/audiences/AudiencePicker";
+import { AudienceTag } from "../../components/audiences/AudienceTag";
+import { adsetNameNote, audienceNow } from "../../components/audiences/pickerLogic";
 import LaunchPanel from "../../components/prerera/LaunchPanel";
 import Label from "../../components/prerera/Label";
 import SetType from "../../components/prerera/SetType";
@@ -213,6 +216,7 @@ export default function CampaignInMeta(props) {
                       {c.is_undo ? "Undo: " : ""}{c.kind_label} <span class="ml-1"><Badge tone={CHANGE_TONE[c.status]}>{c.undone ? "Undone" : c.status_label}</Badge></span>
                     </p>
                     <p class="text-xs text-[#5d6478] break-words">{c.summary}</p>
+                    <AudienceTag audience={c.audience} class="mt-0.5" />
                     <p class="text-xs text-[#8f96ad]">{c.created_by} · {fmtWhen(c.applied_at || c.created_at)}</p>
                     <Show when={c.error}><p class="text-xs text-[#d93025]">{c.error}</p></Show>
                   </div>
@@ -230,7 +234,7 @@ export default function CampaignInMeta(props) {
       </Show>
 
       <Show when={ch()?.id} keyed>
-        {() => <ChangeDrawer ch={ch} setCh={setCh} opts={props.opts} toast={props.toast} onClose={close}
+        {() => <ChangeDrawer ch={ch} setCh={setCh} opts={props.opts} toast={props.toast} onClose={close} project={props.launch.project_id} client={props.launch.client_id}
           campaign={{ id: props.launch.campaign_id, name: props.launch.campaign_name || props.launch.display_name }} onTyped={() => props.onChanged?.()} />}
       </Show>
     </>
@@ -248,7 +252,18 @@ function ChangeDrawer(p) {
   const [dirty, setDirty] = createSignal(false);
   const [busy, setBusy] = createSignal("");
   const editable = () => !!c().can_edit;
-  const locked = (k) => !editable() || (c().locked || []).includes(k);
+  // Audience tracking (24 Dec 2026): choose one of the library, and the ad set is named by itself.
+  const audiencesOn = () => p.opts.audiences_on === true;
+  const library = useAudience(audiencesOn);
+  const audienceOpen = () => editable() && !(c().locked || []).includes("targeting");
+  const locked = (k) => !editable() || (c().locked || []).includes(k) || (k === "targeting" && library.typeLocked());
+  const pickAudience = async (line, offered) => {
+    const r = await saveChange(c().id, { audience_code: line.code, audience_offered: offered });
+    p.setCh(r.data);
+    const next = pick(r.data);
+    setF("targeting", reconcile(next.targeting));
+    setF("adset_name", next.adset_name);
+  };
   // Goes up each time the server sends the change back: it checked it again, so the checklist reads again.
   const [ver, setVer] = createSignal(0);
   createEffect(on(p.ch, () => setVer((v) => v + 1), { defer: true }));
@@ -275,7 +290,7 @@ function ChangeDrawer(p) {
     const body = {};
     if (hasAudience() && !locked("targeting")) body.targeting = f.targeting;
     if (hasText()) Object.assign(body, { primary_text: f.primary_text, headline: f.headline, description: f.description });
-    if (kind() === "add_adset" && !locked("adset_name")) body.adset_name = f.adset_name;
+    if (kind() === "add_adset" && !locked("adset_name") && !audiencesOn()) body.adset_name = f.adset_name;
     setBusy("save");
     try {
       const r = await saveChange(c().id, body);
@@ -384,13 +399,26 @@ function ChangeDrawer(p) {
         </Show>
         <Show when={kind() === "add_adset"}>
           <p class={noteCls}>It shares the campaign's {fmtRs(c().daily_budget)}/day budget. It starts paused and goes live after approval. {whoApproves({ listed: listed(), names: pre()?.approvers })}</p>
-          <Field label="Name of the ad set">
-            <input class={inputCls} disabled={locked("adset_name")} value={f.adset_name} onInput={(e) => set("adset_name", e.currentTarget.value)} placeholder="e.g. Noida 30-45" />
-          </Field>
+          <Show when={audiencesOn()} fallback={
+            <Field label="Name of the ad set">
+              <input class={inputCls} disabled={locked("adset_name")} value={f.adset_name} onInput={(e) => set("adset_name", e.currentTarget.value)} placeholder="e.g. Noida 30-45" />
+            </Field>
+          }>
+            <div class="mb-3">
+              <p class="text-[13px] font-semibold text-[#5d6478] dark:text-gray-400">Name of the ad set in Meta</p>
+              <p class="mt-0.5 font-mono text-[14px] font-semibold break-words text-[#141826] dark:text-gray-100">{c().adset_name || "Given when the audience is chosen"}</p>
+              <Show when={editable()}><p class="mt-0.5 text-[13px] text-[#5d6478] dark:text-gray-400">{adsetNameNote(audienceNow(c().audience, c().targeting, f.targeting).state)}</p></Show>
+            </div>
+          </Show>
         </Show>
 
         <Show when={hasAudience()}>
-          <Audience f={f} setT={setT} acct={acct()} locked={locked("targeting")} />
+          <div class={audiencesOn() ? "mb-4" : ""}>
+            <AudiencePicker on={audiencesOn()} audience={c().audience} saved={c().targeting} value={f.targeting} canPick={audienceOpen()}
+              project={p.project} client={p.client} launch={c().launch_id} replacing={kind() === "edit_audience" && !!c().can_edit} onPick={pickAudience}>
+              <Audience f={f} setT={setT} acct={acct()} locked={locked("targeting")} />
+            </AudiencePicker>
+          </div>
         </Show>
 
         <Show when={hasAds()}>

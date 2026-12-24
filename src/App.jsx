@@ -54,6 +54,9 @@ import Campaigns from "./pages/admin/campaigns/Campaigns";
 import CampaignsOverview from "./pages/admin/campaigns/CampaignsOverview";
 import CreativeScorecard from "./pages/admin/campaigns/CreativeScorecard";
 import CampaignDrilldown from "./pages/admin/campaigns/CampaignDrilldown";
+import AudienceLibrary from "./pages/audiences/AudienceLibrary";
+import AudiencePage from "./pages/audiences/AudiencePage";
+import NewAudience from "./pages/audiences/NewAudience";
 import AdAccounts from "./pages/admin/client/AdAccounts";
 import AdAccountClients from "./pages/admin/client/AdAccountClients";
 import AdAccountCampaigns from "./pages/admin/client/AdAccountCampaigns";
@@ -522,6 +525,32 @@ function App() {
               component={() => (
                 <AdminRoute roles={["admin", "campaign_manager", "coordination"]}>
                   <CreativeScorecard />
+                </AdminRoute>
+              )}
+            />
+            {/* Audience tracking (24 Dec 2026). Staff only, as the server (apps/audiences/access.py). Each page also
+                asks the server whether the feature is on, and is shut while it is not. */}
+            <Route
+              path="/campaigns/audiences"
+              component={() => (
+                <AdminRoute roles={["admin", "campaign_manager", "coordination"]}>
+                  <AudienceLibrary />
+                </AdminRoute>
+              )}
+            />
+            <Route
+              path="/campaigns/audiences/new"
+              component={() => (
+                <AdminRoute roles={["admin", "campaign_manager", "coordination"]}>
+                  <NewAudience />
+                </AdminRoute>
+              )}
+            />
+            <Route
+              path="/campaigns/audiences/:code"
+              component={() => (
+                <AdminRoute roles={["admin", "campaign_manager", "coordination"]}>
+                  <AudiencePage />
                 </AdminRoute>
               )}
             />

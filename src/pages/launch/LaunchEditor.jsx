@@ -15,6 +15,7 @@ import { Badge, Button, Card, ErrorNote, Field, Loading, Modal, currentRole, fmt
 import CampaignInMeta from "./LaunchChanges";
 import Checklist from "./Checklist";
 import { Audience, LibraryPicker } from "./parts";
+import AudiencePicker, { useArrivingAudience, useAudience } from "../../components/audiences/AudiencePicker";
 import MetaShell, { AajneetiMark } from "./meta/MetaShell";
 import AboutChip from "../../components/kb/AboutChip";
 import MetaAdPreview from "./meta/MetaAdPreview";
@@ -32,6 +33,7 @@ const FIELDS = [
   "page_id", "page_name", "instagram_user_id", "lead_form_id", "lead_form_name", "targeting", "primary_text",
   "headline", "description", "cta_type", "ticket_size_lakh",
 ];
+const NO_AUDIENCE = { cities: [], pins: [], interests: [], genders: [], age_min: 25, age_max: 60, advantage_audience: false };
 // The four video tiles (Fix 5, Batch 2 item 2): founder and project, each for Feed (4:5 or 1:1) and
 // Stories/Reels (9:16). The server's `options.slots` wins when it sends them (slotsFrom); this is the
 // default. Shared with the Create new campaign page (CreatePage.jsx). No static image at launch.
@@ -94,7 +96,7 @@ export default function LaunchEditor(props) {
     setL(d);
     const next = {};
     FIELDS.forEach((k) => (next[k] = d[k] ?? (k === "targeting" ? {} : "")));
-    next.targeting = { cities: [], pins: [], interests: [], genders: [], age_min: 25, age_max: 60, advantage_audience: false, ...(d.targeting || {}) };
+    next.targeting = { ...NO_AUDIENCE, ...(d.targeting || {}) };
     setF(reconcile(next));
     setDirty(false);
     setVer((v) => v + 1);
@@ -114,7 +116,11 @@ export default function LaunchEditor(props) {
   const [opts] = createResource(() => l()?.client_id, (cid) => launchOptions(cid));
   const o = () => opts()?.data || {};
   const editable = () => !!l()?.can_edit;
-  const locked = (k) => !editable() || (l()?.locked || []).includes(k);
+  // Audience tracking (24 Dec 2026). While it is off nothing on this page is different.
+  const audiencesOn = () => opts.state === "ready" && o().audiences_on === true;
+  const library = useAudience(audiencesOn);
+  const audienceOpen = () => editable() && !(l()?.locked || []).includes("targeting");
+  const locked = (k) => !editable() || (l()?.locked || []).includes(k) || (k === "targeting" && library.typeLocked());
   const set = (k, v) => {
     setF(k, v);
     setDirty(true);
@@ -132,6 +138,15 @@ export default function LaunchEditor(props) {
     }
   };
   const [leadForm, setLeadForm] = createSignal(false);     // the lead-form preview (Fix 3)
+  // An audience of the library: saved at once, on its own. The server copies its settings into the draft and keeps
+  // the code. What is being typed elsewhere is kept.
+  const pickAudience = async (line, offered) => {
+    const r = await saveLaunch(props.id, { audience_code: line.code, audience_offered: offered, _source: source() });
+    setF("targeting", reconcile({ ...NO_AUDIENCE, ...(r.data.targeting || {}) }));
+    setFilled("geo", undefined);
+    setFilled("age", undefined);
+    took(r.data);
+  };
 
   // ---------------------------------------------------------------- the RERA rule (24 Dec 2026)
   // What the server says about this launch's project (components/prerera/LaunchPanel.jsx reads it). Null for
@@ -188,13 +203,23 @@ export default function LaunchEditor(props) {
     setAutoCpl({ ideal_cpl: fields.ideal_cpl || null, suggested_cpl: d.suggested_cpl || null });
     if (Object.keys(next).length) await save(true);      // so the server (and the pre-launch list) see it
   };
-  createEffect(on(() => [l()?.client_id, l()?.project_id, editable()], async ([cid, pid, ok]) => {
-    if (!cid || !pid || !ok) return;
+  // "Use in a new campaign" on an audience's page arrives as ?audience=<code>.
+  const arriving = useArrivingAudience({
+    code: () => (audiencesOn() && audienceOpen() ? props.audience : ""),
+    ready: () => !!l()?.client_id && !!l()?.project_id,
+    pick: (code) => pickAudience({ code }, []),
+    done: () => props.onAudienceUsed?.(),
+    say: (words, tone) => toast.show(words, tone),
+  });
+  createEffect(on(() => [l()?.client_id, l()?.project_id, editable(), ["ready", "errored"].includes(opts.state) && library.ready()], async ([cid, pid, ok, known]) => {
+    if (!cid || !pid || !ok || !known) return;
     const key = `${cid}:${pid}`;
     if (autofilledFor === key) return;
     autofilledFor = key;
     try {
       const r = await autofill(cid, pid, props.id);
+      await arriving.wait();
+      await library.settled();
       if (r?.data && r.data.enabled !== false) await applyAutofill(r.data);
     } catch {
       /* the form works without it */
@@ -381,7 +406,7 @@ export default function LaunchEditor(props) {
       setBusy("");
     }
   };
-  const useAudience = async (next) => {
+  const useSuggestedAudience = async (next) => {
     set("targeting", next);
     if (await save(true)) toast.show("Audience filled in. You can still change it.");
   };
@@ -396,6 +421,20 @@ export default function LaunchEditor(props) {
     const who = t.genders?.[0] === 1 ? "men" : t.genders?.[0] === 2 ? "women" : "all genders";
     return `${(t.cities || []).map((c) => c.name).join(", ") || `${n} map pins`} · ages ${t.age_min} to ${t.age_max} · ${who} · ${(t.interests || []).length} interests`;
   };
+  const suggestion = () => (
+    <SuggestionPanel l={l()} f={f} set={set} opts={o()} project={project()} acct={acct()} busy={busy()}
+      editable={editable()} audienceLocked={locked("targeting")} audienceAbove={audiencesOn()}
+      onSuggest={doSuggest} onUseAudience={useSuggestedAudience} onUseCpl={useCpl} />
+  );
+  // "Choose an audience", round the audience form, in the full form and in Quick launch.
+  const Chooser = (p) => (
+    <AudiencePicker on={audiencesOn()} audience={l().audience} saved={l().targeting} value={f.targeting} canPick={audienceOpen()}
+      project={l().project_id} projectName={f.project_nomen} client={l().client_id} launch={props.id}
+      propertyType={project()?.property_type || l().project_property_type} city={project()?.city || l().project_city}
+      waitingFor={props.audience && !l().project_id ? props.audience : ""} quiet={p.quiet} quietLine={audienceLine()} onPick={pickAudience}>
+      {p.children}
+    </AudiencePicker>
+  );
   // The server says whether both videos, in both sizes, are needed (LAUNCH_REQUIRE_TWO_VIDEOS) or one is enough.
   const twoVideos = () => twoVideosRequired(o());
   const tiles = () => slotsFrom(o());
@@ -880,11 +919,13 @@ export default function LaunchEditor(props) {
 
             {/* ── 4. Audience ─────────────────────────────────────────── */}
             <Step n="4" sec="audience" title="Audience">
-              <div ref={(el) => (audEl = el)}>
-                <Using k="geo" />
-                <Using k="age" />
-                <Audience f={f} setT={setT} acct={acct()} locked={locked("targeting")} />
-              </div>
+              <Chooser>
+                <div ref={(el) => (audEl = el)}>
+                  <Using k="geo" />
+                  <Using k="age" />
+                  <Audience f={f} setT={setT} acct={acct()} locked={locked("targeting")} />
+                </div>
+              </Chooser>
               {categoryField()}
             </Step>
 
@@ -917,19 +958,33 @@ export default function LaunchEditor(props) {
             {adText()}
           </Step>
 
-          <Step n="4" sec="audience" title="Audience and CPL" note="Suggested from the best past campaigns. You can change everything.">
-            <SuggestionPanel l={l()} f={f} set={set} opts={o()} project={project()} acct={acct()} busy={busy()}
-              editable={editable()} audienceLocked={locked("targeting")}
-              onSuggest={doSuggest} onUseAudience={useAudience} onUseCpl={useCpl} />
-            <details class="mt-3">
-              <summary class="text-sm font-semibold text-[#5d6478] cursor-pointer">Audience now: {audienceLine()} (open to change by hand)</summary>
-              <div class="mt-3" ref={(el) => (audEl = el)}>
-                <Using k="geo" />
-                <Using k="age" />
-                <Audience f={f} setT={setT} acct={acct()} locked={locked("targeting")} />
-                {categoryField()}
-              </div>
-            </details>
+          <Step n="4" sec="audience" title="Audience and CPL"
+            note={audiencesOn() ? "Choose an audience first. The CPL is suggested from the best past campaigns." : "Suggested from the best past campaigns. You can change everything."}>
+            {/* Audience tracking on: choose one of the library first, then the suggestion, then the form by hand. */}
+            <Show when={audiencesOn()} fallback={
+              <>
+                {suggestion()}
+                <details class="mt-3">
+                  <summary class="text-sm font-semibold text-[#5d6478] cursor-pointer">Audience now: {audienceLine()} (open to change by hand)</summary>
+                  <div class="mt-3" ref={(el) => (audEl = el)}>
+                    <Using k="geo" />
+                    <Using k="age" />
+                    <Audience f={f} setT={setT} acct={acct()} locked={locked("targeting")} />
+                    {categoryField()}
+                  </div>
+                </details>
+              </>
+            }>
+              <Chooser quiet>
+                <div ref={(el) => (audEl = el)}>
+                  <Using k="geo" />
+                  <Using k="age" />
+                  <Audience f={f} setT={setT} acct={acct()} locked={locked("targeting")} />
+                  {categoryField()}
+                </div>
+              </Chooser>
+              <div class="mt-5 pt-4 border-t border-[#dcdfe3] dark:border-[#3e4042]">{suggestion()}</div>
+            </Show>
           </Step>
 
           <Step n="5" sec="budget" title="Daily budget" note="You set this. The suggestion never fills it.">

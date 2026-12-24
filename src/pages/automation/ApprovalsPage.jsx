@@ -12,6 +12,7 @@ import { approveStop, approversSay, noOverride, noOverrideText } from "../launch
 import Label from "../../components/prerera/Label";
 import Filter from "../../components/prerera/Filter";
 import { preReraOf } from "../../components/prerera/preReraLogic";
+import { AudienceTag } from "../../components/audiences/AudienceTag";
 
 // Inbox ▸ Approvals ▸ AI actions. What the system wants to do and is waiting on a
 // person for. Admin: all. Tier 1: whole team. Tier 2: own and juniors' clients.
@@ -128,6 +129,7 @@ export default function ApprovalsPage() {
                         {" "}· {a.project_name}
                       </p>
                       <p class="text-sm mt-1">{a.reason}</p>
+                      <AudienceTag audience={a.metrics?.audience} class="mt-1" />
                       <Show when={a.guard_note}><p class="text-xs text-status-amber mt-0.5">{a.guard_note}</p></Show>
                       <Show when={a.launch_id} fallback={<MetricsLine metrics={a.metrics} />}>
                         <a class="text-sm font-semibold text-brand-crimson dark:text-brand-crimson-light" href={`/campaigns/launch?launch=${a.launch_id}`}>{a.change_id ? "Open the campaign and its changes →" : "Review the campaign: audience, ads and text →"}</a>

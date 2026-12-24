@@ -46,7 +46,7 @@ export function Search(p) {
 export const Chip = (p) => (
   <span class="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F7] dark:bg-[#1A2B45] px-2.5 py-1 text-sm">
     {p.children}
-    <Show when={!p.locked}><button class="text-[#8f96ad] hover:text-[#990010]" onClick={p.onRemove}>×</button></Show>
+    <Show when={!p.locked}><button type="button" aria-label="Remove" class="text-[#8f96ad] hover:text-[#990010]" onClick={p.onRemove}>×</button></Show>
   </span>
 );
 
@@ -65,7 +65,7 @@ export function Audience(p) {
             {(c, i) => (
               <Chip locked={p.locked} onRemove={() => p.setT("cities", t().cities.filter((_, j) => j !== i()))}>
                 {c.name}
-                <input type="number" min="17" max="80" class="w-14 rounded border border-[#e3e5ee] px-1 text-xs bg-white dark:bg-gray-800" disabled={p.locked} value={c.radius}
+                <input type="number" min="17" max="80" aria-label={`Radius around ${c.name} in km`} class="w-14 rounded border border-[#e3e5ee] px-1 text-[13px] bg-white dark:bg-gray-800" disabled={p.locked} value={c.radius}
                   onInput={(e) => p.setT("cities", t().cities.map((x, j) => (j === i() ? { ...x, radius: Number(e.currentTarget.value) } : x)))} />
                 km
               </Chip>

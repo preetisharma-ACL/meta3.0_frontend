@@ -3,6 +3,7 @@ import { For, Show, createResource, createSignal } from "solid-js";
 import { deleteOverride, getSwitches, setGlobalSwitches, setOverride } from "../../services/automation";
 import { refreshAutomationPending } from "../../stores/automationPending";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Loading, PageHeader, Table, currentRole, inputCls, useToast } from "../../components/crm/ui";
+import PickSwitch from "../audiences/PickSwitch";
 
 const modeLabel = (modes, v) => modes?.find((m) => m.value === v)?.label ?? v;
 
@@ -90,6 +91,9 @@ export default function SwitchesPage() {
             </Show>
           </div>
         </Card>
+
+        {/* Audience tracking. Draws nothing while the feature is off. */}
+        <PickSwitch />
 
         <Card class="p-5 mb-4">
           <h2 class="font-bold text-[#141826] dark:text-gray-100 mb-3">Add a client or campaign setting</h2>

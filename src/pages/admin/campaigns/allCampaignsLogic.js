@@ -5,7 +5,7 @@
 //
 // The tab keeps everything in the URL, under its own names so they never collide with the other
 // tabs': lq (search), lstatus, lstart (start date), ad_account, client_nomen_id, lsort, lpage,
-// lsize. The pre-RERA filter is ?pre_rera=, the same name on every screen (components/prerera).
+// lsize, audience (a code such as AUD-PLOT-014). The pre-RERA filter is ?pre_rera=, the same name on every screen (components/prerera).
 // The server filters, sorts and pages; nothing here downloads a list to work on it.
 import { preReraOf } from "../../../components/prerera/preReraLogic.js";
 
@@ -34,6 +34,7 @@ export const COLUMNS = [
   { key: "client", label: "Client", sort: "client" },
   { key: "project", label: "Project", sort: "project" },
   { key: "account", label: "Ad account", sort: "account" },
+  { key: "audience", label: "Audience", audience: true },
   { key: "status", label: "Status", sort: "status" },
   { key: "start", label: "Start", sort: "start" },
   { key: "stop", label: "Stop", sort: "stop" },
@@ -44,6 +45,19 @@ export const COLUMNS = [
   { key: "pspend", label: "Premium spend", sort: "premium_spend", right: true, premium: true },
   { key: "leads", label: "Leads", sort: "leads", right: true },
 ];
+
+// The Audience column and filter (audience tracking, 24 Dec 2026): only while the server sends them, and it does
+// so to AAJneeti staff with the feature on. Without them the list is as it was.
+export const audienceOf = (sp) => {
+  const code = String(sp?.audience ?? "").trim().toUpperCase();
+  return /^AUD-[A-Z]{2,8}-\d+$/.test(code) ? code : undefined;
+};
+export const showsAudiences = (rows, options) => Array.isArray(options?.audiences) || (rows ?? []).some((r) => Array.isArray(r.audiences));
+export const columnsFor = (audiences) => COLUMNS.filter((c) => audiences || !c.audience);
+export const audienceOptions = (list, picked) => {
+  const out = (list ?? []).map((a) => ({ id: a.code, name: `${a.code} ${a.name ?? ""}`.trim(), count: a.campaigns }));
+  return !picked || out.some((o) => o.id === picked) ? out : [{ id: picked, name: picked }, ...out];
+};
 
 const idOf = (v) => (/^\d+$/.test(String(v ?? "")) ? String(v) : undefined);
 const text = (v) => String(v ?? "").trim() || undefined;
@@ -68,6 +82,7 @@ export function listParams(sp = {}, choices = STARTED) {
     started: startedOf(sp, choices),
     ad_account: idOf(sp.ad_account),
     client_nomen_id: idOf(sp.client_nomen_id),
+    audience: audienceOf(sp),
     pre_rera: preReraOf(sp),
     sort: sortOf(sp),
     top: sp.top === "1" ? 1 : undefined,
@@ -86,7 +101,7 @@ export function activeFilters(sp = {}, choices = STARTED) {
   const p = listParams(sp, choices);
   return [
     p.q && "lq", p.status && "lstatus", p.started && "lstart", p.ad_account && "ad_account",
-    p.client_nomen_id && "client_nomen_id", p.pre_rera && "pre_rera", p.top && "top",
+    p.client_nomen_id && "client_nomen_id", p.audience && "audience", p.pre_rera && "pre_rera", p.top && "top",
     p.attention && "attention",
   ].filter(Boolean);
 }
@@ -95,7 +110,7 @@ export function activeFilters(sp = {}, choices = STARTED) {
 // size are not filters and stay as they are.
 export const CLEARED = {
   lq: undefined, lstatus: undefined, lstart: undefined, ad_account: undefined,
-  client_nomen_id: undefined, pre_rera: undefined, top: undefined, attention: undefined,
+  client_nomen_id: undefined, audience: undefined, pre_rera: undefined, top: undefined, attention: undefined,
   lpage: undefined,
 };
 
