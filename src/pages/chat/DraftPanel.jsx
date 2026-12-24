@@ -10,7 +10,7 @@
 // the person who is logged in, and their name is kept with it. Claude can read the checklist and say
 // which lines are waiting. It cannot tick one, and the server refuses the button Claude offers until
 // every line that is not green has a person's answer.
-import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
+import { For, Show, createEffect, createMemo, createSignal, onMount } from "solid-js";
 import { Badge, Card, currentRole, fmtRs } from "../../components/crm/ui";
 import { STATUS_TONE, saveLaunch } from "../../services/launch";
 import { mediaUrl } from "../../services/chat";
@@ -19,6 +19,9 @@ import PrelaunchList, { PreviewBanner } from "../launch/Prelaunch";
 import LeadFormPreview from "../launch/LeadFormPreview";
 import LaunchPanel from "../../components/prerera/LaunchPanel";
 import { createStops, stopsText } from "../launch/preReraRules";
+import AudiencePicker from "../../components/audiences/AudiencePicker";
+import { AudienceTag } from "../../components/audiences/AudienceTag";
+import { audiencesOn, loadAudienceFeature } from "../../components/audiences/shared/feature";
 
 const GENDER = (g) => (g?.[0] === 1 ? "Men" : g?.[0] === 2 ? "Women" : "All genders");
 const CTA = {
@@ -75,6 +78,14 @@ export default function DraftPanel(props) {
     props.onChanged?.();
     return true;
   };
+  // Audience tracking (24 Dec 2026): an audience of the library is chosen here in 2 clicks. The draft says itself
+  // whether the server has it on; a person with the draft open is staff, so the settings are asked once.
+  onMount(loadAudienceFeature);
+  const canPick = () => !!d()?.can_edit && EDITABLE.includes(d().status) && !(d().locked || []).includes("targeting");
+  const pickAudience = async (line, offered) => {
+    await saveLaunch(d().id, { audience_code: line.code, audience_offered: offered, _source: "chat" });
+    await props.onChanged?.();
+  };
   let listEl;
   return (
     <>
@@ -129,6 +140,12 @@ export default function DraftPanel(props) {
           <Row label="Ideal CPL" value={d().ideal_cpl != null ? fmtRs(d().ideal_cpl) : ""} empty="Not set yet" />
 
           <p class="mt-3 mb-1 text-[13px] font-semibold text-[#606770] dark:text-[#b0b3b8] uppercase tracking-wide">Audience</p>
+          <Show when={audiencesOn()}>
+            <div class="mb-2">
+              <AudiencePicker on closed audience={d().audience?.state ? d().audience : null} saved={d().targeting} canPick={canPick()}
+                project={d().project_id} projectName={d().project} client={d().client_id} launch={d().id} onPick={pickAudience} />
+            </div>
+          </Show>
           <Show when={(t().cities || []).length || (t().pins || []).length} fallback={<p class="text-sm text-[#8f96ad]">No city chosen yet.</p>}>
             <div class="flex flex-wrap gap-1.5">
               <For each={t().cities || []}>
@@ -256,6 +273,7 @@ export function ChangePanel(props) {
         </div>
         <p class="text-sm font-semibold text-[#141826] dark:text-gray-100 break-words" dir="auto">{c().summary}</p>
         <p class="mt-0.5 text-xs text-[#5d6478] break-words">{c().campaign_name}</p>
+        <AudienceTag audience={c().audience} class="mt-1" />
         <div class="mt-1 mb-2 flex flex-wrap items-center gap-1.5">
           <Badge tone={STATUS_TONE[c().status] || "slate"}>{c().status_label}</Badge>
           <Show when={c().needs_approval}><Badge tone="navy">Goes to approval</Badge></Show>

@@ -43,6 +43,7 @@ import {
   nomenIssuesOpen,
   refreshNomenIssuesCount,
 } from "../stores/nomenIssuesCount";
+import { audiencesOn, loadAudienceFeature } from "./audiences/shared/feature";
 
 // Expanded submenu group, remembered across reloads (see openMenu below).
 const OPEN_MENU_KEY = "sidebarOpenMenu";
@@ -290,6 +291,8 @@ export default function Sidebar() {
     // AI actions + learning suggestions waiting (admin and CMs; coordination: the pre-RERA campaigns it
     // can approve), every 60s.
     watchAutomationPending();
+    // Is audience tracking on? Once per login; never asked for a role the server refuses.
+    loadAudienceFeature(true);
   });
 
   // ── Menu: ten job-based sections (Alok, 5 Dec 2026) ─────────────────────────
@@ -398,6 +401,8 @@ export default function Sidebar() {
         sub("Launch campaign", "/campaigns/launch", [...AC, "coordination"]),
         // Growth 2. Staff only: spend is on it, so never a client role.
         sub("Creative scorecard", "/campaigns/creative-scorecard", ACC),
+        // Audience tracking. Staff only, and only while the server says it is switched on.
+        sub("Audiences", "/campaigns/audiences", ACC, { when: audiencesOn }),
         sub("Allowed budget", "/allowed-budget", AC),
         sub("Meta ad accounts", "/hub/ad-accounts", ["admin", "campaign_manager", "accounts"]),
         sub("Spend segregation", "/spend-segregation", ["admin", "accounts"]),

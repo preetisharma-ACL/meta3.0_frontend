@@ -91,7 +91,7 @@ export default function SuggestionPanel(p) {
 
           {/* ── Audience ── */}
           <p class="text-[12.5px] font-semibold text-[#5d6478] mb-1">Audience</p>
-          <Show when={t()} fallback={<p class="text-sm text-[#8f96ad] mb-3">Nothing to suggest. Fill the audience by hand below.</p>}>
+          <Show when={t()} fallback={<p class="text-sm text-[#8f96ad] mb-3">Nothing to suggest. Fill the audience by hand {p.audienceAbove ? "above" : "below"}.</p>}>
             <div class="flex flex-wrap gap-2 mb-2">
               <For each={cities()} fallback={<span class="text-sm text-[#8f96ad]">No cities suggested.</span>}>
                 {(c) => (
@@ -126,7 +126,7 @@ export default function SuggestionPanel(p) {
             </div>
             <Show when={p.editable && !p.audienceLocked}>
               <Button disabled={!!p.busy || !(cities().length || t().pins?.length)} onClick={useAudience}>Use this audience</Button>
-              <span class="ml-2 text-xs text-[#8f96ad]">Fills the audience below. You can still change it there.</span>
+              <span class="ml-2 text-xs text-[#8f96ad]">Fills the audience {p.audienceAbove ? "above" : "below"}. You can still change it there.</span>
             </Show>
           </Show>
 

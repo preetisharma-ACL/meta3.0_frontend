@@ -12,6 +12,7 @@ import Rejections from "./Rejections";
 import Filter from "../../components/prerera/Filter";
 import Label from "../../components/prerera/Label";
 import { preReraOf } from "../../components/prerera/preReraLogic";
+import { arrivedCode } from "../../components/audiences/pickerLogic";
 import { TONE_CLASS, mineByDefault, rowName, rowOpens, showResults } from "../../utils/createCampaign";
 
 // Campaigns ▸ Launch campaign. A CM builds a new Meta lead campaign here (client,
@@ -24,7 +25,11 @@ import { TONE_CLASS, mineByDefault, rowName, rowOpens, showResults } from "../..
 // ("Switch to classic form", ?launch=<id>). With the chat off this page is exactly as before.
 export default function LaunchPage() {
   const [sp, setSp] = useSearchParams();
-  const back = () => setSp({ launch: undefined, view: undefined, create: undefined });
+  // "Use in a new campaign" on an audience's page: ?audience=AUD-PLOT-014. It stays in the address until the client
+  // and the project are chosen, and is filled in then.
+  const audience = () => arrivedCode(sp.audience);
+  const audienceUsed = () => setSp({ audience: undefined }, { replace: true });
+  const back = () => setSp({ launch: undefined, view: undefined, create: undefined, audience: undefined });
   const open = (where) => setSp({ launch: where.launch, create: where.create, view: undefined });
   return (
     <Show when={sp.create && canLaunchByChat() ? sp.create : null} keyed fallback={
@@ -39,10 +44,10 @@ export default function LaunchPage() {
           <MetaAssets onBack={back} />
         </Show>
       }>
-        {(id) => <LaunchEditor id={Number(id)} onBack={back} onCreatePage={canLaunchByChat() ? (lid) => open({ create: lid }) : undefined} />}
+        {(id) => <LaunchEditor id={Number(id)} onBack={back} audience={audience()} onAudienceUsed={audienceUsed} onCreatePage={canLaunchByChat() ? (lid) => open({ create: lid }) : undefined} />}
       </Show>
     }>
-      {(id) => <CreatePage id={Number(id)} onBack={back} onClassic={(lid) => open({ launch: lid })} />}
+      {(id) => <CreatePage id={Number(id)} onBack={back} audience={audience()} onAudienceUsed={audienceUsed} onClassic={(lid) => open({ launch: lid })} />}
     </Show>
   );
 }
@@ -61,7 +66,8 @@ function LaunchList(props) {
   const preset = /^\d+$/.test(String(arrived.client ?? "")) ? String(arrived.client) : "";
   const mayStart = ["admin", "campaign_manager"].includes(currentRole());
   // "" closed · "full" · "quick" · "create" (B14, while the chat is on)
-  const [open, setOpen] = createSignal(preset && mayStart ? (canLaunchByChat() ? "create" : "quick") : "");
+  const withAudience = arrivedCode(arrived.audience);
+  const [open, setOpen] = createSignal((preset || withAudience) && mayStart ? (canLaunchByChat() ? "create" : "quick") : "");
   const navigate = useNavigate();
   const [client, setClient] = createSignal(preset);
   const [busy, setBusy] = createSignal(false);
@@ -220,6 +226,9 @@ function LaunchList(props) {
             <For each={opts()?.data?.clients || []}>{(c) => <option value={c.id}>{c.name}{isPilotClient({ clientId: c.id }) ? " · Pilot" : ""}</option>}</For>
           </select>
         </Field>
+        <Show when={withAudience && opts()?.data?.audiences_on}>
+          <p class="mb-3 text-[14px] text-brand-ink dark:text-gray-100"><b class="font-mono">{withAudience}</b> is filled in once you have chosen the project.</p>
+        </Show>
         <p class="text-xs text-brand-mute mb-4">
           <Show when={open() === "create"} fallback={
             <Show when={open() === "quick"} fallback={"You can launch for the clients you manage. Next you choose the project, budget, audience and ads."}>

@@ -1,4 +1,5 @@
 import PilotBadge from "../../../components/common/PilotBadge";
+import { audiencePath } from "../../../components/audiences/shared/words";
 import WearingOutChip from "../../../components/growth/WearingOutChip";
 import { For, Show, createEffect, createMemo, createResource, createSignal, on, onCleanup } from "solid-js";
 import { A } from "@solidjs/router";
@@ -17,9 +18,9 @@ import {
 } from "../../../stores/currentUser";
 import { scopeKey } from "../../../stores/cmScope";
 import {
-  CLEARED, COLUMNS, NAME_COL, SIZES, STARTED, STATUS, accountOptions, activeFilters, canSort,
-  clientOptions, dragWidth, listParams, nameWidth, nextSort, optionParams, premiumHeader,
-  premiumNote, showingLine, sizeOf, sortArrow, sortOf, startedOf, toggleWidth,
+  CLEARED, NAME_COL, SIZES, STARTED, STATUS, accountOptions, activeFilters, audienceOf, audienceOptions, canSort,
+  clientOptions, columnsFor, dragWidth, listParams, nameWidth, nextSort, optionParams, premiumHeader,
+  premiumNote, showingLine, showsAudiences, sizeOf, sortArrow, sortOf, startedOf, toggleWidth,
 } from "./allCampaignsLogic";
 
 // Campaigns ▸ All campaigns: the flat list, with the columns, filters and row actions it
@@ -70,6 +71,7 @@ export default function AllCampaigns(props) {
   });
   const clients = createMemo(() => clientOptions(options()?.data?.clients));
   const accounts = createMemo(() => accountOptions(options()?.data?.ad_accounts));
+  const audiences = createMemo(() => showsAudiences(page()?.data, options()?.data));
   const startChoices = () => options()?.data?.started ?? STARTED;
 
   const rows = () => (page()?.data ?? []).map((c) => (patches()[c.id] ? { ...c, ...patches()[c.id] } : c));
@@ -167,6 +169,13 @@ export default function AllCampaigns(props) {
           value={sp.client_nomen_id ?? ""} options={clients()}
           onChange={(id) => set({ client_nomen_id: id || undefined, lpage: undefined })}
         />
+        <Show when={audiences() || audienceOf(sp)}>
+          <SearchableSelect
+            placeholder="Every audience" loadingLabel="Audience…" emptyLabel="No audience is known for this period"
+            value={audienceOf(sp) ?? ""} options={audienceOptions(options()?.data?.audiences, audienceOf(sp))}
+            onChange={(code) => set({ audience: code || undefined, lpage: undefined })}
+          />
+        </Show>
         <select class={select} value={String(sizeOf(sp))} aria-label="Rows a page"
                 onChange={(e) => set({ lsize: e.currentTarget.value, lpage: undefined })}>
           <For each={SIZES}>{(n) => <option value={String(n)}>{n} a page</option>}</For>
@@ -228,7 +237,7 @@ export default function AllCampaigns(props) {
                              onChange={(e) => setTicked(e.currentTarget.checked ? new Set(rows().map((c) => c.id)) : new Set())} />
                     </th>
                   </Show>
-                  <For each={COLUMNS}>
+                  <For each={columnsFor(audiences())}>
                     {(col) => (
                       <th class={`${cell} font-bold whitespace-nowrap ${col.right ? "text-right" : ""} ${
                             col.key === "name" ? "relative" : ""} ${
@@ -289,6 +298,13 @@ export default function AllCampaigns(props) {
                         </td>
                         <td class={`${cell} whitespace-nowrap`}>{c.project_name ?? "—"}</td>
                         <td class={`${cell} whitespace-nowrap text-[13px] text-[#5d6478] dark:text-gray-400`}>{c.ad_account_name ?? "—"}</td>
+                        <Show when={audiences()}>
+                          <td class={`${cell} whitespace-nowrap`}>
+                            <For each={c.audiences} fallback={<span class="text-[#8f96ad]">—</span>}>
+                              {(a) => <A class="block font-mono text-[13px] font-semibold text-[#990010] dark:text-red-300 hover:underline" href={audiencePath(a.code)} title={a.name}>{a.code}</A>}
+                            </For>
+                          </td>
+                        </Show>
                         <td class={cell}>
                           <Badge tone={c.status === "active" ? "green" : "slate"}>
                             {STATUS[c.status] ?? c.status_label ?? c.status}

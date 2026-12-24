@@ -29,7 +29,9 @@
     "verify:my-work": "node scripts/verify-my-work.mjs",
     "verify:access": "node scripts/verify-access.mjs",
     "verify:pre-rera": "node scripts/verify-pre-rera.mjs && node scripts/verify-pre-rera-screens.mjs",
-    "verify": "npm run verify:ledger && npm run verify:org-client && npm run verify:command && npm run verify:totals && npm run verify:online-pay && npm run verify:cm-hierarchy && npm run verify:cpl-setup && npm run verify:campaigns-list && npm run verify:pilot && npm run verify:scorecard && npm run verify:speed-visits && npm run verify:create-page && npm run verify:growth4 && npm run verify:csp && npm run verify:safe-cell && npm run verify:auth && npm run verify:launch-fixes && npm run verify:colours && npm run verify:home-board && npm run verify:my-work && npm run verify:kb && npm run verify:access && npm run verify:pre-rera",
+    "verify:audiences": "node scripts/verify-audiences.mjs",
+    "verify:audience-picker": "node scripts/verify-audience-picker.mjs",
+    "verify": "npm run verify:ledger && npm run verify:org-client && npm run verify:command && npm run verify:totals && npm run verify:online-pay && npm run verify:cm-hierarchy && npm run verify:cpl-setup && npm run verify:campaigns-list && npm run verify:pilot && npm run verify:scorecard && npm run verify:speed-visits && npm run verify:create-page && npm run verify:growth4 && npm run verify:csp && npm run verify:safe-cell && npm run verify:auth && npm run verify:launch-fixes && npm run verify:colours && npm run verify:home-board && npm run verify:my-work && npm run verify:kb && npm run verify:access && npm run verify:pre-rera && npm run verify:audiences && npm run verify:audience-picker",
     "verify:kb": "node scripts/verify-kb.mjs"
   },
   "dependencies": {

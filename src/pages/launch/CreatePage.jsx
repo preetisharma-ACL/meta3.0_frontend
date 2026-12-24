@@ -9,7 +9,8 @@
 //                   Meta's city search, interests only from Meta's interest search. What it understood shows
 //                   as chips; removing a chip takes that value off the draft.
 //   Let AI decide   "Claude will choose, based on past campaigns and the brief". Open it to look.
-// The client, the daily budget, the ads and the go-live approval are always a person's: those switches
+// The audience is chosen from the library first (components/audiences, while audience tracking is on); the three
+// ways come below it. The client, the daily budget, the ads and the go-live approval are always a person's: those switches
 // are greyed here and refused by the server.
 //
 // Create is Claude's button in the chat, offered after the "Plan we agreed" card. The classic form (Quick
@@ -32,6 +33,8 @@ import { AUTOFILL_CHANGE, AUTOFILL_TARGET, autofillText, canFill, slotsFrom, sug
 import { createStops, stopsText, textExample, whoApproves } from "./preReraRules";
 import LaunchPanel from "../../components/prerera/LaunchPanel";
 import { Audience } from "./parts";
+import AudiencePicker, { useArrivingAudience, useAudience } from "../../components/audiences/AudiencePicker";
+import { MUST_PICK_MODE } from "../../components/audiences/pickerLogic";
 import AboutChip from "../../components/kb/AboutChip";
 import MetaShell, { AajneetiMark } from "./meta/MetaShell";
 import MetaAdPreview from "./meta/MetaAdPreview";
@@ -88,7 +91,11 @@ export default function CreatePage(props) {
   const [opts] = createResource(() => l()?.client_id, (cid) => launchOptions(cid));
   const o = () => opts()?.data || {};
   const editable = () => !!l()?.can_edit;
-  const locked = (k) => !editable() || (l()?.locked || []).includes(k);
+  // Audience tracking (24 Dec 2026). While it is off nothing on this page is different.
+  const audiencesOn = () => opts.state === "ready" && o().audiences_on === true;
+  const library = useAudience(audiencesOn);
+  const audienceOpen = () => editable() && !(l()?.locked || []).includes("targeting");
+  const locked = (k) => !editable() || (l()?.locked || []).includes(k) || (k === "targeting" && library.typeLocked());
   const sections = () => l()?.sections || [];
   const section = (key) => sections().find((s) => s.key === key) || { key, label: key, modes: ["type"] };
   const modeOf = (s) => pending[s] || l()?.input_modes?.[s] || "type";
@@ -123,6 +130,24 @@ export default function CreatePage(props) {
       audienceTimer = null;
       save(["targeting"]);
     }, 900);
+  };
+
+  // An audience of the library: the server copies its settings into the draft and keeps the code. A section that
+  // was described or left to Claude is the manager's own from then on.
+  const pickAudience = async (line, offered) => {
+    clearTimeout(audienceTimer);
+    audienceTimer = null;
+    saving += 1;
+    try {
+      if (l()?.input_modes?.audience && l().input_modes.audience !== "type") apply((await setSectionMode(props.id, "audience", "type")).data);
+      setPending("audience", undefined);
+      apply((await saveLaunch(props.id, { audience_code: line.code, audience_offered: offered, _source: "form" })).data);
+      setFilled("geo", undefined);
+      setFilled("age", undefined);
+      told();
+    } finally {
+      saving -= 1;
+    }
   };
 
   // The chat changed the draft: read it again, unless something typed here is still on its way.
@@ -185,13 +210,14 @@ export default function CreatePage(props) {
     <div class="inline-flex rounded-md border border-[#c9cfd6] dark:border-[#3e4042] overflow-hidden text-[13px] font-semibold" role="group">
       <For each={MODES}>
         {(m) => {
-          const allowed = () => section(p.s).modes.includes(m);
+          const fromLibrary = () => p.s === "audience" && m !== "type" && library.typeLocked();
+          const allowed = () => section(p.s).modes.includes(m) && !fromLibrary();
           return (
             <button
               type="button"
               class={`px-3 py-1.5 ${modeOf(p.s) === m ? "bg-[#0866ff] text-white" : "bg-white dark:bg-[#242526] text-[#606770] dark:text-[#b0b3b8] hover:bg-[#f0f2f5] dark:hover:bg-[#3e4042]"} disabled:opacity-40 disabled:cursor-not-allowed`}
               disabled={!editable() || !allowed() || !!busy()}
-              title={allowed() ? "" : m === "ai" ? NEVER_AI[p.s] || "A person decides this." : "Type it in this section."}
+              title={allowed() ? "" : fromLibrary() ? MUST_PICK_MODE : m === "ai" ? NEVER_AI[p.s] || "A person decides this." : "Type it in this section."}
               onClick={() => switchMode(p.s, m)}
             >
               {MODE_LABEL[m]}
@@ -221,12 +247,8 @@ export default function CreatePage(props) {
   );
 
   const sectionTitle = (k) => META_SECTION[k] || section(k).label;
-  const Section = (p) => (
-    <section id={`meta-${p.s}`} class={`${CARD_PAD} mb-4 scroll-mt-20`}>
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h2 class={SECTION_H}>{sectionTitle(p.s)}<Show when={p.needed}><span class="ml-2 text-[12px] font-semibold text-[#d93025] uppercase tracking-wider">needed</span></Show></h2>
-        <ModeSwitch s={p.s} />
-      </div>
+  // What a section holds: the fields, the Describe box, or the line that Claude will choose.
+  const SectionBody = (p) => (
       <Switch fallback={p.children}>
         <Match when={modeOf(p.s) === "describe"}>
           <textarea class={inputCls + " min-h-[76px]"} disabled={!editable() || busy() === `describe:${p.s}`} value={words[p.s] ?? ""}
@@ -254,6 +276,14 @@ export default function CreatePage(props) {
           </Show>
         </Match>
       </Switch>
+  );
+  const Section = (p) => (
+    <section id={`meta-${p.s}`} class={`${CARD_PAD} mb-4 scroll-mt-20`}>
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 class={SECTION_H}>{sectionTitle(p.s)}<Show when={p.needed}><span class="ml-2 text-[12px] font-semibold text-[#d93025] uppercase tracking-wider">needed</span></Show></h2>
+        <Show when={!p.switchBelow}><ModeSwitch s={p.s} /></Show>
+      </div>
+      <Show when={!p.ownBody} fallback={p.children}><SectionBody s={p.s}>{p.children}</SectionBody></Show>
     </section>
   );
 
@@ -362,13 +392,23 @@ export default function CreatePage(props) {
     setAutoCpl({ ideal_cpl: fields.ideal_cpl || null, suggested_cpl: d.suggested_cpl || null });
     if (keys.length) await save([...new Set(keys)]);
   };
-  createEffect(on(() => [l()?.client_id, l()?.project_id, editable()], async ([cid, pid, ok]) => {
-    if (!cid || !pid || !ok) return;
+  // "Use in a new campaign" on an audience's page arrives as ?audience=<code>.
+  const arriving = useArrivingAudience({
+    code: () => (audiencesOn() && audienceOpen() ? props.audience : ""),
+    ready: () => !!l()?.client_id && !!l()?.project_id,
+    pick: (code) => pickAudience({ code }, []),
+    done: () => props.onAudienceUsed?.(),
+    say: (words, tone) => toast.show(words, tone),
+  });
+  createEffect(on(() => [l()?.client_id, l()?.project_id, editable(), ["ready", "errored"].includes(opts.state) && library.ready()], async ([cid, pid, ok, known]) => {
+    if (!cid || !pid || !ok || !known) return;
     const key = `${cid}:${pid}`;
     if (autofilledFor === key) return;
     autofilledFor = key;
     try {
       const r = await autofill(cid, pid, props.id);
+      await arriving.wait();
+      await library.settled();
       if (r?.data && r.data.enabled !== false) await applyAutofill(r.data);
     } catch {
       /* the page works without it */
@@ -641,12 +681,20 @@ export default function CreatePage(props) {
               </Show>
             </Section>
 
-            <Section s="audience" needed={!(f.targeting?.cities?.length || f.targeting?.pins?.length)}>
-              <div ref={(el) => (audEl = el)}>
-                <Using k="geo" />
-                <Using k="age" />
-                <Audience f={f} setT={setT} acct={acct()} locked={locked("targeting")} />
-              </div>
+            {/* Audience tracking on: choose one of the library first, and the three ways below it. Off: as before. */}
+            <Section s="audience" ownBody switchBelow={audiencesOn()} needed={!(f.targeting?.cities?.length || f.targeting?.pins?.length)}>
+              <AudiencePicker on={audiencesOn()} audience={l().audience} saved={l().targeting} value={f.targeting} canPick={audienceOpen()}
+                project={l().project_id} projectName={f.project_nomen} client={l().client_id} launch={props.id} city={l().project_city}
+                waitingFor={props.audience && !l().project_id ? props.audience : ""} onPick={pickAudience}>
+                <Show when={audiencesOn()}><div class="mb-3"><ModeSwitch s="audience" /></div></Show>
+                <SectionBody s="audience">
+                  <div ref={(el) => (audEl = el)}>
+                    <Using k="geo" />
+                    <Using k="age" />
+                    <Audience f={f} setT={setT} acct={acct()} locked={locked("targeting")} />
+                  </div>
+                </SectionBody>
+              </AudiencePicker>
             </Section>
 
             {/* Fix 5: four video tiles, founder and project for Feed and for Stories/Reels */}

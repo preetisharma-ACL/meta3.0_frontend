@@ -39,6 +39,7 @@ import { DateRangeFilter } from "../components/DateRangeFilter";
 import AboutChip from "../components/kb/AboutChip";
 import PreReraLabel, { LaunchedAs } from "../components/prerera/Label";
 import SetType from "../components/prerera/SetType";
+import CampaignAudience from "../components/audiences/CampaignAudience";
 // ROAS is hidden for every role. Meta has no sale value for a real estate lead,
 // so the figure is always empty; it comes back once booking values are imported
 // from the CRM. Flip this to true then.
@@ -623,7 +624,9 @@ export default function CampaignDetails() {
         <LeadsChart campaign={campaign()} insights={insights()} />
       </div>
 
-      {/* Audience & Targeting */}
+      {/* Audience & Targeting. AAJneeti staff see what the ad sets really have (components/audiences), a client
+          login the card as it is below. */}
+      <CampaignAudience campaignId={campaignId}>
       <div class="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700">
         <div class="p-5 border-b border-gray-200 dark:border-gray-700">
           <h2 class="font-semibold text-gray-800 dark:text-white">
@@ -667,6 +670,7 @@ export default function CampaignDetails() {
           </tbody>
         </table>
       </div>
+      </CampaignAudience>
     </div>
   );
 }

@@ -50,6 +50,7 @@ import useRole, { shownClientRole, seesClientView } from "./../hooks/useRole";
 import { ensureSalesViewedClientType } from "../services/sales";
 import AboutChip from "../components/kb/AboutChip";
 import ProjectRera from "./prerera/ProjectRera";
+import ProjectAudiences from "../components/audiences/ProjectAudiences";
 
 // rawSpendOf / sumInsightRows / cplFrom live in services/campaignTotals.js —
 // every number in this page's footer goes through them. They are imported, not
@@ -1218,6 +1219,7 @@ export default function ProjectDetails() {
         {/* Admin, coordination and the client's campaign managers only. A client never sees it. */}
         <Show when={!isClientLogin()}>
           <ProjectRera projectId={projectId} projectName={project()?.name} />
+          <ProjectAudiences projectId={projectId} />
         </Show>
       </Show>
       <div class="hidden">
