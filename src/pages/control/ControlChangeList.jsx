@@ -6,6 +6,8 @@ import {
   runControlAction,
   deleteControlRecord,
   parseControlError,
+  isLeadModel,
+  recordLeadFile,
 } from "../../services/control";
 import {
   PageHead,
@@ -319,7 +321,21 @@ export default function ControlChangeList() {
   });
 
   // Selected rows as CSV (the list's columns, as shown), in the order picked.
-  const exportCsv = () => {
+  // A file of leads is written to the lead download log first; if that fails, no file is made.
+  const exportCsv = async () => {
+    if (isLeadModel(params.app, params.model)) {
+      setBusy(true);
+      setActionError("");
+      try {
+        await recordLeadFile([...selected().keys()]);
+      } catch (err) {
+        const why = parseControlError(err, "Please try again.").message;
+        setResult({ tone: "error", text: `The file was not made, because the download could not be recorded. ${why}` });
+        return;
+      } finally {
+        setBusy(false);
+      }
+    }
     const cols = d()?.columns ?? [];
     const esc = (v) => {
       const t = showValue(v);
@@ -517,7 +533,7 @@ export default function ControlChangeList() {
                   Delete selected
                 </button>
               </Show>
-              <button type="button" class={BTN} disabled={selected().size === 0} onClick={exportCsv}>
+              <button type="button" class={BTN} disabled={busy() || selected().size === 0} onClick={exportCsv}>
                 Export CSV
               </button>
               <span class="text-xs text-gray-500 dark:text-gray-400" aria-live="polite">
