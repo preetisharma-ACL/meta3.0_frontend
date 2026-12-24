@@ -207,6 +207,16 @@ export const hasKnowledgeBase = () => currentUser.knowledge_base !== false;
 // True only when the server says the My work tasks screen is on. While it is off
 // /my-work is the old page, which has no alerts view, so the menu keeps Alerts.
 export const hasMyWorkTasks = () => currentUser.my_work_tasks === true;
+// Who /my-work opens for (App.jsx, Sidebar.jsx): the only roles /worklog/ answers.
+const MY_WORK_ROLES = new Set(["admin", "campaign_manager"]);
+export const canOpenMyWork = () => MY_WORK_ROLES.has(readAuth()?.role);
+
+// ─── Alerts gate ──────────────────────────────────────────────────────────────
+// GET /alerts/ refuses these roles, so nothing may ask it for them: no bell, no
+// suspended-accounts banner, no Alerts page. Reads the mirrored role, as the
+// route guards do, because the bell asks before /auth/me has answered.
+const NO_ALERTS_ROLES = new Set(["sales", "creative"]);
+export const canHaveAlerts = () => !NO_ALERTS_ROLES.has(readAuth()?.role);
 
 // ─── Pilot clients (Step 5) ───────────────────────────────────────────────────
 // While the server has a pilot list (PILOT_CLIENT_IDS in its settings), changes
@@ -257,7 +267,9 @@ export const canManagePayments = () => isAccountsDesk();
 // so accounts is in — this is the first gate where the accounts desk WRITES
 // rather than only reads.
 //
-// READ is the four staff roles plus every campaign manager: a tier-3 CM gets
+// COORDINATION IS IN NEITHER SET: the endpoints refuse it, read and write.
+//
+// READ is admin, accounts and every campaign manager: a tier-3 CM gets
 // the list so they can answer "why did this client's balance drop" without
 // being able to change it, which is the same read/write split as Project
 // Display Config.
@@ -269,10 +281,9 @@ export const canManagePayments = () => isAccountsDesk();
 const ADDL_SERVICE_READ_ROLES = new Set([
   "admin",
   "accounts",
-  "coordination",
   "campaign_manager",
 ]);
-const ADDL_SERVICE_WRITE_ROLES = new Set(["admin", "accounts", "coordination"]);
+const ADDL_SERVICE_WRITE_ROLES = new Set(["admin", "accounts"]);
 
 export const canSeeAdditionalServices = () => {
   const role = currentUser.loaded ? currentUser.role : readAuth()?.role;
@@ -294,9 +305,9 @@ export const canWriteAdditionalServices = () => {
 // they read the payments ledger but never collect against it — and a CLIENT
 // pays from their own Billing page and must never see another client's links.
 //
-// Its own set rather than a reuse of ADDL_SERVICE_READ_ROLES, which happens to
-// hold the same four today: the two features are gated by different backend
-// permissions and a change to one must not silently move the other.
+// Its own set rather than a reuse of ADDL_SERVICE_READ_ROLES: the two features
+// are gated by different backend permissions (coordination is in this one only)
+// and a change to one must not silently move the other.
 //
 // NO TIER LEG. Every CM tier may issue a link, and the backend restricts each
 // of them to their OWN clients regardless — folding a tier check in here would

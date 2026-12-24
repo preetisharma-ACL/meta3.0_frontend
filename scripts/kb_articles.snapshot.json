@@ -165,8 +165,8 @@
         "accounts",
         "coordination"
       ],
-      "short": "Everything that is waiting for a person's yes or no, in one place: AI actions and new launches, Budget Guard stops and Fund requests. The number on Approvals in the menu shows how many are waiting.",
-      "body": "## What it's for\nNothing risky happens in META 3.0 without a person agreeing. This page collects every such decision.\n\n## The three tabs\n- **AI actions**: changes the automation or Claude wants to make (pause, budget change) and new campaigns waiting to go live. See its own article.\n- **Budget Guard**: live campaigns that are risky on money or CPL, and the ones the guard has stopped.\n- **Fund requests**: ad accounts that need a top-up, with a quick way to pay and mark them paid.\n\n## Good to know\n- The red number on Approvals in the menu adds up all three tabs.\n- Rejecting an AI action and every Budget Guard action ask for a short reason. That reason is kept, so later anyone can see why. Approving an AI action and marking a fund request paid do not ask for one.",
+      "short": "Everything that is waiting for a person's yes or no, in one place: AI actions and new launches, Budget Guard stops and Fund requests. You see the tabs your role can use.",
+      "body": "## What it's for\nNothing risky happens in META 3.0 without a person agreeing. This page collects every such decision.\n\n## The three tabs\n- **AI actions**: changes the automation or Claude wants to make (pause, budget change) and new campaigns waiting to go live. See its own article.\n- **Budget Guard**: live campaigns that are risky on money or CPL, and the ones the guard has stopped.\n- **Fund requests**: ad accounts that need a top-up, with a quick way to pay and mark them paid.\n\nAdmins and campaign managers see all three tabs. Coordination sees Budget Guard, and accounts sees Fund requests.\n\n## Good to know\n- The red number on Approvals in the menu adds up all three tabs. Budget Guard stops are counted in it for admins only, so coordination sees no number.\n- Rejecting an AI action and every Budget Guard action ask for a short reason. That reason is kept, so later anyone can see why. Approving an AI action and marking a fund request paid do not ask for one.",
       "related": [
         "approvals-ai",
         "budget-guard-board",
@@ -206,7 +206,7 @@
         "coordination",
         "campaign_manager"
       ],
-      "short": "Live campaigns that are risky on money or cost per lead, sorted into three columns: Decide now, Act today and Keep an eye. Only admins decide on a stopped campaign; others can see their own clients.",
+      "short": "Live campaigns that are risky on money or cost per lead, sorted into three columns: Decide now, Act today and Keep an eye. Only admins decide on a stopped campaign. Coordination sees every client; a campaign manager sees only their own.",
       "body": "## What it's for\nBudget Guard is the overspend alarm. Most days it does not trip, so this board also watches every running campaign for early trouble.\n\n## The three columns\n- **Decide now**: campaigns the guard has stopped. An admin must let it run or keep it stopped.\n- **Act today**: losing money now, for example high CPL over the last 3 days or spend with no leads.\n- **Keep an eye**: not urgent yet, such as close to the spend limit.\n\n## What you can do\n- Open a card, choose a quick reason or type one, and confirm the action.\n- **History →** shows old decisions on campaigns the guard stopped. Only admins can open it.\n\n## Good to know\n- Cards leave the board by themselves once fixed or paused.\n- Starting thresholds: ₹1,000 spent today with no lead, CPL over the last 3 days, and 80% of the limit. They are server settings, so ask the developer to change them.\n- **Pause**, **Let it run** and **Restore** still need Meta writes to be switched on. **Raise limit** sends nothing to Meta.",
       "related": [
         "approvals",
@@ -221,8 +221,7 @@
       "section": "Inbox",
       "paths": [
         "/inbox/approvals?section=funds",
-        "/fund-requests",
-        "/hub/funding?section=requests"
+        "/fund-requests"
       ],
       "roles": [
         "admin",
@@ -230,7 +229,7 @@
         "campaign_manager"
       ],
       "short": "Ad accounts that need money added, most urgent first. Choose once who is paying, click Pay in Ads Manager, pay in Meta, then Mark paid. A request closes by itself once Meta sees the top-up.",
-      "body": "## What it's for\nPrepaid ad accounts stop running when their balance runs out. This page makes topping them up quick.\n\n## What you'll see\n- On the left, open requests, most urgent first.\n- On the right, the selected request with the amount needed and two steps.\n\n## What you can do\n1. Set **Paying as** at the top once. It is remembered.\n2. Click **Pay in Ads Manager**. Meta opens on the payment page.\n3. Come back and click **Mark paid**. An **Undo** shows for ten seconds. After that you can still undo it from **Paid today** for 10 minutes.\n\nYou can mark several opened accounts paid together. The **Fund requests** tab under Money ▸ Funding still opens the older screen. There, **Pay in Ads Manager** and **Mark paid** each ask who is paying, and there is no **Undo**.\n\n## Good to know\n- Requests are raised automatically when a prepaid account's balance falls under ₹500, or when it will not last until the next top-up time.\n- Meta's own top-up closes a request within about ten minutes, even if nobody clicks Mark paid.",
+      "body": "## What it's for\nPrepaid ad accounts stop running when their balance runs out. This page makes topping them up quick.\n\n## What you'll see\n- On the left, open requests, most urgent first.\n- On the right, the selected request with the amount needed and two steps.\n\n## What you can do\n1. Set **Paying as** at the top once. It is remembered.\n2. Click **Pay in Ads Manager**. Meta opens on the payment page.\n3. Come back and click **Mark paid**. An **Undo** shows for ten seconds. After that you can still undo it from **Paid today** for 10 minutes.\n\nYou can mark several opened accounts paid together. **Fund requests** under Money ▸ Funding opens this same page.\n\n## Good to know\n- Requests are raised automatically when a prepaid account's balance falls under ₹500, or when it will not last until the next top-up time.\n- Meta's own top-up closes a request within about ten minutes, even if nobody clicks Mark paid.",
       "related": [
         "account-funding",
         "budget-control-log"
@@ -251,8 +250,6 @@
         "campaign_manager",
         "coordination",
         "accounts",
-        "sales",
-        "creative",
         "client"
       ],
       "short": "Every alert META 3.0 has raised for you: campaigns with no leads, high CPL, ad account problems, low balance and more. One alert per problem, and a Resolved note when it is fixed.",
@@ -311,11 +308,10 @@
       ],
       "roles": [
         "admin",
-        "coordination",
         "campaign_manager"
       ],
       "short": "Your task list. Every alert becomes one task with an owner, a due time and a status, together with tasks people assign and client complaints. Most urgent first.",
-      "body": "## What it's for\nSo every problem has one owner and nothing is forgotten.\n\n## What you'll see\n- Your own tasks, or the whole team's if you lead one.\n- Each task's client, what is wrong, who owns it and when it is due.\n- Budget tasks (overspend, funds short) with the buttons to fix them.\n\n## What you can do\n- Set a task to **Working on it**, **Resolved** or **Not required** (with a reason).\n- Assign a task, log a complaint, resolve a complaint.\n\n## Good to know\n- A repeat of the same problem updates the open task instead of making a new one.\n- Tasks close by themselves when the problem goes away.\n- Overdue tasks are reported to the admins once.",
+      "body": "## What it's for\nSo every problem has one owner and nothing is forgotten.\n\n## What you'll see\n- Your own tasks, or the whole team's if you lead one.\n- Each task's client, what is wrong, who owns it and when it is due.\n- Budget tasks (overspend, funds short) with the buttons to fix them.\n\n## What you can do\n- Set a task to **Working on it**, **Resolved** or **Not required** (with a reason).\n- Assign a task, log a complaint, resolve a complaint.\n\n## Good to know\n- Only admins and campaign managers have this page.\n- A repeat of the same problem updates the open task instead of making a new one.\n- Tasks close by themselves when the problem goes away.\n- Overdue tasks are reported to the admins once.",
       "related": [
         "alerts",
         "home"
@@ -429,11 +425,10 @@
       "roles": [
         "admin",
         "coordination",
-        "campaign_manager",
-        "client"
+        "campaign_manager"
       ],
       "short": "What share of leads turn out good, and the cost per good lead, by client, project, campaign and creative. \"Good\" means Interested, Site visit scheduled or done, Meeting done or Booked.",
-      "body": "## What it's for\nCheap leads are no use if they do not convert. This page shows which campaigns and creatives bring leads that do.\n\n## What you'll see\nGood % and cost per good lead for the dates you pick, by client, project, campaign or creative.\n\n## Good to know\n- A client who keeps leads in their own CRM only has these figures if they send statuses back. When they stop, the page says \"Not available\", not zero.\n- A dash means nothing was rated that way that month, which is different from 0%.",
+      "body": "## What it's for\nCheap leads are no use if they do not convert. This page shows which campaigns and creatives bring leads that do.\n\n## What you'll see\nGood % and cost per good lead for the dates you pick, by client, project, campaign or creative.\n\n## Good to know\n- For AAJneeti staff only. A client never sees this page.\n- A client who keeps leads in their own CRM only has these figures if they send statuses back. When they stop, the page says \"Not available\", not zero.\n- A dash means nothing was rated that way that month, which is different from 0%.",
       "related": [
         "client-crm",
         "feedback-upload"
@@ -462,14 +457,10 @@
       "slug": "performing-projects",
       "title": "Performing projects",
       "section": "Performance",
-      "paths": [
-        "/performing-projects"
-      ],
-      "roles": [
-        "admin"
-      ],
-      "short": "A page that is not finished yet. It shows three sample projects built into the page, not real ones. The buttons Start lead generation, Connect with developer and Proposal do nothing yet. A project you add, edit or delete changes only your own screen and is gone when you reload.",
-      "body": "## What it's for\nTo spot projects that convert well so they can be offered to more channel partners.\n\n## Good to know\nThe list is sample data: three made-up projects built into the page. Nothing on this page is connected to the server. **Start lead generation**, **Connect with developer** and **Proposal** do nothing when clicked. **+ Add Project**, **Edit** and **Delete** change only your own screen, and the change is gone when you reload.",
+      "paths": [],
+      "roles": [],
+      "short": "This page is off the menu until it is built. It only ever showed three sample projects, not real ones. Its old address now opens Home.",
+      "body": "## What it was for\nTo spot projects that convert well so they can be offered to more channel partners.\n\n## Good to know\nThis article is switched off while the page is off the menu. Only admins still see it, in the full list of articles. When the page is built, rewrite this article, add the page address and tick the roles that can read it.",
       "related": [
         "proposals"
       ],
@@ -902,7 +893,7 @@
         "admin",
         "client"
       ],
-      "short": "A log of every time leads were downloaded, by whom and when. Admins see all; a client admin sees downloads of their own leads.",
+      "short": "A log of lead downloads: who downloaded leads, when, and how many. Admins see every download. A client admin sees only the downloads made by their own team.",
       "body": "## Good to know\nLead data is sensitive. Every download is recorded so any leak can be traced.",
       "related": [
         "leads-all-staff"
@@ -1731,11 +1722,10 @@
       "roles": [
         "admin",
         "accounts",
-        "coordination",
         "campaign_manager"
       ],
       "short": "Record non-ad charges such as website development, SEO, social media or content. They come off the client's main balance. This is not the service charge on ad spend.",
-      "body": "## Good to know\n- One client at a time.\n- Tier 3 managers can read the list to answer \"why did this balance drop\" but cannot change it.\n- Clients never see the notes or who recorded a service.",
+      "body": "## Good to know\n- One client at a time.\n- Admins, accounts and campaign managers have this page. Coordination does not.\n- Tier 3 managers can read the list to answer \"why did this balance drop\" but cannot change it.\n- Clients never see the notes or who recorded a service.",
       "related": [
         "client-payments"
       ],
@@ -1794,7 +1784,7 @@
         "campaign_manager",
         "accounts"
       ],
-      "short": "Money in the Meta ad accounts. Three tabs: Account funding (balances now), Funds added (money loaded on a date) and Fund requests (accounts that need a top-up).",
+      "short": "Money in the Meta ad accounts. Account funding shows balances now, and Funds added shows the money loaded on a date. Fund requests, for accounts that need a top-up, opens on Inbox ▸ Approvals.",
       "body": "",
       "related": [
         "account-funding",

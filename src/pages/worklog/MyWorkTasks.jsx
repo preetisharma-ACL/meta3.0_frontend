@@ -32,7 +32,7 @@ const DOT_CLS = {
 function StatusBadge({ status, resolved_how }) {
   if (resolved_how === "ai") {
     return (
-      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11.5px] font-semibold bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300">
+      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[13px] font-semibold bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300">
         AI fixed
       </span>
     );
@@ -46,7 +46,7 @@ function StatusBadge({ status, resolved_how }) {
   };
   const [cls, label] = map[status] ?? ["bg-gray-100 text-gray-500", status ?? "—"];
   return (
-    <span class={`inline-flex items-center px-2 py-0.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap ${cls}`}>
+    <span class={`inline-flex items-center px-2 py-0.5 rounded-full text-[13px] font-semibold whitespace-nowrap ${cls}`}>
       {label}
     </span>
   );
@@ -98,7 +98,7 @@ function NotRequiredDialog(props) {
           />
         </Field>
         <Show when={err()}>
-          <p class="text-xs text-brand-crimson">{err()}</p>
+          <p class="text-[13px] text-brand-crimson">{err()}</p>
         </Show>
         <div class="flex justify-end gap-2 pt-1">
           <Button kind="ghost" onClick={handleClose}>Cancel</Button>
@@ -179,12 +179,12 @@ function TaskDrawer(props) {
             <div class="space-y-4">
               {/* Title */}
               <div>
-                <p class="text-[11px] uppercase tracking-wide text-brand-mute dark:text-gray-500 font-semibold mb-1">
+                <p class="text-[13px] uppercase tracking-wide text-brand-mute dark:text-gray-500 font-semibold mb-1">
                   {d.code && `${d.code} · `}{d.client_nomen_name ?? ""}{d.project_name ? ` · ${d.project_name}` : ""}
                 </p>
                 <h3 class="text-sm font-bold text-brand-ink dark:text-gray-50">{d.title}</h3>
                 <Show when={d.why}>
-                  <p class="text-xs text-brand-mute dark:text-gray-400 mt-1">{d.why}</p>
+                  <p class="text-[13px] text-brand-mute dark:text-gray-400 mt-1">{d.why}</p>
                 </Show>
               </div>
 
@@ -192,18 +192,18 @@ function TaskDrawer(props) {
               <div class="flex flex-wrap items-center gap-3">
                 <Show when={d.owner}>
                   <div class="flex items-center gap-2">
-                    <div class={`w-7 h-7 rounded-full flex items-center justify-center text-white text-[11px] font-bold ${d.owner.role === "AI" ? "bg-violet-600 dark:bg-violet-700" : "bg-brand-crimson"}`}>
+                    <div class={`w-7 h-7 rounded-full flex items-center justify-center text-white text-[13px] font-bold ${d.owner.role === "AI" ? "bg-violet-600 dark:bg-violet-700" : "bg-brand-crimson"}`}>
                       {(d.owner.initials ?? d.owner.name?.[0] ?? "?").toUpperCase().slice(0, 2)}
                     </div>
                     <div>
-                      <p class="text-xs font-semibold text-brand-ink dark:text-gray-100">{d.owner.name ?? "—"}</p>
-                      <p class="text-[11px] text-brand-mute dark:text-gray-500">{d.owner.role ?? ""}</p>
+                      <p class="text-[13px] font-semibold text-brand-ink dark:text-gray-100">{d.owner.name ?? "—"}</p>
+                      <p class="text-[13px] text-brand-mute dark:text-gray-500">{d.owner.role ?? ""}</p>
                     </div>
                   </div>
                 </Show>
                 <Show when={isAdmin()}>
                   <select
-                    class={inputCls + " !w-auto text-xs"}
+                    class={inputCls + " !w-auto !text-[13px]"}
                     value={reassignUserId()}
                     onInput={(e) => setReassignUserId(e.currentTarget.value)}
                   >
@@ -214,7 +214,7 @@ function TaskDrawer(props) {
                   </select>
                   <Button
                     kind="ghost"
-                    class="!min-h-[32px] !px-2 text-xs"
+                    class="!min-h-[32px] !px-2 !text-[13px]"
                     disabled={!reassignUserId()}
                     onClick={handleReassign}
                   >
@@ -226,14 +226,14 @@ function TaskDrawer(props) {
               {/* Suggestion */}
               <Show when={d.suggestion}>
                 <div class="rounded-xl bg-violet-50 dark:bg-violet-900/20 border border-violet-200 dark:border-violet-700/40 p-3">
-                  <p class="text-[11px] uppercase tracking-wide font-semibold text-violet-700 dark:text-violet-300 mb-1">AI suggests</p>
-                  <p class="text-xs text-brand-ink dark:text-gray-100">{d.suggestion.text}</p>
+                  <p class="text-[13px] uppercase tracking-wide font-semibold text-violet-700 dark:text-violet-300 mb-1">AI suggests</p>
+                  <p class="text-[13px] text-brand-ink dark:text-gray-100">{d.suggestion.text}</p>
                   <Show when={approvingErr()}>
-                    <p class="text-xs text-brand-crimson mt-1">{approvingErr()}</p>
+                    <p class="text-[13px] text-brand-crimson mt-1">{approvingErr()}</p>
                   </Show>
                   <div class="flex gap-2 mt-2">
-                    <Button kind="primary" class="!min-h-[32px] !px-3 text-xs" onClick={handleApprove}>Approve</Button>
-                    <Button kind="ghost" class="!min-h-[32px] !px-2 text-xs">Edit</Button>
+                    <Button kind="primary" class="!min-h-[32px] !px-3 !text-[13px]" onClick={handleApprove}>Approve</Button>
+                    <Button kind="ghost" class="!min-h-[32px] !px-2 !text-[13px]">Edit</Button>
                   </div>
                 </div>
               </Show>
@@ -241,17 +241,17 @@ function TaskDrawer(props) {
               {/* AI fix undo */}
               <Show when={d.ai_fix?.can_undo}>
                 <div class="flex items-center justify-between rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/40 px-3 py-2">
-                  <p class="text-xs text-green-700 dark:text-green-300 font-semibold">AI fixed this · undo available</p>
-                  <Button kind="ghost" class="!min-h-[28px] !px-2 text-xs" onClick={handleUndo}>Undo</Button>
+                  <p class="text-[13px] text-green-700 dark:text-green-300 font-semibold">AI fixed this · undo available</p>
+                  <Button kind="ghost" class="!min-h-[28px] !px-2 !text-[13px]" onClick={handleUndo}>Undo</Button>
                 </div>
               </Show>
 
               {/* What fixed it before */}
               <Show when={d.history?.last_closed}>
                 <div class="rounded-lg border border-brand-line dark:border-gray-700 p-3">
-                  <p class="text-[11px] uppercase tracking-wide font-semibold text-brand-mute dark:text-gray-500 mb-1">What fixed it before</p>
-                  <p class="text-xs text-brand-ink dark:text-gray-200">{d.history.last_closed.title ?? "—"}</p>
-                  <p class="text-[11px] text-brand-mute dark:text-gray-500">
+                  <p class="text-[13px] uppercase tracking-wide font-semibold text-brand-mute dark:text-gray-500 mb-1">What fixed it before</p>
+                  <p class="text-[13px] text-brand-ink dark:text-gray-200">{d.history.last_closed.title ?? "—"}</p>
+                  <p class="text-[13px] text-brand-mute dark:text-gray-500">
                     Fixed {d.history.last_closed.resolved_how ?? ""}
                     {d.history.last_closed.cpl_3d != null ? ` · CPL ₹${d.history.last_closed.cpl_3d} (3 days after)` : ""}
                   </p>
@@ -261,17 +261,17 @@ function TaskDrawer(props) {
               {/* Timeline */}
               <Show when={d.events?.length > 0}>
                 <div>
-                  <p class="text-[11px] uppercase tracking-wide font-semibold text-brand-mute dark:text-gray-500 mb-2">Timeline</p>
+                  <p class="text-[13px] uppercase tracking-wide font-semibold text-brand-mute dark:text-gray-500 mb-2">Timeline</p>
                   <div class="space-y-2">
                     <For each={d.events}>
                       {(ev) => (
                         <div class="flex items-start gap-2">
-                          <span class="text-brand-mute dark:text-gray-500 text-xs w-4 flex-shrink-0 text-center mt-0.5">
+                          <span class="text-brand-mute dark:text-gray-500 text-[13px] w-5 flex-shrink-0 text-center mt-0.5">
                             {EVENT_ICON[ev.kind] ?? "·"}
                           </span>
                           <div class="flex-1 min-w-0">
-                            <p class="text-xs text-brand-ink dark:text-gray-200">{ev.text}</p>
-                            <p class="text-[11px] text-brand-mute dark:text-gray-500">
+                            <p class="text-[13px] text-brand-ink dark:text-gray-200">{ev.text}</p>
+                            <p class="text-[13px] text-brand-mute dark:text-gray-500">
                               {ev.who_name ?? ev.who_kind ?? "system"} ·{" "}
                               {new Date(ev.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
                             </p>
@@ -286,17 +286,17 @@ function TaskDrawer(props) {
               {/* Add note */}
               <Show when={d.can_note !== false}>
                 <div>
-                  <p class="text-[11px] uppercase tracking-wide font-semibold text-brand-mute dark:text-gray-500 mb-1">Add note</p>
+                  <p class="text-[13px] uppercase tracking-wide font-semibold text-brand-mute dark:text-gray-500 mb-1">Add note</p>
                   <textarea
                     value={noteText()}
                     onInput={(e) => setNoteText(e.currentTarget.value)}
                     rows={2}
-                    class={inputCls + " resize-none text-xs"}
+                    class={inputCls + " resize-none !text-[13px]"}
                     placeholder="Write a note…"
                   />
                   <Button
                     kind="ghost"
-                    class="mt-2 !min-h-[32px] !px-3 text-xs"
+                    class="mt-2 !min-h-[32px] !px-3 !text-[13px]"
                     disabled={!noteText().trim() || addingNote()}
                     onClick={handleAddNote}
                   >
@@ -354,7 +354,7 @@ function TaskRow(props) {
 
       {/* Task col — flex */}
       <td class="py-3 px-6 min-w-0" onClick={(e) => e.stopPropagation()}>
-        <p class="text-[11px] uppercase tracking-wide font-semibold text-brand-mute dark:text-gray-500">
+        <p class="text-[13px] uppercase tracking-wide font-semibold text-brand-mute dark:text-gray-500">
           {props.row.code && `${props.row.code} · `}
           {props.row.client_nomen_name ?? ""}
           {props.row.project_name ? `, ${props.row.project_name}` : ""}
@@ -366,10 +366,10 @@ function TaskRow(props) {
           {props.row.title}
         </p>
         <Show when={props.row.why}>
-          <p class="text-xs text-brand-mute dark:text-gray-500 mt-0.5">{props.row.why}</p>
+          <p class="text-[13px] text-brand-mute dark:text-gray-500 mt-0.5">{props.row.why}</p>
         </Show>
         <Show when={props.row.suggestion}>
-          <p class={`text-[11.5px] font-semibold mt-1 ${aiOwned ? "text-violet-700 dark:text-violet-300" : "text-violet-600 dark:text-violet-400"}`}>
+          <p class={`text-[13px] font-semibold mt-1 ${aiOwned ? "text-violet-700 dark:text-violet-300" : "text-violet-600 dark:text-violet-400"}`}>
             AI suggests: {props.row.suggestion.text?.slice(0, 80)}
             {(props.row.suggestion.text?.length ?? 0) > 80 ? "…" : ""}
           </p>
@@ -380,24 +380,24 @@ function TaskRow(props) {
       <td class="py-3 px-6" style="width:170px;" onClick={(e) => e.stopPropagation()}>
         <Show when={props.row.owner}>
           <div class="flex items-center gap-2">
-            <div class={`w-6 h-6 rounded-full flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0 ${props.row.owner.role === "AI" ? "bg-violet-600 dark:bg-violet-700" : "bg-brand-crimson"}`}>
+            <div class={`w-7 h-7 rounded-full flex items-center justify-center text-white text-[13px] font-bold flex-shrink-0 ${props.row.owner.role === "AI" ? "bg-violet-600 dark:bg-violet-700" : "bg-brand-crimson"}`}>
               {(props.row.owner.initials ?? props.row.owner.name?.[0] ?? "?").toUpperCase().slice(0, 2)}
             </div>
             <div class="min-w-0">
-              <p class="text-xs font-semibold text-brand-ink dark:text-gray-100 truncate">{props.row.owner.name}</p>
-              <p class="text-[11px] text-brand-mute dark:text-gray-500">{props.row.owner.role ?? ""}</p>
+              <p class="text-[13px] font-semibold text-brand-ink dark:text-gray-100 truncate">{props.row.owner.name}</p>
+              <p class="text-[13px] text-brand-mute dark:text-gray-500">{props.row.owner.role ?? ""}</p>
             </div>
           </div>
         </Show>
       </td>
 
       {/* Due col — 120px */}
-      <td class="py-3 px-6" style="width:120px;" onClick={(e) => e.stopPropagation()}>
-        <p class={`text-xs font-semibold ${props.row.overdue ? "text-red-500" : "text-brand-ink dark:text-gray-100"}`}>
+      <td class="py-3 pl-6 pr-3" style="width:120px;" onClick={(e) => e.stopPropagation()}>
+        <p class={`text-[13px] font-semibold ${props.row.overdue ? "text-red-500" : "text-brand-ink dark:text-gray-100"}`}>
           {dueLabel || "—"}
         </p>
         <Show when={limitLabel}>
-          <p class="text-[11px] text-brand-mute dark:text-gray-500">{limitLabel}</p>
+          <p class="text-[13px] text-brand-mute dark:text-gray-500">{limitLabel}</p>
         </Show>
       </td>
 
@@ -408,7 +408,7 @@ function TaskRow(props) {
           fallback={<StatusBadge status={props.row.status} resolved_how={props.row.resolved_how} />}
         >
           <select
-            class={inputCls + " !py-1 text-xs"}
+            class={inputCls + " !px-2 !py-1 !text-[13px]"}
             value={props.row.status}
             disabled={statusChanging()}
             onChange={handleStatusChange}
@@ -432,20 +432,20 @@ function TaskRow(props) {
                   href={props.row.action.link}
                   target="_blank"
                   rel="noreferrer"
-                  class="text-xs font-semibold text-brand-crimson hover:underline"
+                  class="text-[13px] font-semibold text-brand-crimson hover:underline"
                 >
                   {props.row.action.label}
                 </a>
               </Show>
             }
           >
-            <Button kind="primary" class="!min-h-[32px] !px-3 text-xs" onClick={() => props.onRowClick(props.row)}>
+            <Button kind="primary" class="!min-h-[32px] !px-3 !text-[13px]" onClick={() => props.onRowClick(props.row)}>
               {props.row.action.label ?? "Approve"}
             </Button>
           </Show>
         </Show>
         <Show when={props.row.ai_fix?.can_undo && !props.row.action}>
-          <Button kind="ghost" class="!min-h-[32px] !px-2 text-xs" onClick={() => props.onRowClick(props.row)}>
+          <Button kind="ghost" class="!min-h-[32px] !px-2 !text-[13px]" onClick={() => props.onRowClick(props.row)}>
             Undo
           </Button>
         </Show>
@@ -463,10 +463,10 @@ function GroupBlock(props) {
     <tbody>
       <tr class="bg-[#F8FAFC] dark:bg-gray-800/60">
         <td colspan="6" class="py-2 px-7">
-          <span class="text-[11.5px] font-bold uppercase tracking-wide text-brand-mute dark:text-gray-400">
+          <span class="text-[13px] font-bold uppercase tracking-wide text-brand-mute dark:text-gray-400">
             {getGroupLabel(props.group.key)}
           </span>
-          <span class="ml-2 text-[11.5px] text-brand-grey dark:text-gray-500">
+          <span class="ml-2 text-[13px] text-brand-grey dark:text-gray-500">
             {props.group.count ?? rows().length}
           </span>
         </td>
@@ -484,7 +484,7 @@ function GroupBlock(props) {
         <tr>
           <td colspan="6" class="py-2 px-7">
             <button
-              class="text-xs text-brand-crimson hover:underline font-semibold"
+              class="text-[13px] text-brand-crimson hover:underline font-semibold"
               onClick={() => props.onShowAll(props.group.key)}
             >
               +{more()} more · Show all
@@ -592,7 +592,7 @@ export default function MyWorkTasks() {
         {/* Header */}
         <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
           <div>
-            <div class="flex flex-wrap items-center gap-2 text-[11.5px] text-brand-mute dark:text-gray-400 mb-1">
+            <div class="flex flex-wrap items-center gap-2 text-[13px] text-brand-mute dark:text-gray-400 mb-1">
               <span class="font-semibold">My work</span>
               <span>·</span>
               <span>{new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })}</span>
@@ -627,41 +627,41 @@ export default function MyWorkTasks() {
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
             <Show when={isAdmin()}>
               <Card class="px-4 py-3">
-                <p class="text-[12px] text-brand-mute dark:text-gray-400 font-medium">Open</p>
+                <p class="text-[13px] text-brand-mute dark:text-gray-400 font-medium">Open</p>
                 <p class="text-xl font-bold tabular-nums text-brand-ink dark:text-gray-50 mt-1">{headline()?.open ?? 0}</p>
               </Card>
               <Card class="px-4 py-3">
-                <p class="text-[12px] text-brand-mute dark:text-gray-400 font-medium">Overdue</p>
+                <p class="text-[13px] text-brand-mute dark:text-gray-400 font-medium">Overdue</p>
                 <p class={`text-xl font-bold tabular-nums mt-1 ${(headline()?.overdue ?? 0) > 0 ? "text-red-500" : "text-brand-ink dark:text-gray-50"}`}>
                   {headline()?.overdue ?? 0}
                 </p>
               </Card>
               <Card class="px-4 py-3">
-                <p class="text-[12px] text-brand-mute dark:text-gray-400 font-medium">Fixed by AI today</p>
+                <p class="text-[13px] text-brand-mute dark:text-gray-400 font-medium">Fixed by AI today</p>
                 <p class="text-xl font-bold tabular-nums text-violet-600 dark:text-violet-300 mt-1">{headline()?.fixed_by_ai_today ?? 0}</p>
               </Card>
               <Card class="px-4 py-3">
-                <p class="text-[12px] text-brand-mute dark:text-gray-400 font-medium">Resolved today</p>
+                <p class="text-[13px] text-brand-mute dark:text-gray-400 font-medium">Resolved today</p>
                 <p class="text-xl font-bold tabular-nums text-status-green dark:text-green-300 mt-1">{headline()?.resolved_today ?? 0}</p>
               </Card>
             </Show>
             <Show when={!isAdmin()}>
               <Card class="px-4 py-3">
-                <p class="text-[12px] text-brand-mute dark:text-gray-400 font-medium">My open tasks</p>
+                <p class="text-[13px] text-brand-mute dark:text-gray-400 font-medium">My open tasks</p>
                 <p class="text-xl font-bold tabular-nums text-brand-ink dark:text-gray-50 mt-1">{headline()?.open ?? 0}</p>
               </Card>
               <Card class="px-4 py-3">
-                <p class="text-[12px] text-brand-mute dark:text-gray-400 font-medium">Overdue</p>
+                <p class="text-[13px] text-brand-mute dark:text-gray-400 font-medium">Overdue</p>
                 <p class={`text-xl font-bold tabular-nums mt-1 ${(headline()?.overdue ?? 0) > 0 ? "text-red-500" : "text-brand-ink dark:text-gray-50"}`}>
                   {headline()?.overdue ?? 0}
                 </p>
               </Card>
               <Card class="px-4 py-3">
-                <p class="text-[12px] text-brand-mute dark:text-gray-400 font-medium">Fixed by AI today</p>
+                <p class="text-[13px] text-brand-mute dark:text-gray-400 font-medium">Fixed by AI today</p>
                 <p class="text-xl font-bold tabular-nums text-violet-600 dark:text-violet-300 mt-1">{headline()?.fixed_by_ai_today ?? 0}</p>
               </Card>
               <Card class="px-4 py-3">
-                <p class="text-[12px] text-brand-mute dark:text-gray-400 font-medium">Resolved this week</p>
+                <p class="text-[13px] text-brand-mute dark:text-gray-400 font-medium">Resolved this week</p>
                 <p class="text-xl font-bold tabular-nums text-status-green dark:text-green-300 mt-1">{headline()?.resolved_week ?? 0}</p>
               </Card>
             </Show>
@@ -683,7 +683,7 @@ export default function MyWorkTasks() {
                 >
                   {label}
                   <Show when={(chips()[key] ?? 0) > 0}>
-                    <span class={`text-[11px] font-bold ${filter() === key ? "text-white/80" : "text-brand-grey"}`}>
+                    <span class={`text-[13px] font-bold ${filter() === key ? "text-white/80" : "text-brand-grey"}`}>
                       {chips()[key]}
                     </span>
                   </Show>
@@ -691,7 +691,7 @@ export default function MyWorkTasks() {
               </Show>
             )}
           </For>
-          <span class="ml-auto text-xs text-brand-mute dark:text-gray-500">Most urgent first</span>
+          <span class="ml-auto text-[13px] text-brand-mute dark:text-gray-500">Most urgent first</span>
         </div>
 
         {/* Table */}
@@ -702,11 +702,11 @@ export default function MyWorkTasks() {
               <thead>
                 <tr class="border-b border-brand-line dark:border-gray-700">
                   <th class="py-2.5" style="width:20px;padding-left:28px;padding-right:0;" />
-                  <th class="py-2.5 px-6 text-left text-[11px] uppercase tracking-wide font-bold text-brand-grey">Task</th>
-                  <th class="py-2.5 px-6 text-left text-[11px] uppercase tracking-wide font-bold text-brand-grey" style="width:170px;">Owner</th>
-                  <th class="py-2.5 px-6 text-left text-[11px] uppercase tracking-wide font-bold text-brand-grey" style="width:120px;">Due</th>
-                  <th class="py-2.5 px-6 text-left text-[11px] uppercase tracking-wide font-bold text-brand-grey" style="width:170px;">Status</th>
-                  <th class="py-2.5 px-6 text-left text-[11px] uppercase tracking-wide font-bold text-brand-grey" style="width:150px;padding-right:28px;">Action</th>
+                  <th class="py-2.5 px-6 text-left text-[13px] uppercase tracking-wide font-bold text-brand-grey">Task</th>
+                  <th class="py-2.5 px-6 text-left text-[13px] uppercase tracking-wide font-bold text-brand-grey" style="width:170px;">Owner</th>
+                  <th class="py-2.5 px-6 text-left text-[13px] uppercase tracking-wide font-bold text-brand-grey" style="width:120px;">Due</th>
+                  <th class="py-2.5 px-6 text-left text-[13px] uppercase tracking-wide font-bold text-brand-grey" style="width:170px;">Status</th>
+                  <th class="py-2.5 px-6 text-left text-[13px] uppercase tracking-wide font-bold text-brand-grey" style="width:150px;padding-right:28px;">Action</th>
                 </tr>
               </thead>
               <Show when={groups().length > 0} fallback={
@@ -726,7 +726,7 @@ export default function MyWorkTasks() {
             </table>
             {/* Footer line */}
             <Show when={footer() && (footer().resolved_on_own > 0 || footer().not_required > 0)}>
-              <div class="px-7 py-3 border-t border-brand-line dark:border-gray-700 text-xs text-brand-mute dark:text-gray-500">
+              <div class="px-7 py-3 border-t border-brand-line dark:border-gray-700 text-[13px] text-brand-mute dark:text-gray-500">
                 {footer().resolved_on_own > 0 && `${footer().resolved_on_own} resolved on their own`}
                 {footer().resolved_on_own > 0 && footer().not_required > 0 && " · "}
                 {footer().not_required > 0 && `${footer().not_required} not required`}
@@ -740,10 +740,10 @@ export default function MyWorkTasks() {
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
             <Show when={team()}>
               <Card class="p-4">
-                <p class="text-xs font-bold uppercase tracking-wide text-brand-mute dark:text-gray-400 mb-3">Team today</p>
-                <table class="w-full text-xs">
+                <p class="text-[13px] font-bold uppercase tracking-wide text-brand-mute dark:text-gray-400 mb-3">Team today</p>
+                <table class="w-full text-[13px]">
                   <thead>
-                    <tr class="text-[11px] uppercase tracking-wide text-brand-grey border-b border-brand-line dark:border-gray-700">
+                    <tr class="text-[13px] uppercase tracking-wide text-brand-grey border-b border-brand-line dark:border-gray-700">
                       <th class="text-left pb-1.5">Person</th>
                       <th class="text-right pb-1.5">Open</th>
                       <th class="text-right pb-1.5">Late</th>
@@ -772,20 +772,20 @@ export default function MyWorkTasks() {
             <Show when={noisy()}>
               <Card class="p-4">
                 <div class="flex items-center justify-between mb-3">
-                  <p class="text-xs font-bold uppercase tracking-wide text-brand-mute dark:text-gray-400">Noisiest alerts this week</p>
-                  <a href="/alert-settings" class="text-xs text-brand-crimson hover:underline">Tune these rules</a>
+                  <p class="text-[13px] font-bold uppercase tracking-wide text-brand-mute dark:text-gray-400">Noisiest alerts this week</p>
+                  <a href="/alert-settings" class="text-[13px] text-brand-crimson hover:underline">Tune these rules</a>
                 </div>
                 <div class="space-y-2">
                   <For each={noisy()}>
                     {(r) => (
                       <div class="flex items-center justify-between gap-3 py-1.5 border-b border-[#F0F3F8] dark:border-gray-800">
                         <div class="min-w-0">
-                          <p class="text-xs font-semibold text-brand-ink dark:text-gray-100 truncate">{r.title}</p>
+                          <p class="text-[13px] font-semibold text-brand-ink dark:text-gray-100 truncate">{r.title}</p>
                           <Show when={r.note}>
-                            <p class="text-[11px] text-brand-mute dark:text-gray-500 truncate">"{r.note}"</p>
+                            <p class="text-[13px] text-brand-mute dark:text-gray-500 truncate">"{r.note}"</p>
                           </Show>
                         </div>
-                        <span class="text-xs font-bold text-brand-mute dark:text-gray-400 flex-shrink-0">{r.count}&times;</span>
+                        <span class="text-[13px] font-bold text-brand-mute dark:text-gray-400 flex-shrink-0">{r.count}&times;</span>
                       </div>
                     )}
                   </For>
@@ -801,16 +801,12 @@ export default function MyWorkTasks() {
           onClose={() => { setShowNRDialog(false); setPendingNRRow(null); }}
           onSave={handleNRSave}
         />
-        <LogComplaintModal
-          open={showLogComplaint()}
-          onClose={() => setShowLogComplaint(false)}
-          onCreated={() => { setShowLogComplaint(false); refetch(); }}
-        />
-        <AssignTaskModal
-          open={showAssignTask()}
-          onClose={() => setShowAssignTask(false)}
-          onCreated={() => { setShowAssignTask(false); refetch(); }}
-        />
+        <Show when={showLogComplaint()}>
+          <LogComplaintModal brand onClose={() => setShowLogComplaint(false)} onCreated={() => refetch()} />
+        </Show>
+        <Show when={showAssignTask()}>
+          <AssignTaskModal brand onClose={() => setShowAssignTask(false)} onCreated={() => refetch()} />
+        </Show>
 
         {/* Drawer */}
         <Show when={openTaskId()}>

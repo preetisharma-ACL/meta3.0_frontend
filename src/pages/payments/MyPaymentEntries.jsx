@@ -178,7 +178,7 @@ export default function MyPaymentEntries() {
           <AboutChip />
         </div>
           <p class="text-md text-[#5d6478] dark:text-gray-400 max-w-2xl">
-            Payments you've recorded for your clients. These are read-only —
+            Payments for your clients. These are read-only —
             accounts adds the reference and invoice, and can correct an amount
             if something needs changing.
           </p>

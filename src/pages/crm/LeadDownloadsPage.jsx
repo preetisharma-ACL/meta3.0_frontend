@@ -4,18 +4,18 @@ import { leadDownloads } from "../../services/crm";
 import { Badge, Button, Card, Empty, ErrorNote, Loading, PageHeader, Table, currentRole, fmtWhen } from "../../components/crm/ui";
 
 // Every lead download, logged by the server (Alok, 8 Dec 2026). Admin sees all;
-// a client admin sees downloads of their own leads.
+// a client sees only the downloads made by its own logins.
 export default function LeadDownloadsPage() {
   const [page, setPage] = createSignal(1);
   const [data] = createResource(page, (p) => leadDownloads(p));
   const pg = () => data()?.meta?.pagination;
   return (
     <div class="px-4 sm:px-6 lg:px-8 py-6">
-      <PageHeader title="Lead downloads" sub={currentRole() === "admin" ? "Who downloaded leads, when, and how many." : "Who downloaded your leads, when, and how many."} />
+      <PageHeader title="Lead downloads" sub={currentRole() === "admin" ? "Who downloaded leads, when, and how many." : "Downloads by your team"} />
       <ErrorNote error={data.error} />
       <Card>
         <Show when={data()} fallback={<Loading />}>
-          <Show when={data().data?.length} fallback={<Empty>No downloads yet.</Empty>}>
+          <Show when={data().data?.length} fallback={<Empty>{currentRole() === "admin" ? "No downloads yet." : "No downloads by your team yet."}</Empty>}>
             <Table rows={data().data} cols={[
               { label: "When", render: (r) => fmtWhen(r.at) },
               { label: "Who", render: (r) => <div><p class="font-semibold">{r.user?.name ?? "—"}</p><p class="text-xs text-[#8f96ad]">{r.role}</p></div> },

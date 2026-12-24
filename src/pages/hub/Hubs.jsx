@@ -24,7 +24,7 @@ import ProposalsList from "../proposals/ProposalsList";
 import ProposalLibrary from "../proposals/ProposalLibrary";
 import SalesManagers from "../admin/sales/SalesManagers";
 import SalesLeaderboard from "../admin/sales/SalesLeaderboard";
-import { Navigate, useSearchParams } from "@solidjs/router";
+import { Navigate, useLocation, useSearchParams } from "@solidjs/router";
 import Clients from "../admin/client/Clients";
 import ClientStatusBoard from "../clients/ClientStatusBoard";
 import DeadClients from "../clients/DeadClients";
@@ -141,12 +141,23 @@ export const ClientsHub = () => (
   />
 );
 
+// There is one fund requests screen: Inbox ▸ Approvals ▸ Fund requests. The Funding
+// tab below and the old /fund-requests address both go there, keeping the rest of
+// the query (?account= opens that ad account's card).
+export const FundRequestsRedirect = () => {
+  const q = new URLSearchParams(useLocation().search);
+  q.set("section", "funds");
+  return <Navigate href={`/inbox/approvals?${q}`} />;
+};
+
+// "requests" must never be the first tab a role can see: the first tab is what
+// opens without ?section=, and this one leaves the page.
 export const FundingHub = () => (
   <TabbedPage
     tabs={[
       { key: "funding", label: "Account funding", component: AccountFunding },
       { key: "added", label: "Funds added", component: FundsAdded },
-      { key: "requests", label: "Fund requests", roles: ["admin", "accounts", "campaign_manager"], component: FundRequests },
+      { key: "requests", label: "Fund requests", roles: ["admin", "accounts", "campaign_manager"], component: FundRequestsRedirect },
     ]}
   />
 );

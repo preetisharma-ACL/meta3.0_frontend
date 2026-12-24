@@ -94,8 +94,9 @@ export const fetchDriveLinks = async (nomenIds) => {
   return out;
 };
 
-// Row keys (the model's fields): nomen_name, user_email, action, state,
-// status_code, message, result_url, created_at, finished_at.
+// Row keys (DriveLogView): id, client_nomen (name), nomen_id, user (email),
+// action, state, status_code, message, result_url, created_at,
+// finished_at.
 export const fetchDriveLogs = async ({ limit = 100, nomenId } = {}) => {
   const sp = new URLSearchParams({ limit: String(limit) });
   if (nomenId != null && nomenId !== "") sp.set("nomen_id", String(nomenId));

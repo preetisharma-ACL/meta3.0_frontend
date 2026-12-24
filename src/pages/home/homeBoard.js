@@ -16,6 +16,9 @@ import { fmtMoneyShort, fmtBig, fmtClockShort, eyebrowDate } from "../../service
 
 export const CM = "campaign_manager";
 const isCm = (role) => role === CM;
+// The server sends open_tasks to every staff role, but /my-work opens for these
+// two only: anyone else following the line would be sent straight back Home.
+const MY_WORK_ROLES = new Set(["admin", CM]);
 
 // Sidebar routes, section by section (src/components/Sidebar.jsx).
 export const SECTIONS = [
@@ -206,7 +209,9 @@ function calm(section, data, role, ctx) {
     case "inbox": {
       big = { value: "Inbox is empty", label: "", tone: "ink", text: true };
       const alerts = calmLine(t?.unread_alerts, "New alerts", (n) => plural(n, "new alert", "new alerts"), text(t?.alerts_link) || "/inbox/alerts");
-      const tasks = calmLine(t?.open_tasks, "Tasks in My work", "tasks in My work", text(t?.tasks_link) || "/my-work");
+      const tasks = MY_WORK_ROLES.has(role)
+        ? calmLine(t?.open_tasks, "Tasks in My work", "tasks in My work", text(t?.tasks_link) || "/my-work")
+        : null;
       if (alerts) lines.push(alerts);
       if (tasks) lines.push(tasks);
       break;

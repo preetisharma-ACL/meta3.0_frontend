@@ -28,7 +28,7 @@ import AboutChip from "../../components/kb/AboutChip";
 // NOT a service charge. "Service charge" is the 13%/15% on Meta ad spend and
 // nothing else; no label on this screen uses the phrase.
 //
-// Route-gated to admin / accounts / coordination / campaign managers. The WRITE
+// Route-gated to admin / accounts / campaign managers. The WRITE
 // controls are gated again inside, on canWriteAdditionalServices() — a tier-2
 // CM gets the read-only list so they can answer "why did this balance drop"
 // without being able to change it. A CLIENT never reaches this screen at all,

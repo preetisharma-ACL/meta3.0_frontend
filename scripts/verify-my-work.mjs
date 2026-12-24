@@ -54,7 +54,8 @@ check("services/worklog.js exports fetchTaskDetail", svc !== null && /export con
 // ── 4. App.jsx imports MyWorkTasks ───────────────────────────────────────────
 const app = read("src/App.jsx");
 check("App.jsx imports MyWorkTasks", app !== null && /import MyWorkTasks from/.test(app));
-check("App.jsx route uses MyWorkTasks component", app !== null && /component={MyWorkTasks}/.test(app));
+check("App.jsx route uses MyWorkTasks component",
+  app !== null && /path="\/my-work"\s+component=\{\(\) => \(\s*<AdminRoute roles=\{\["admin", "campaign_manager"\]\}>\s*<MyWorkTasks \/>/.test(app));
 
 // ── 5. Sidebar.jsx references /my-work ───────────────────────────────────────
 const sidebar = read("src/components/Sidebar.jsx");

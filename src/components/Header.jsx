@@ -9,7 +9,7 @@ import {
 import { ChevronDown, UserCog, LogOut } from "lucide-solid";
 import { useSidebar } from "../context/SidebarContext";
 import { useTheme } from "../context/ThemeContext";
-import { loadCurrentUser, currentUser } from "../stores/currentUser";
+import { loadCurrentUser, currentUser, canHaveAlerts, canOpenMyWork } from "../stores/currentUser";
 import { handleLogout } from "../pages/login/LoginForm";
 import { fetchAlerts } from "../services/alert-service";
 import {
@@ -89,6 +89,7 @@ export default function Header() {
 
   //  Notifications/alerts load — paginates through every alert page.
   const loadAlerts = async () => {
+    if (!canHaveAlerts()) return;
     try {
       const res = await fetchAlerts(1);
 
@@ -165,6 +166,7 @@ export default function Header() {
   //  alerts). Permission is requested up front; the bell click re-asks if the
   //  browser deferred the prompt without a user gesture.
   onMount(() => {
+    if (!canHaveAlerts()) return;
     // Ask on the first click / key press, not on load: Safari rejects (and
     // Chrome quietly demotes) a permission prompt without a user gesture.
     const askOnce = () => ensureNotifyPermission();
@@ -299,6 +301,7 @@ export default function Header() {
           </button>
 
           {/* Notifications */}
+          <Show when={canHaveAlerts()}>
           <div class="relative header-notifications">
             <button
               onClick={() => {
@@ -395,10 +398,11 @@ export default function Header() {
                       {(notif) => (
                         <div
                           onClick={() => {
-                            // Alerts with a task_id open the task drawer in My work.
+                            // Alerts with a task_id open the task drawer in My work,
+                            // for the roles My work opens for.
                             // Account-suspension alerts navigate to the disabled ad-accounts view.
                             // Others keep their existing (no-op) behavior.
-                            if (notif.task_id) {
+                            if (notif.task_id && canOpenMyWork()) {
                               setShowNotifications(false);
                               navigate(`/my-work?task=${notif.task_id}`);
                             } else if (notif.category === "account_suspended") {
@@ -443,6 +447,7 @@ export default function Header() {
               </div>
             </Show>
           </div>
+          </Show>
 
           {/* User Menu */}
           <div class="relative header-user-menu">

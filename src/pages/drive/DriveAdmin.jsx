@@ -18,11 +18,12 @@ import AboutChip from "../../components/kb/AboutChip";
 // Both endpoints are admin + coordination only; the route gate only decides
 // whether the screen is offered.
 //
-// Row keys, confirmed on prod (rows are `data` of { success, message, data }):
+// Row keys, from apps/clients/drive_views.py (rows are `data` of
+// { success, message, data }):
 //   missing → nomen_id, client_nomen, status, message, refreshed_at
-//   logs    → nomen_name, user_email, action, state, status_code, message,
-//             result_url, created_at, finished_at
-// The log row carries no nomen id, so its client is plain text, not a link.
+//   logs    → id, client_nomen (name), nomen_id, user (email), action, state,
+//             status_code, message, result_url, created_at, finished_at
+// The log's client is plain text, not a link.
 
 const TH =
   "p-3 text-left text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 whitespace-nowrap";
@@ -234,11 +235,11 @@ export default function DriveAdmin() {
                           {istDateTime(r.created_at) ?? <Missing />}
                         </td>
                         <td class={`${TD} text-gray-700 dark:text-gray-300`}>
-                          {r.user_email || <Missing />}
+                          {r.user || <Missing />}
                         </td>
                         <td class={`${TD} font-medium text-gray-700 dark:text-gray-300`}>
-                          {r.nomen_name || <Missing />}
-                          <Show when={r.nomen_name}><PilotBadge name={r.nomen_name} /></Show>
+                          {r.client_nomen || <Missing />}
+                          <Show when={r.client_nomen}><PilotBadge name={r.client_nomen} /></Show>
                         </td>
                         <td class={`${TD} whitespace-nowrap text-gray-700 dark:text-gray-300`}>
                           {r.action ? actionLabel(r.action) : <Missing />}

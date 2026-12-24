@@ -3,7 +3,7 @@ import { ThemeProvider } from "./context/ThemeContext";
 import { SidebarProvider } from "./context/SidebarContext";
 import { useSidebar } from "./context/SidebarContext";
 import { useNavigate, useSearchParams } from "@solidjs/router";
-import { onMount, onCleanup } from "solid-js";
+import { onMount, onCleanup, Show } from "solid-js";
 import Sidebar from "./components/Sidebar";
 import Header from "./components/Header";
 import CMBanner from "./components/CMBanner";
@@ -11,7 +11,6 @@ import SuspendedAccountsBanner from "./components/SuspendedAccountsBanner";
 import MainDashboard from "./pages/ClientDashboard";
 import Billing from "./pages/Billing";
 import ClientDelivery from "./pages/Client-Delivery";
-import PerformingProjects from "./pages/PerformingProjects";
 import Settings from "./pages/Settings";
 import Notifications from "./pages/Alert";
 import ProjectDetails from "./pages/ProjectDetails";
@@ -69,7 +68,6 @@ import SalesLeaderboard from "./pages/admin/sales/SalesLeaderboard";
 import CMDailyReport from "./pages/CMDailyReport";
 import AccountFunding from "./pages/funding/AccountFunding";
 import FundsAdded from "./pages/funding/FundsAdded";
-import FundRequests from "./pages/funding/FundRequests";
 import SpendSegregation from "./pages/spend/SpendSegregation";
 import AllowedBudget from "./pages/budget/AllowedBudget";
 import BudgetGuard from "./pages/budget/BudgetGuard";
@@ -113,7 +111,7 @@ import ProposalsList from "./pages/proposals/ProposalsList";
 import ProposalBuilder from "./pages/proposals/ProposalBuilder";
 import ProposalLibrary from "./pages/proposals/ProposalLibrary";
 import { PROPOSAL_ROLES, LIBRARY_ROLES } from "./services/proposals";
-import { loadCurrentUser } from "./stores/currentUser";
+import { loadCurrentUser, canHaveAlerts } from "./stores/currentUser";
 import CrmLeadsPage from "./pages/crm/LeadsPage";
 import FollowUpsPage from "./pages/crm/FollowUpsPage";
 import MyCallsPage from "./pages/crm/MyCallsPage";
@@ -137,7 +135,7 @@ import GuidancePage from "./pages/chat/GuidancePage";
 import AiCostsPage from "./pages/chat/AiCostsPage";
 import {
   InboxApprovals, InboxAlerts, LeadFixesHub, CreativesHub, AdAccountsHub, CampaignsHub, ProposalsHub,
-  ClientsHub, FundingHub, TeamManagersHub, SalesTeamHub, RatesHub, NamesHub, AutomationHub,
+  ClientsHub, FundingHub, FundRequestsRedirect, TeamManagersHub, SalesTeamHub, RatesHub, NamesHub, AutomationHub,
 } from "./pages/hub/Hubs";
 
 // Staff Home is the Morning brief (Step 2e, Dec 2026). The server decides
@@ -209,7 +207,9 @@ function Layout(props) {
       >
         <Header />
         <CMBanner />
-        <SuspendedAccountsBanner />
+        <Show when={canHaveAlerts()}>
+          <SuspendedAccountsBanner />
+        </Show>
         <main class="relative min-h-[calc(100vh-4rem)]">
           <KbFallbackChip />
           {props.children}
@@ -323,12 +323,22 @@ function App() {
                 or a Page (Step 2e contract §5). There is no Setup page of its own: an
                 account lives on Meta ad accounts, a Page on LeadsGate ▸ Lead intake. */}
             <Route path="/setup" component={SetupEntry} />
-            <Route path="/cm-alerts" component={AlertsPanel} />
+            {/* The two old alerts addresses, this one and /notifications (the bell's
+                "View all"). Not for sales or creative: GET /alerts/ refuses them. It
+                refuses client_staff too, whose screens are left as they were. */}
+            <Route
+              path="/cm-alerts"
+              component={() => (
+                <AdminRoute roles={["admin", "campaign_manager", "coordination", "accounts", "client", "client_staff"]}>
+                  <AlertsPanel />
+                </AdminRoute>
+              )}
+            />
             {/* ── Menu redesign + CRM + Automation (Dec 2026). Old URLs below still work. ── */}
             <Route
               path="/inbox/approvals"
               component={() => (
-                <AdminRoute roles={["admin", "campaign_manager", "accounts"]}>
+                <AdminRoute roles={["admin", "campaign_manager", "accounts", "coordination"]}>
                   <InboxApprovals />
                 </AdminRoute>
               )}
@@ -336,7 +346,7 @@ function App() {
             <Route
               path="/inbox/alerts"
               component={() => (
-                <AdminRoute roles={["admin", "campaign_manager", "coordination", "accounts", "sales", "client", "creative"]}>
+                <AdminRoute roles={["admin", "campaign_manager", "coordination", "accounts", "client"]}>
                   <InboxAlerts />
                 </AdminRoute>
               )}
@@ -376,7 +386,7 @@ function App() {
             <Route
               path="/leads/quality"
               component={() => (
-                <AdminRoute roles={["admin", "coordination", "campaign_manager", "client"]}>
+                <AdminRoute roles={["admin", "coordination", "campaign_manager"]}>
                   <LeadQualityPage />
                 </AdminRoute>
               )}
@@ -649,15 +659,15 @@ function App() {
             />
             <Route path="/account-funding" component={AccountFunding} />
             <Route path="/funds-added" component={FundsAdded} />
-            {/* Fund Requests — the queue that replaced the WhatsApp top-up
-                group. Every control inside reads the backend's can_* flags. */}
+            {/* Fund requests live at Inbox ▸ Approvals now. This address only
+                forwards, for the roles that screen is for. */}
             <Route
               path="/fund-requests"
               component={() => (
                 <AdminRoute
                   roles={["admin", "accounts", "campaign_manager"]}
                 >
-                  <FundRequests />
+                  <FundRequestsRedirect />
                 </AdminRoute>
               )}
             />
@@ -785,13 +795,14 @@ function App() {
                 SEO, …) that come off a client's MAIN balance. NOT the service
                 charge, which is the 13%/15% on ad spend.
 
-                Route-gated to the four staff roles; sales are deliberately out
-                (they onboard clients, they don't bill them) and a CLIENT must
-                never reach it — they see the charge on their own billing page
-                and never the notes or who recorded it. Campaign managers are in
-                at ROLE level so a tier-2 CM gets the read-only list; the write
-                controls inside gate again on canWriteAdditionalServices(),
-                which is the same read-wide/write-narrow split as Project
+                Route-gated to admin, accounts and campaign managers.
+                Coordination is out because the server refuses it on every call;
+                sales are deliberately out (they onboard clients, they don't bill
+                them) and a CLIENT must never reach it — they see the charge on
+                their own billing page and never the notes or who recorded it.
+                Campaign managers are in at ROLE level so a tier-2 CM gets the
+                read-only list; the write controls inside gate again on
+                canWriteAdditionalServices(), which is the same read-wide/write-narrow split as Project
                 Display Config. The API 403s are the backstop underneath. */}
             <Route
               path="/billing/additional-services"
@@ -800,7 +811,6 @@ function App() {
                   roles={[
                     "admin",
                     "accounts",
-                    "coordination",
                     "campaign_manager",
                   ]}
                 >
@@ -978,8 +988,16 @@ function App() {
             />
             <Route path="/account-monitor" component={AccountMonitor} />
             {/* MY_WORK_TASKS_ENABLED: MyWorkTasks checks the API's enabled flag and
-                falls back to the old MyWork page when it is false. */}
-            <Route path="/my-work" component={MyWorkTasks} />
+                falls back to the old MyWork page when it is false. Admin and
+                campaign managers only, the two roles /worklog/ answers. */}
+            <Route
+              path="/my-work"
+              component={() => (
+                <AdminRoute roles={["admin", "campaign_manager"]}>
+                  <MyWorkTasks />
+                </AdminRoute>
+              )}
+            />
             <Route path="/client-workspace/:nomenId" component={ClientWorkspace} />
             <Route
               path="/cpl-rules"
@@ -1021,9 +1039,19 @@ function App() {
                 segment, so it outranks the "/:client-nomen-name" catch-all. */}
             <Route path="/my-team" component={MyTeam} />
             <Route path="/client-delivery" component={ClientDelivery} />
-            <Route path="/performing-projects" component={PerformingProjects} />
+            {/* pages/PerformingProjects.jsx is sample data, so it is off the menu and
+                this address goes Home until the page is built. Without a route here it
+                would open "/:client-nomen-name" as a client called performing-projects. */}
+            <Route path="/performing-projects" component={() => <Navigate href="/dashboard" />} />
             <Route path="/settings" component={Settings} />
-            <Route path="/notifications" component={Notifications} />
+            <Route
+              path="/notifications"
+              component={() => (
+                <AdminRoute roles={["admin", "campaign_manager", "coordination", "accounts", "client", "client_staff"]}>
+                  <Notifications />
+                </AdminRoute>
+              )}
+            />
             <Route path="/project/:id" component={ProjectDetails} />
             <Route path="/campaign/:id" component={CampaignDetails} />
             <Route path="/leads-performance" component={LeadsPage} />

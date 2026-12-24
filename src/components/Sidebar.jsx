@@ -350,12 +350,13 @@ export default function Sidebar() {
         // else, and everyone while it is off, keeps the alerts page.
         sub("Alerts", "/my-work?filter=alerts", ["admin", "campaign_manager"], { when: hasMyWorkTasks }),
         sub("Alerts", "/inbox/alerts", ["admin", "campaign_manager"], { when: () => !hasMyWorkTasks() }),
-        sub("Alerts", "/inbox/alerts", ["coordination", "accounts", "sales", "creative", "client"]),
+        // Never sales or creative: they can have no alerts (canHaveAlerts, stores/currentUser.js).
+        sub("Alerts", "/inbox/alerts", ["coordination", "accounts", "client"]),
         sub("Wrong campaign names", "/nomen-issues", ACC, { badge: n(nomenIssuesOpen()) }),
         sub("Bank transfers to verify", "/billing/bank-transfers", ["admin", "accounts"], {
           badge: n(bankTransfersBadge()),
         }),
-        sub("My work", "/my-work", ACC),
+        sub("My work", "/my-work", AC),
         sub("Daily report", "/cm-daily-report", ["campaign_manager"]),
       ]),
       section("Performance", D.perf, [
@@ -366,9 +367,8 @@ export default function Sidebar() {
         sub("Daily reports", "/daily-reports", ["admin", "client"]),
         // Growth 4. The client admin reads its own; staff preview and send a test. Never client staff.
         sub("Weekly report", "/reports/weekly", [...ACC, "client"]),
-        sub("Lead quality", "/leads/quality", [...ACC, "client"]),
+        sub("Lead quality", "/leads/quality", ACC),
         sub("Manager performance", "/manager-performance", ["admin"]),
-        sub("Performing projects", "/performing-projects", ["admin"]),
         sub("Creatives", "/hub/creatives", [...ACC, "creative"]),
         sub("Account monitor", "/account-monitor", ["admin", "accounts"]),
       ]),
@@ -432,7 +432,7 @@ export default function Sidebar() {
         sub("Record payment", "/payments/record", ["admin", "accounts", "campaign_manager"], { when: nonCmOrSenior }),
         sub("Needs docs", "/payments/needs-docs", ["admin", "accounts"]),
         sub("My payment entries", "/payments/my-entries", ["campaign_manager"], { when: isSeniorCM }),
-        sub("Additional services", "/billing/additional-services", ["admin", "accounts", "coordination", "campaign_manager"]),
+        sub("Additional services", "/billing/additional-services", ["admin", "accounts", "campaign_manager"]),
         sub("Payment links", "/billing/payment-links", ["admin", "accounts", "coordination", "campaign_manager"]),
         // Growth 4. Staff only.
         sub("Low balance", "/money/low-balance", ["admin", "accounts", "coordination", "campaign_manager"]),
