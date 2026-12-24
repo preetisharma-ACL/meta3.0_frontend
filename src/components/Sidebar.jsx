@@ -287,7 +287,8 @@ export default function Sidebar() {
     // Wrong campaign names: once per session, no poll. No-ops outside admin,
     // coordination and CMs (everyone else 403s).
     refreshNomenIssuesCount();
-    // AI actions + learning suggestions waiting (admin and CMs), every 60s.
+    // AI actions + learning suggestions waiting (admin and CMs; coordination: the pre-RERA campaigns it
+    // can approve), every 60s.
     watchAutomationPending();
   });
 

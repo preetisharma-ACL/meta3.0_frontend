@@ -7,17 +7,17 @@ import {
 } from "../../services/preRera";
 import { scopeKey } from "../../stores/cmScope";
 import { keyAction } from "../automation/cplSetupLogic";
-import { NOTE_MAX, canAnswer, counterPct, counterText, markBody, markProblem, maySetType, nextInQueue, typeIsBlank } from "./preReraLogic";
+import { AWAITED, NOTE_MAX, canAnswer, counterPct, counterText, markBody, markProblem, maySetType, nextInQueue, typeIsBlank } from "./preReraLogic";
 import {
   BAD, BOX, Fold, INK, LINK, Labelled, MUTED, Note, PANEL, Pill, STATUS_TONE, WARN, fieldErrors, fmtDay, orNone, plural, useNotice,
 } from "./bits";
-import { DeveloperEditor, ProjectHistory, ReraSiteLink, TypeEditor } from "./ProjectRera";
-import LetterBox from "./LetterBox";
+import { AwaitedButton, DeveloperEditor, ProjectHistory, ReraSiteLink, TypeEditor } from "./ProjectRera";
 
 // Automation ▸ RERA status. A real-estate project with no RERA number can't be launched until a
-// person has marked what is true of it: registered but the number is missing, or registration not
-// come yet. One project at a time, in the style of Set ideal CPLs: big letters, one question, and
-// the next project appears when this one is saved. Projects with a live campaign come first.
+// person has marked what is true of it: registration not come yet, or registered but the number is
+// missing. One project at a time, in the style of Set ideal CPLs: big letters, one question, one click,
+// and the next project appears. Projects with a live campaign come first. The day somebody searched the
+// state RERA website and a note can be added; nothing waits for them.
 //
 // What it never does: guess. Nothing is filled in from the ad text, the name or a date, and there is
 // no way to mark many at once. "Registered" cannot be picked at all: it follows from the number.
@@ -28,6 +28,9 @@ import LetterBox from "./LetterBox";
 const PAGE_SIZE = 50;
 const ALL = "all";
 const today = () => isoDay(new Date());
+// The next project takes the place of the one just marked. The second half of a double click must not
+// mark it as well.
+const DOUBLE_CLICK_MS = 500;
 
 const Btn = (props) => <Button {...props} class={`!text-[18px] !min-h-[48px] !px-5 ${props.class ?? ""}`} />;
 
@@ -69,46 +72,48 @@ function Tile(props) {
 }
 const Big = (props) => <p class={`text-[24px] font-semibold break-words ${INK}`}>{props.children}</p>;
 
-// One of the two answers. The whole box is the radio button's label.
-function Choice(props) {
+// One of the two answers: its button, what it means, and what may be added to it. Enter in one of its
+// boxes presses its button.
+function Answer(props) {
   return (
-    <div class={`rounded-2xl border-2 ${props.picked ? "border-brand-crimson bg-brand-crimson/5 dark:bg-brand-crimson/20" : "border-brand-line dark:border-gray-700"} ${props.disabled ? "opacity-60" : ""}`}>
-      <label class={`flex items-start gap-4 px-5 py-4 ${props.disabled ? "cursor-not-allowed" : "cursor-pointer"}`}>
-        <input type="radio" name="rera-status" value={props.value} checked={props.picked} disabled={props.disabled}
-          class="mt-1.5 h-5 w-5 shrink-0 accent-brand-crimson" onChange={() => props.onPick(props.value)} />
-        <span class="min-w-0">
-          <span class={`block text-[22px] font-bold ${INK}`}>{props.title}</span>
-          <span class={`block text-[18px] ${MUTED}`}>{props.what}</span>
-        </span>
-      </label>
-      <Show when={props.picked}><div class="px-5 pb-5 sm:pl-14">{props.children}</div></Show>
-    </div>
+    <form noValidate onSubmit={(e) => { e.preventDefault(); props.onAnswer(); }}
+      class="rounded-2xl border-2 border-brand-line dark:border-gray-700 px-5 py-5">
+      <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <Show when={props.button}>
+          <button type="submit" disabled={props.disabled}
+            class={`px-7 py-3.5 rounded-2xl text-[22px] font-bold disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-crimson/40 ${
+              props.main ? "text-white bg-brand-crimson hover:bg-brand-crimson-dark"
+                : `border-2 border-brand-crimson text-brand-crimson dark:text-red-300 dark:border-red-300`}`}>
+            {props.button}
+          </button>
+        </Show>
+        <p class={`flex-1 min-w-[240px] text-[18px] ${MUTED}`}>{props.what}</p>
+      </div>
+      {props.children}
+    </form>
   );
 }
 
-// One project. Made afresh for every project (the keyed <Show> below), so nothing typed or ticked for
-// the last one can be left behind on the next.
+// One project. Made afresh for every project (the keyed <Show> below), so nothing typed for the
+// last one can be left behind on the next.
 function ProjectCard(props) {
   // The project as the server last sent it: a new type or developer keeps what is being answered.
   const [row, setRow] = createSignal(untrack(() => props.row));
   const toast = props.toast;
   const marked = () => row().rera_status !== "unmarked";
-  const [pick, setPick] = createSignal(["number_missing", "awaited"].includes(props.row.rera_status) && props.fromList ? props.row.rera_status : "");
+  const awaited = () => row().rera_status === AWAITED;
   const [number, setNumber] = createSignal("");
-  const [tick, setTick] = createSignal(false);
   const [searchedOn, setSearchedOn] = createSignal("");
   const [note, setNote] = createSignal("");
   const [errors, setErrors] = createSignal({});
   const [error, setError] = createSignal("");
-  const [busy, setBusy] = createSignal(false);
+  const [busy, setBusy] = createSignal("");                   // which of the answers is being saved
   const [saves, setSaves] = createSignal(0);
+  const shownAt = performance.now();
   let root;
 
-  const answers = () => ({ tick: tick(), searchedOn: searchedOn(), note: note() });
-  const problem = () => markProblem(row(), pick(), answers(), today());
-  const savingNumber = () => pick() === "number_missing" && row().can_add_number && !!number().trim();
+  const added = () => ({ searchedOn: searchedOn(), note: note() });
   const blankType = () => typeIsBlank(row());
-  const choose = (value) => { setPick(value); setErrors({}); setError(""); };
 
   const took = (next, message) => {
     if (next?.id) setRow(next);
@@ -123,39 +128,43 @@ function ProjectCard(props) {
     await props.onDone(next);
   };
 
-  const save = async () => {
-    if (busy() || !row().can_mark && !savingNumber()) return;
-    if (problem()) return setError(problem());
-    setBusy(true);
+  const save = async (what, send) => {
+    if (busy() || performance.now() - shownAt < DOUBLE_CLICK_MS) return;
+    setBusy(what);
     setErrors({});
     setError("");
     let r;
     try {
-      r = savingNumber()
-        ? await saveReraNumber(row().id, number().trim())
-        : await markProject(row().id, markBody(pick(), answers()));
+      r = await send();
     } catch (e) {
       setErrors(fieldErrors(e));
       setError(e?.message || "Could not save. Check your connection and try again.");
-      setBusy(false);
+      setBusy("");
       return;
     }
     const next = r?.data;
-    toast.show(r?.message || `${row().name}: ${next?.rera_status_label || statusLabel(next?.rera_status || pick())}.`);
+    toast.show(r?.message || `${row().name}: ${next?.rera_status_label || statusLabel(next?.rera_status)}.`);
     try {
       await props.onDone(next);
     } finally {
-      setBusy(false);
+      setBusy("");
     }
+  };
+  const mark = (status) => {
+    const answers = status === AWAITED ? added() : {};
+    const problem = markProblem(row(), answers, today());
+    if (problem) return setError(problem);
+    save(status, () => markProject(row().id, markBody(status, answers)));
+  };
+  const saveNumber = () => {
+    if (!number().trim()) return setErrors({ rera_number: "Type the RERA number." });
+    save("number", () => saveReraNumber(row().id, number().trim()));
   };
 
   const onKey = (e) => {
-    const action = keyAction(e, { busy: busy(), fromList: !!props.fromList });
-    if (action === "save" && !pick()) return;               // nothing is chosen: Enter does nothing
-    if (!action) return;
+    if (keyAction(e, { busy: !!busy(), fromList: !!props.fromList }) !== "skip") return;
     e.preventDefault();
-    if (action === "save") save();
-    else props.onSkip();
+    props.onSkip();
   };
   onMount(() => {
     window.addEventListener("keydown", onKey);
@@ -166,12 +175,25 @@ function ProjectCard(props) {
   onCleanup(() => window.removeEventListener("keydown", onKey));
 
   const big = `${BOX} !text-[18px]`;
-  const saveText = () => {
-    if (busy()) return "Saving…";
-    if (savingNumber()) return "Save the RERA number";
-    if (pick() === "number_missing" && row().can_add_number) return "Save, add the number later";
-    return "Save";
-  };
+  // The day somebody searched the state RERA website, and a note. Both optional.
+  const Extras = () => (
+    <div class="space-y-5">
+      <Show when={row().rera_site}><p><ReraSiteLink site={row().rera_site} class="text-[18px]" /></p></Show>
+      <Labelled label="Date the RERA website was searched" optional labelClass="text-[18px]" error={errors().searched_on}>
+        {(a) => (
+          <input id={a.id} type="date" max={today()} aria-describedby={a.describedby} aria-invalid={a.invalid} class={`${big} max-w-[240px]`}
+            value={searchedOn()} onInput={(e) => { setSearchedOn(e.currentTarget.value); setError(""); }} />
+        )}
+      </Labelled>
+      <Labelled label="Short note" optional labelClass="text-[18px]" error={errors().note}>
+        {(a) => (
+          <textarea id={a.id} rows={2} maxLength={NOTE_MAX} aria-describedby={a.describedby} aria-invalid={a.invalid} class={`${big} max-w-[720px]`}
+            value={note()} onInput={(e) => { setNote(e.currentTarget.value); setError(""); }} />
+        )}
+      </Labelled>
+    </div>
+  );
+  const locked = () => !!busy() || blankType() || !row().can_mark || !meta();
 
   return (
     <div class="max-w-[1180px] mx-auto text-[18px] scroll-mt-24" ref={root}>
@@ -224,51 +246,37 @@ function ProjectCard(props) {
             <Show when={blankType()}>
               <Note tone="gold" class="text-[18px]" role="status">Set the project type above first. It decides whether the RERA rule applies at all.</Note>
             </Show>
-            <Choice value="number_missing" picked={pick() === "number_missing"} disabled={busy() || blankType() || !meta()} onPick={choose}
-              title={statusLabel("number_missing") || "Loading…"}
-              what="The project is registered with RERA, but we do not have the number yet. It can't be launched until the number is added.">
-              <Show when={row().can_add_number} fallback={<p class={MUTED}>An admin or coordination adds the RERA number.</p>}>
-                <Labelled label="Add RERA number" optional labelClass="text-[18px]" error={errors().rera_number}>
-                  {(a) => (
-                    <input id={a.id} aria-describedby={a.describedby} aria-invalid={a.invalid} class={`${big} max-w-[420px]`} maxLength={100}
-                      autocomplete="off" value={number()} onInput={(e) => { setNumber(e.currentTarget.value); setError(""); }} />
-                  )}
-                </Labelled>
-                <p class={`mt-1 ${MUTED}`}>With the number, the project becomes registered at once. Without it, only the mark is saved.</p>
+            <Show when={row().can_mark || blankType()}>
+              <Show when={!awaited()} fallback={
+                <Answer main button={busy() === AWAITED ? "Saving…" : "Save the date or the note"} disabled={locked() || !(searchedOn() || note().trim())}
+                  what={`It is marked "${row().rera_status_label}". You can add a date or a note, or change it below.`} onAnswer={() => mark(AWAITED)}>
+                  <div class="mt-5"><Extras /></div>
+                </Answer>
+              }>
+                <Answer main button={busy() === AWAITED ? "Saving…" : statusLabel(AWAITED) || "Loading…"} disabled={locked()}
+                  what="Registration has not come yet. One click marks it." onAnswer={() => mark(AWAITED)}>
+                  <Fold class="mt-4" title="Add a date or a note (optional)">{() => <Extras />}</Fold>
+                </Answer>
               </Show>
-            </Choice>
-            <Choice value="awaited" picked={pick() === "awaited"} disabled={busy() || blankType() || !row().can_mark || !meta()} onPick={choose}
-              title={statusLabel("awaited") || "Loading…"}
-              what="Registration has not come yet. A normal launch stays blocked.">
-              <div class="space-y-5">
-                <Show when={row().rera_site} fallback={
-                  <p class={MUTED}>We have no confirmed address of the RERA website for this state, so there is no link here.</p>
-                }>
-                  <p><ReraSiteLink site={row().rera_site} class="text-[18px]" /></p>
-                </Show>
-                <div>
-                  <label class={`flex items-start gap-3 cursor-pointer ${INK}`}>
-                    <input type="checkbox" class="mt-1 h-5 w-5 shrink-0 accent-brand-crimson" checked={tick()} disabled={!meta()?.searched_tick}
-                      onChange={(e) => { setTick(e.currentTarget.checked); setError(""); }} />
-                    <span>{meta()?.searched_tick || "Reading the words of this tick…"}</span>
-                  </label>
-                  <Show when={errors().searched_tick}><p class={`mt-1 ${BAD}`} role="alert">{errors().searched_tick}</p></Show>
+            </Show>
+            <Show when={row().rera_status !== "number_missing" && (row().can_mark || blankType())}>
+              <Answer button={busy() === "number_missing" ? "Saving…" : statusLabel("number_missing") || "Loading…"} disabled={locked()}
+                what="It is registered with RERA, but we do not have the number yet. It can't be launched until the number is added."
+                onAnswer={() => mark("number_missing")} />
+            </Show>
+            <Show when={row().can_add_number} fallback={<p class={MUTED}>An admin or coordination adds the RERA number.</p>}>
+              <Answer onAnswer={saveNumber} what="If you have the RERA number, add it here. The project becomes registered at once.">
+                <div class="mt-3 flex flex-wrap items-end gap-3">
+                  <Labelled class="w-full max-w-[420px]" label="RERA number" labelClass="text-[18px]" error={errors().rera_number}>
+                    {(a) => (
+                      <input id={a.id} aria-describedby={a.describedby} aria-invalid={a.invalid} class={big} maxLength={100}
+                        autocomplete="off" value={number()} onInput={(e) => { setNumber(e.currentTarget.value); setErrors({}); setError(""); }} />
+                    )}
+                  </Labelled>
+                  <Btn type="submit" disabled={!!busy() || !number().trim()}>{busy() === "number" ? "Saving…" : "Save the RERA number"}</Btn>
                 </div>
-                <Labelled label="Date searched" labelClass="text-[18px]" error={errors().searched_on}>
-                  {(a) => (
-                    <input id={a.id} type="date" max={today()} aria-describedby={a.describedby} aria-invalid={a.invalid} class={`${big} max-w-[240px]`}
-                      value={searchedOn()} onInput={(e) => { setSearchedOn(e.currentTarget.value); setError(""); }} />
-                  )}
-                </Labelled>
-                <Labelled label="Short note" labelClass="text-[18px]" error={errors().note}>
-                  {(a) => (
-                    <textarea id={a.id} rows={2} maxLength={NOTE_MAX} aria-describedby={a.describedby} aria-invalid={a.invalid} class={`${big} max-w-[720px]`}
-                      placeholder="What you searched for, and what you found"
-                      value={note()} onInput={(e) => { setNote(e.currentTarget.value); setError(""); }} />
-                  )}
-                </Labelled>
-              </div>
-            </Choice>
+              </Answer>
+            </Show>
           </fieldset>
         </Show>
       </Show>
@@ -276,34 +284,22 @@ function ProjectCard(props) {
       <Show when={error()}><p class={`mt-5 text-[18px] font-semibold ${BAD}`} role="alert">{error()}</p></Show>
 
       <div class="flex flex-wrap items-center gap-3 mt-6 pb-8">
-        <Show when={row().rera_status !== "registered" && (canAnswer(row()) || row().can_add_number)}>
-          <button type="button" onClick={save} disabled={busy() || !!problem()}
-            class="px-8 py-4 rounded-2xl text-[22px] font-bold text-white bg-brand-crimson hover:bg-brand-crimson-dark disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-crimson/40">
-            {saveText()}
-          </button>
-        </Show>
         <Show when={!props.fromList} fallback={
-          <button type="button" onClick={() => props.onBack()} disabled={busy()}
+          <button type="button" onClick={() => props.onBack()} disabled={!!busy()}
             class={`px-6 py-4 rounded-2xl text-[20px] font-semibold border-2 border-brand-line dark:border-gray-700 ${MUTED}`}>
             Back to the list
           </button>
         }>
-          <button type="button" onClick={() => props.onSkip()} disabled={busy()}
+          <button type="button" onClick={() => props.onSkip()} disabled={!!busy()}
             class={`px-6 py-4 rounded-2xl text-[20px] font-semibold border-2 border-brand-line dark:border-gray-700 ${MUTED}`}>
             Skip
           </button>
         </Show>
-        <Show when={pick() && problem() && !error()}><p class={MUTED} role="status">{problem()}</p></Show>
-        <Show when={!pick() && !props.fromList}><p class={`hidden sm:block ${MUTED}`}>Enter saves · S skips</p></Show>
+        <Show when={!props.fromList}><p class={`hidden sm:block ${MUTED}`}>S skips</p></Show>
       </div>
 
-      {/* Enter and S mean something else in here than Save and Skip on the card. */}
-      <div class="space-y-4 pb-10" onKeyDown={(e) => e.stopPropagation()}>
-        <Show when={row().rera_status !== "registered"}>
-          <Fold title="Developer's letters">
-            {() => <LetterBox projectId={row().id} projectName={row().name} developer={row().developer_name} />}
-          </Fold>
-        </Show>
+      {/* S does not skip while somebody reads the history. */}
+      <div class="pb-10" onKeyDown={(e) => e.stopPropagation()}>
         <ProjectHistory big projectId={row().id} version={saves()} />
       </div>
     </div>
@@ -322,7 +318,9 @@ function AllProjects(props) {
   let asked = 0;
   let timer;
   onCleanup(() => clearTimeout(timer));
-  const load = async () => {
+  // `countsOnly`: after one row was marked. The row stays where it is with its new status, so that the
+  // next click can't land on another project.
+  const load = async (countsOnly = false) => {
     const mine = ++asked;
     setLoading(true);
     try {
@@ -330,16 +328,24 @@ function AllProjects(props) {
         status: status() === ALL ? undefined : status(), q: sp.q, live: sp.live, page: page(), page_size: PAGE_SIZE,
       });
       if (mine !== asked) return;                           // an older answer arriving late
-      setData({ rows: rowsOf(r), counts: r?.meta?.counts ?? null, pagination: r?.meta?.pagination ?? {} });
+      setData({
+        rows: countsOnly ? rows() : rowsOf(r), counts: r?.meta?.counts ?? null, pagination: countsOnly ? pg() : r?.meta?.pagination ?? {},
+      });
       setFailed(null);
       if (r?.meta?.counts) props.onCounts(r.meta.counts);
     } catch (e) {
-      if (mine === asked) setFailed(e);
+      if (mine === asked && !countsOnly) setFailed(e);
     } finally {
       if (mine === asked) setLoading(false);
     }
   };
-  createEffect(on(() => [status(), sp.q, sp.live, page(), scopeKey()], load));
+  createEffect(on(() => [status(), sp.q, sp.live, page(), scopeKey()], () => load()));
+  const marked = (row, message) => {
+    if (!row?.id) return load();
+    setData({ ...data(), rows: rows().map((r) => (r.id === row.id ? row : r)) });
+    props.toast.show(message);
+    load(true);
+  };
   const search = (value) => {
     setTyped(value);
     clearTimeout(timer);
@@ -386,7 +392,7 @@ function AllProjects(props) {
         </label>
         <Show when={loading() && data()}><span class={MUTED} role="status">Loading…</span></Show>
       </div>
-      <Show when={!failed()} fallback={<Problem error={failed()} onRetry={load} />}>
+      <Show when={!failed()} fallback={<Problem error={failed()} onRetry={() => load()} />}>
         <Show when={data()} fallback={<Loading />}>
           <Show when={rows().length} fallback={<p class={`py-10 text-center text-[18px] ${MUTED}`}>No project matches.</p>}>
             <div class={`relative overflow-x-auto ${PANEL}`}>
@@ -412,6 +418,8 @@ function AllProjects(props) {
                         </td>
                         <td class={td}>
                           <Pill tone={STATUS_TONE[r.rera_status]}>{r.rera_status_label}</Pill>
+                          {/* Beside the status, so that a phone shows it without scrolling the table sideways. */}
+                          <div class="[&>*]:mt-2"><AwaitedButton row={r} onMarked={marked} /></div>
                           <Show when={r.rera_number}><p class={`mt-1 text-[14px] break-all ${MUTED}`}>{r.rera_number}</p></Show>
                           <Show when={r.marked_at}><p class={`mt-1 text-[14px] ${MUTED}`}>{[r.marked_by, fmtDay(r.marked_at)].filter(Boolean).join(", ")}</p></Show>
                         </td>
@@ -420,9 +428,7 @@ function AllProjects(props) {
                         <td class={`${td} min-w-[160px]`}>{(r.clients || []).map((c) => c.name).join(", ") || <span class={MUTED}>None</span>}</td>
                         <td class={`${td} tabular-nums`}>{r.live_campaigns > 0 ? <b>{r.live_campaigns}</b> : <span class={MUTED}>No</span>}</td>
                         <td class={td}>
-                          <Button kind={r.rera_status === "unmarked" && r.can_mark ? "primary" : "ghost"} aria-label={`Open ${r.name}`} onClick={() => props.onOpen(r)}>
-                            {r.rera_status === "unmarked" && r.can_mark ? "Mark" : "Open"}
-                          </Button>
+                          <Button aria-label={`Open ${r.name}`} onClick={() => props.onOpen(r)}>Open</Button>
                         </td>
                       </tr>
                     )}
@@ -449,7 +455,7 @@ export default function MarkRera() {
   const wanted = () => (/^\d+$/.test(String(sp.project_id ?? "")) ? Number(sp.project_id) : null);
   const tab = () => (wanted() || sp.status || sp.q || sp.live ? "all" : "one");
   let wrap;
-  // The words of the statuses and of the tick come from the server: without them nothing can be marked.
+  // The words of the statuses come from the server: without them nothing can be marked.
   const [noWords, setNoWords] = createSignal(null);
   const readWords = () => getMeta().then(() => setNoWords(null), setNoWords);
   onMount(readWords);
@@ -568,7 +574,7 @@ export default function MarkRera() {
             <AboutChip />
           </div>
           <p class={`max-w-3xl ${MUTED}`}>
-            A real-estate project with no RERA number can't be launched until somebody has marked its RERA status. Nothing is guessed here: check, then mark.
+            A real-estate project with no RERA number can't be launched until somebody has marked its RERA status. Nothing is guessed here: one click marks it.
           </p>
         </div>
         <Btn onClick={toggleFull}>{full() ? "Leave full screen (Esc)" : "Full screen"}</Btn>
@@ -627,7 +633,7 @@ export default function MarkRera() {
       </Show>
 
       <Show when={tab() === "all"}>
-        <Show when={wanted()} fallback={<AllProjects onOpen={open} onCounts={setCounts} />}>
+        <Show when={wanted()} fallback={<AllProjects toast={toast} onOpen={open} onCounts={setCounts} />}>
           <Show when={!opened()?.error} fallback={
             <>
               <Problem error={opened()?.error} />

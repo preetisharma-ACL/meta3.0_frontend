@@ -782,7 +782,7 @@ export default function LaunchEditor(props) {
             <p class="mt-3 text-sm text-[#141826]">Creating it in Meta now (paused). Videos can take a few minutes to process. This page updates by itself.</p>
           </Show>
           <Show when={l().status === "waiting_approval"}>
-            <p class="mt-3 text-sm">It is in Meta, paused, and waiting in <a class="text-[#0866ff] font-semibold hover:underline" href="/inbox/approvals">Inbox ▸ Approvals</a>. {whoApproves(l().needs_admin, "approves it to start spending")}<Show when={l().cpl_confirm_needed}> They confirm the ideal CPL ({fmtRs(l().ideal_cpl)}) first.</Show></p>
+            <p class="mt-3 text-sm">It is in Meta, paused, and waiting in <a class="text-[#0866ff] font-semibold hover:underline" href="/inbox/approvals">Inbox ▸ Approvals</a>. {whoApproves({ listed: l().needs_approver, names: pre()?.approvers, what: "approves it to start spending" })}<Show when={l().cpl_confirm_needed}> They confirm the ideal CPL ({fmtRs(l().ideal_cpl)}) first.</Show></p>
             <Show when={l().go_live_problem}>
               <p class="mt-2 text-sm text-[#d93025]"><b>It could not be approved yet.</b> {l().go_live_problem}</p>
             </Show>
@@ -815,7 +815,7 @@ export default function LaunchEditor(props) {
         {/* ── The RERA rule: the project first, then its type, then everything a project with no RERA
                number needs. Shows nothing for any other project. ─────────────────────────────── */}
         <Show when={["draft", "failed", "rejected", "waiting_approval"].includes(l().status)}>
-          <LaunchPanel id={props.id} version={ver()} editable={editable()} approving={l().status === "waiting_approval"}
+          <LaunchPanel id={props.id} version={ver()} editable={editable()}
             projects={o().projects} projectName={f.project_nomen} onProject={linkProject} onData={setPre} onChanged={reload} toast={toast} />
         </Show>
 
@@ -828,7 +828,7 @@ export default function LaunchEditor(props) {
         {/* ── What META checked before it can be created ───────────────────── */}
         <Show when={["draft", "failed", "rejected", "waiting_approval"].includes(l().status)}>
           <Checklist id={props.id} toast={toast} canEdit={editable()} version={ver()} source={source()} panel={pre()}
-            canAnswer={l().status === "waiting_approval" && ["admin", "campaign_manager"].includes(currentRole())}
+            canAnswer={l().status === "waiting_approval" && (["admin", "campaign_manager"].includes(currentRole()) || l().can_approve === true)}
             onAnswered={(probs) => {
               if (l().status === "waiting_approval") return load();      // what stopped the approval may be gone
               if (probs) setL({ ...l(), problems: probs });

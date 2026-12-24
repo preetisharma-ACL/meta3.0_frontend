@@ -144,14 +144,22 @@ for (const p of PRE_RERA) {
 const hubConsts = roleConstants(hubs);
 const tabsOf = (name) => {
   const block = hubs.split(/\nexport const /).find((b) => b.startsWith(`${name} `)) ?? "";
-  return [...block.matchAll(/\{\s*key:\s*"([^"]+)",\s*label:\s*"([^"]+)",(?:\s*roles:\s*(\[[^\]]*\]|[A-Z][A-Z_]*),)?\s*component:\s*(\w+)/g)].map((m) => ({
-    key: m[1], label: m[2], roles: m[3] ? rolesOf(m[3], hubConsts) : null, component: m[4],
+  return [...block.matchAll(/\{\s*key:\s*"([^"]+)",\s*label:\s*"([^"]+)",(?:\s*roles:\s*(\[[^\]]*\]|[A-Z][A-Z_]*),)?\s*component:\s*(\w+)(?:,\s*when:\s*([^{}]+?))?\s*\}/g)].map((m) => ({
+    key: m[1], label: m[2], roles: m[3] ? rolesOf(m[3], hubConsts) : null, component: m[4], when: m[5] ?? null,
   }));
 };
 const sees = (tab, role) => !tab.roles || tab.roles.includes(role);
 const approvals = tabsOf("InboxApprovals");
 console.log("\nRow 28: the tabs");
-for (const role of PAGES[0].roles) check(`${role} has at least one Approvals tab`, approvals.some((t) => sees(t, role)));
+for (const role of PAGES[0].roles) check(`${role} has at least one Approvals tab`, approvals.some((t) => !t.when && sees(t, role)) || (role !== "coordination" && approvals.some((t) => sees(t, role))));
+{
+  // Coordination approves nothing, unless it is on the pre-RERA approval list (24 Dec 2026). What it then sees
+  // is drawn in verify-pre-rera-screens.mjs.
+  const ai = approvals.find((t) => t.key === "ai");
+  check("coordination has AI actions only when the server says it is on the approval list",
+    ai?.when === "() => !onlyIfListed() || approvesPreRera()" && /const onlyIfListed = \(\) => currentRole\(\) === "coordination";/.test(hubs), ai?.when);
+  sameRoles("AI actions is for nobody else than before, and coordination", ai?.roles, ["admin", "campaign_manager", "coordination"]);
+}
 
 // ── row 29: nothing sends anyone else to My work ─────────────────────────────
 console.log("\nRow 29: other ways into My work");

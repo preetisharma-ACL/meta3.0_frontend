@@ -1,24 +1,23 @@
-// What the approving admin reads before a pre-RERA launch, or a change to a live one, goes live (24 Dec
-// 2026): the type, the project's RERA status and note, the developer, the letter, the public source, the
-// lawyer's conditions, the ad text and videos as they will run, the lead form, what still stands in the
-// way, and the admin's own ticks. Used in Inbox ▸ Approvals and in the approval card on the launch page.
+// What the approver reads before a pre-RERA launch, or a change to a live one, goes live (24 Dec 2026): the
+// type, the project and its status, the builder, the details the ad gives, what to look at, the ad text and
+// videos as they will run, the lead form, and what still stands in the way. Used in Inbox ▸ Approvals and in
+// the approval card on the launch page. The Approve button is the page's own, once, under all of it.
 //
-//   <PreReraApproval d={row.pre_rera_card} admin={isAdmin} onTick={(tick) => promise of true} />
+//   <PreReraApproval d={row.pre_rera_card} />
 //
-//   d       the server's block (apps/prerera/launch_views.approval_block)
-//   admin   this person is an admin. A Tier 1 manager reads it all and ticks nothing here
-//   onlyAd  the ad text, the videos and the lead form alone: the launch page shows the rest already
+//   d       the server's block (apps/prerera/launch_views.approval_block). `can_approve` is about this person
+//   onlyAd  the details, what to look at, the ad text, the videos and the lead form: the launch page shows
+//           the rest already
 //
-// AAJneeti staff only: the developer's name is in it. Nothing is asked for a client login (the server sends
+// AAJneeti staff only: the builder's name is in it. Nothing is asked for a client login (the server sends
 // them no block), and nothing here approves or allows anything.
-import { For, Show, createSignal } from "solid-js";
+import { For, Show } from "solid-js";
 import { currentRole } from "../../components/crm/ui";
 import { isStaffRole } from "../../components/prerera/preReraLogic";
-import { Issues, Pill, PublicSource, SETTINGS_HREF, Ticks, markHref } from "../../components/prerera/LaunchPanel";
+import { Issues, Pill, PublicSource, SETTINGS_HREF, isAdminHere, markHref } from "../../components/prerera/LaunchPanel";
 import { mediaUrl } from "../../services/chat";
-import { detailLabel, openLaunchSource, openLetter } from "../../services/preRera";
 import { HELP, INK, LINK, MUTE } from "./meta/metaStyle";
-import { ONLY_ADMIN, adName, blockerText, hasSource, letterState, mayTick, saidDay, sourceNeeded, standsText, videoOf } from "./preReraRules";
+import { adName, contentRest, saidDay, standsText, videoOf } from "./preReraRules";
 
 const RED = "text-[#b3261e] dark:text-[#f28b82]";
 const BOX = "rounded-md border border-[#dcdfe3] dark:border-[#3e4042]";
@@ -31,26 +30,13 @@ const Row = (p) => (
     <dd class={`min-w-0 text-[14px] break-words ${INK}`}>{p.children}</dd>
   </div>
 );
-const None = (p) => <span class={`font-semibold ${RED}`}>{p.children}</span>;
 
 export default function PreReraApproval(props) {
   const staff = isStaffRole(currentRole());
   const d = () => (staff ? props.d : null);
-  const [busy, setBusy] = createSignal(false);
-  const [err, setErr] = createSignal("");
-  // Private files: fetched with the login and opened in a new tab.
-  const open = async (call) => {
-    setBusy(true);
-    setErr("");
-    try { await call(); } catch (e) { setErr(e?.message || "The file could not be opened."); } finally { setBusy(false); }
-  };
-  const tick = async (t) => {
-    setBusy(true);
-    setErr("");
-    try { return (await props.onTick?.(t)) !== false; } catch (e) { setErr(e?.message || "Could not save the tick."); return false; } finally { setBusy(false); }
-  };
   const blockers = () => d()?.blockers || [];
   const project = () => d()?.project || {};
+  const wordsOf = (b) => (b.key === "pre_rera_content" ? d()?.issues || [] : []);
 
   return (
     <Show when={d()}>
@@ -58,93 +44,96 @@ export default function PreReraApproval(props) {
         <Show when={d().error}><p role="alert" class={`mb-2 text-[14px] font-semibold ${RED}`}>{d().error}</p></Show>
         <Show when={!props.onlyAd}>
           <div class="mb-1 flex flex-wrap items-center gap-2">
-            <h3 class={H}>{props.admin ? "Read this before you approve" : "Pre-RERA details"}</h3>
+            <h3 class={H}>{d().can_approve ? "Read this before you approve" : "Pre-RERA details"}</h3>
             <Show when={!d().error}><Pill tone={blockers().length ? "red" : "green"}>{standsText(blockers().length)}</Pill></Show>
           </div>
-          <Show when={!props.admin}><p class={`mb-1 text-[14px] font-semibold ${INK}`}>{ONLY_ADMIN} It is a pre-RERA campaign, so a Tier 1 manager is not enough.</p></Show>
-          <Show when={d().project}>
-            <Facts />
-          </Show>
+          <Show when={d().project}><Facts /></Show>
         </Show>
+        <LookAt />
+        <Details />
         <TheAd />
-        <Show when={!props.onlyAd}>
-          <Show when={d().issues?.length}>
-            <h4 class={`mt-4 mb-1.5 ${H}`}>What breaks the rules of this type</h4>
-            <Issues issues={d().issues} />
-          </Show>
-          <Show when={blockers().length}>
-            <h4 class={`mt-4 mb-1.5 ${H}`}>What stands in the way</h4>
-            <ul class="rounded-md border border-[#f3c7c3] dark:border-[#6b2f2b] divide-y divide-[#f3c7c3] dark:divide-[#6b2f2b]">
-              <For each={blockers()}>
-                {(b) => (
-                  <li class="px-3 py-2">
-                    <p class={`text-[14px] font-semibold ${INK}`}>{b.title}</p>
-                    <p class={`text-[14px] ${RED}`}>{blockerText(b, d())}</p>
-                    <Show when={props.admin && b.action?.kind === "pre_rera_settings"}>
-                      <a class={`text-[14px] ${LINK}`} href={SETTINGS_HREF} target="_blank" rel="noopener">{b.action.label || "Open the pre-RERA settings"} (new tab)</a>
-                    </Show>
-                    <Show when={(b.action?.kind === "mark_rera" || (props.admin && b.action?.kind === "verify_letter")) && project().id}>
-                      <a class={`text-[14px] ${LINK}`} href={markHref(project().id)} target="_blank" rel="noopener">{b.action.label || "Open the project's RERA page"} (new tab)</a>
-                    </Show>
-                  </li>
-                )}
-              </For>
-            </ul>
-            <p class={HELP}>Nobody can allow these, an admin included. Each one goes away when it is done.</p>
-          </Show>
-          <Show when={d().ticks?.length}>
-            <h4 class={`mt-4 mb-1.5 ${H}`}>Ticks</h4>
-            <Ticks ticks={d().ticks} busy={busy()} can={(t) => mayTick(t, { admin: !!props.admin })} onTick={tick} />
-          </Show>
+        <Show when={!props.onlyAd && blockers().length}>
+          <h4 class={`mt-4 mb-1.5 ${H}`}>What stands in the way</h4>
+          <ul class="rounded-md border border-[#f3c7c3] dark:border-[#6b2f2b] divide-y divide-[#f3c7c3] dark:divide-[#6b2f2b]">
+            <For each={blockers()}>
+              {(b) => (
+                <li class="px-3 py-2">
+                  <p class={`text-[14px] font-semibold ${INK}`}>{b.title}</p>
+                  <Show when={wordsOf(b).length} fallback={<p class={`text-[14px] ${RED}`}>{b.message}</p>}>
+                    <Show when={contentRest(b, wordsOf(b))}><p class={`text-[14px] ${RED}`}>{contentRest(b, wordsOf(b))}</p></Show>
+                    <div class="mt-1.5"><Issues issues={wordsOf(b)} /></div>
+                  </Show>
+                  <Show when={b.action?.kind === "pre_rera_settings" && isAdminHere()}>
+                    <a class={`text-[14px] ${LINK}`} href={SETTINGS_HREF} target="_blank" rel="noopener">{b.action.label} (new tab)</a>
+                  </Show>
+                  <Show when={b.action?.kind === "mark_rera" && project().can_mark}>
+                    <a class={`text-[14px] ${LINK}`} href={markHref(project().id)} target="_blank" rel="noopener">{b.action.label} (new tab)</a>
+                  </Show>
+                </li>
+              )}
+            </For>
+          </ul>
+          <p class={HELP}>Nobody can allow these, an admin included. Each one goes away when it is done.</p>
         </Show>
-        <Show when={err()}><p role="alert" class={`mt-2 text-[14px] font-semibold ${RED}`}>{err()}</p></Show>
       </section>
     </Show>
   );
 
   function Facts() {
-    const letter = () => d().letter;
-    const theirs = () => Object.entries(letter()?.confirmed_details || {}).filter(([, v]) => v);
     return (
       <dl>
-        <Row label="Pre-RERA type">{d().type_name || <None>Not chosen</None>}</Row>
-        <Row label="RERA status">
+        <Row label="Type">{d().type_name}</Row>
+        <Row label="Project">
           <span class="flex flex-wrap items-center gap-2">
             <b>{project().name}</b><Pill tone={STATUS_TONE[project().rera_status]}>{project().rera_status_label}</Pill>
           </span>
           <Show when={project().searched_on}><span class={`block mt-0.5 text-[13px] ${MUTE}`}>State RERA website searched on {saidDay(project().searched_on)}</span></Show>
           <Show when={project().note}><span class="block mt-0.5 whitespace-pre-wrap">{project().note}</span></Show>
         </Row>
-        <Row label="Developer">
-          {project().developer_name || <None>Not filled in</None>}
+        <Row label="Builder">
+          {project().developer_name || <span class={MUTE}>Not filled in</span>}
           <span class={`block text-[13px] ${MUTE}`}>For AAJneeti staff. It is never shown to a client login.</span>
         </Row>
-        <Row label="Did the developer ask?">
-          {d().developer_asked === true ? "Yes" : d().developer_asked === false ? "No" : <None>Not answered</None>}
-        </Row>
-        <Row label="Developer's letter">
-          <Show when={letter()} fallback={d().developer_asked === true ? <None>No letter on file</None> : "None. It is needed only when the developer asked."}>
-            <span class="block">
-              {[letter().developer_company, [letter().signatory_name, letter().signatory_designation].filter(Boolean).join(", "), letter().signed_on && `signed on ${saidDay(letter().signed_on)}`].filter(Boolean).join(" · ")}
-            </span>
-            <span class={`block text-[13px] ${letter().verified_at && !letter().withdrawn_at ? MUTE : `font-semibold ${RED}`}`}>{letterState(letter())}</span>
-            <Show when={theirs().length}>
-              <span class={`block mt-1 text-[13px] font-semibold ${MUTE}`}>Confirmed in the letter</span>
-              <ul class="list-disc pl-5"><For each={theirs()}>{([k, v]) => <li>{detailLabel(k) || k.replace(/_/g, " ")}: “{v}”</li>}</For></ul>
-            </Show>
-            <button type="button" class={`text-left ${LINK}`} disabled={busy()} onClick={() => open(() => openLetter(letter()))}>
-              Open the letter{letter().file_name ? ` (${letter().file_name})` : ""}
-            </button>
-          </Show>
-        </Row>
-        <Row label="Public source">
-          <Show when={hasSource(d().public_source)} fallback={sourceNeeded(d()) ? <None>Not recorded</None> : "None recorded. This type does not need one."}>
-            <PublicSource source={d().public_source} opening={busy()} onOpen={() => open(() => openLaunchSource(d().launch_id, d().public_source.file_name))} />
-          </Show>
-        </Row>
-        <Row label="Lawyer's conditions"><span class="whitespace-pre-wrap">{d().conditions || "None written on the OK on file."}</span></Row>
-        <Row label="Facebook Page">{d().page_name || <span class={MUTE}>Not chosen</span>}</Row>
+        <Show when={d().public_source?.url}><Row label="Already public here"><PublicSource source={d().public_source} /></Row></Show>
+        <Show when={d().page_name}><Row label="Facebook Page">{d().page_name}</Row></Show>
       </dl>
+    );
+  }
+
+  // Never blocks anything, so it has to be seen: the approver is the only check on these.
+  function LookAt() {
+    return (
+      <Show when={d().look_at?.length}>
+        <div class="mt-3 rounded-md border-2 border-[#E0A73A] bg-[#FBF3E2] dark:border-[#8a6a2a] dark:bg-[#E9AE5C]/10 px-3 py-2.5">
+          <h4 class="text-[15px] font-bold text-[#6d4b0c] dark:text-[#f3cf97]">Look at this before you approve</h4>
+          <ul class={`mt-1 list-disc pl-5 space-y-1 text-[14px] ${INK}`}><For each={d().look_at}>{(x) => <li class="break-words">{x}</li>}</For></ul>
+        </div>
+      </Show>
+    );
+  }
+
+  // Every size, price, amenity and the rest that the ad gives, as it was typed, and where.
+  function Details() {
+    return (
+      <Show when={d().details?.length}>
+        <div class="mt-3 rounded-md border-2 border-[#0866ff]/50 bg-[#e7f0ff]/60 dark:border-[#0866ff]/60 dark:bg-[#0866ff]/10 px-3 py-2.5">
+          <h4 class={`text-[15px] font-bold ${INK}`}>Details in this ad</h4>
+          <dl class="mt-1 divide-y divide-[#0866ff]/15">
+            <For each={d().details}>
+              {(x) => (
+                <div class="py-1.5 sm:grid sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-4">
+                  <dt class={`text-[14px] font-semibold ${MUTE}`}>{x.label}</dt>
+                  <dd class={`min-w-0 text-[14px] ${INK}`}>
+                    <For each={x.found}>
+                      {(f) => <p class="break-words"><b dir="auto">{f.text}</b> <span class={`text-[13px] ${MUTE}`}>{f.where}</span></p>}
+                    </For>
+                  </dd>
+                </div>
+              )}
+            </For>
+          </dl>
+        </div>
+      </Show>
     );
   }
 
@@ -153,7 +142,7 @@ export default function PreReraApproval(props) {
     return (
       <>
         <Show when={d().ads}>
-          <h4 class={`${props.onlyAd ? "" : "mt-4"} mb-1.5 ${H}`}>{d().ads.length === 1 ? "The ad, as it will run" : `The ${d().ads.length} ads, as they will run`}</h4>
+          <h4 class={`${props.onlyAd && !d().look_at?.length && !d().details?.length ? "" : "mt-4"} mb-1.5 ${H}`}>{d().ads.length === 1 ? "The ad, as it will run" : `The ${d().ads.length} ads, as they will run`}</h4>
           <Show when={d().ads.length} fallback={<p class={`text-[14px] ${MUTE}`}>No ad in this one.</p>}>
             <ul class="grid gap-3 lg:grid-cols-2">
               <For each={d().ads}>
@@ -207,7 +196,7 @@ export default function PreReraApproval(props) {
             <Show when={v().picture}><img src={mediaUrl(v().picture)} alt={`Picture of ${p.name}`} loading="lazy" class="max-h-56 rounded-md bg-black/5" /></Show>
             <Show when={p.v.is_video}>
               <p class={`mt-1 text-[13px] ${MUTE}`}>
-                This video's file is not on this server, so it can't be played here. Watch it in Meta Ads Manager before you tick.
+                This video's file is not on this server, so it can't be played here. Watch it in Meta Ads Manager before you approve.
               </p>
             </Show>
           </>

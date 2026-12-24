@@ -8,7 +8,13 @@ const [automationPending, setAutomationPending] = createSignal(0);
 const [killSwitchOn, setKillSwitchOn] = createSignal(false);
 export { automationPending, killSwitchOn };
 
-const ROLES = ["admin", "campaign_manager"];
+// Coordination approves nothing here, with one exception: somebody on the pre-RERA approval list. Only the
+// server knows who that is (`can_approve_pre_rera`). null until it was asked. Admins and campaign managers
+// have the tab in any case.
+const [approvesPreRera, setApprovesPreRera] = createSignal(null);
+export { approvesPreRera };
+
+const ROLES = ["admin", "campaign_manager", "coordination"];
 export const canSeeAutomation = () => {
   try {
     const auth = JSON.parse(localStorage.getItem("auth") || "{}");
@@ -28,7 +34,9 @@ export const refreshAutomationPending = async () => {
       const d = r?.data || {};
       setAutomationPending(Number(d.approvals_waiting || 0) + Number(d.suggestions_waiting || 0));
       setKillSwitchOn(!!d.kill_switch);
+      setApprovesPreRera(d.can_approve_pre_rera === true);
     } catch (err) {
+      setApprovesPreRera((was) => was ?? false);
       console.warn("[automation] pending refresh failed:", err?.message);
     } finally {
       inFlight = null;

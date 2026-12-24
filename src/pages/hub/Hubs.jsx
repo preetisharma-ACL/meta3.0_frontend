@@ -1,8 +1,10 @@
-import { TabbedPage, currentRole } from "../../components/crm/ui";
+import { Show, onMount } from "solid-js";
+import { Loading, TabbedPage, currentRole } from "../../components/crm/ui";
 import PilotListLine from "../../components/common/PilotListLine";
 import { CREATIVE_READ_ROLES, UNTAGGED_ROLES } from "../../services/creatives";
 import { PROPOSAL_ROLES, LIBRARY_ROLES } from "../../services/proposals";
 import ApprovalsPage from "../automation/ApprovalsPage";
+import { approvesPreRera, refreshAutomationPending } from "../../stores/automationPending";
 import BudgetGuard from "../budget/BudgetGuard";
 import BudgetGuardBoard from "../budget/BudgetGuardBoard";
 import AllowedBudget from "../budget/AllowedBudget";
@@ -62,19 +64,29 @@ const ACC = ["admin", "coordination", "campaign_manager"];
 // the old page renders instead, unchanged. The Budget Guard tab is open to
 // coordination and campaign managers too (read-only for decisions: only an
 // admin can decide, as before).
+//
+// AI actions is an admin's and a campaign manager's. A coordination login has it only when it is on the
+// pre-RERA approval list (24 Dec 2026), and then sees the pre-RERA campaigns in it and nothing else. The page
+// waits for that one answer, so that the tabs do not move after somebody started to read.
 const GuardTab = withFallback(BudgetGuardBoard, BudgetGuard, () => fetchBudgetGuardWatch(), "guard");
 const FundsTab = withFallback(FundRequestsCheckout, FundRequests, () => fetchMyPayer(), "funds");
 
-export const InboxApprovals = () => (
-  <TabbedPage
-    variant="pills"
-    tabs={[
-      { key: "ai", label: "AI actions", roles: AC, component: ApprovalsPage },
-      { key: "guard", label: "Budget Guard", roles: ACC, component: GuardTab },
-      { key: "funds", label: "Fund requests", roles: ["admin", "accounts", "campaign_manager"], component: FundsTab },
-    ]}
-  />
-);
+const onlyIfListed = () => currentRole() === "coordination";
+export const InboxApprovals = () => {
+  onMount(() => { if (onlyIfListed() && approvesPreRera() === null) refreshAutomationPending(); });
+  return (
+    <Show when={!onlyIfListed() || approvesPreRera() !== null} fallback={<Loading />}>
+      <TabbedPage
+        variant="pills"
+        tabs={[
+          { key: "ai", label: "AI actions", roles: ACC, component: ApprovalsPage, when: () => !onlyIfListed() || approvesPreRera() },
+          { key: "guard", label: "Budget Guard", roles: ACC, component: GuardTab },
+          { key: "funds", label: "Fund requests", roles: ["admin", "accounts", "campaign_manager"], component: FundsTab },
+        ]}
+      />
+    </Show>
+  );
+};
 
 // Inbox ▸ Alerts: admin and clients keep the notifications page; everyone else
 // gets the alerts panel they had at /cm-alerts.

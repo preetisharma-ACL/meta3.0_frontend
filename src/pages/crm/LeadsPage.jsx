@@ -32,8 +32,9 @@ import { preReraOf } from "../../components/prerera/preReraLogic";
 //   Client sales staff: only the leads assigned to them ("My Leads").
 //
 // Pre-RERA: AAJneeti staff have the filter (?pre_rera= in the address, sent with the list and with
-// the download) and the label on each lead. The client's own team has neither, only the note on the
-// leads it is about: registration is awaited, no booking, no payment, who the developer is.
+// the download) and the label on each lead. AAJneeti staff also have the note on the
+// leads it is about: registration is awaited, no booking, no payment, who the developer is. The client's
+// own team sees none of the three.
 const STAFF_TABS = [
   { key: "all", label: "All" },
   { key: "feedback_pending", label: "Feedback pending" },

@@ -122,7 +122,7 @@ export default function LeadFormPreview(props) {
               {pv().form_type === "more_volume" ? "More volume" : "Higher intent"} form, built from the brief: name, phone and city filled from the profile, {noBudget() ? "" : "the budget band from the project's prices, "}and the best time to call.
             </p>
             <Show when={noBudget() && type() !== EOI}>
-              <p class="text-[13px] text-[#5d6478] dark:text-gray-400 mb-2">There is no budget question on this form. Its choices may show only prices that the developer's letter confirms.</p>
+              <p class="text-[13px] text-[#5d6478] dark:text-gray-400 mb-2">There is no budget question on this form, because the project has no prices on file.</p>
             </Show>
             <Show when={noBudget() && type() === EOI}>
               <p class="text-[13px] text-[#5d6478] dark:text-gray-400 mb-2">There is no budget question on this form: its choices would show the price, and this type may not.</p>

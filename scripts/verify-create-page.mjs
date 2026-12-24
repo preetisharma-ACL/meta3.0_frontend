@@ -84,7 +84,7 @@ check("the RERA part is the first thing on the page, before the project's own se
 check("…with the project chosen or created there when none is linked", /<LaunchPanel[^]{0,400}onProject=\{linkProject\}/.test(page));
 check("the bar and the Create card both say why it can't be created yet", page.includes(`why: stopsText(stops(), "This can't be created yet.")`) && page.includes(`stopsText(stops(), "Claude can't create this yet.")`));
 check("the example for the ad text follows the chosen type", page.includes("textExample(") && page.includes("within the rules of the chosen type"));
-check("who approves it comes from the server's answer", page.includes("l().needs_admin ?"));
+check("who approves it comes from the server's answer", page.includes("whoApproves({ listed: l().needs_approver, names: pre()?.approvers })") && !page.includes("needs_admin"));
 const picker = src("../src/components/prerera/LaunchPanel.jsx");
 check("a new project is made with its type", picker.includes("property_type: n().property_type") && picker.includes("<TypeSelect"));
 check("the list and the approvals ask with the same filter", list.includes("preReraOf(") && approvals.includes("preReraOf("));
