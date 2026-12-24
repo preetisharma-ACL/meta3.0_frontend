@@ -1,16 +1,45 @@
 import PilotBadge from "../../components/common/PilotBadge";
 import { For, Show, createResource, createSignal } from "solid-js";
-import { decideAction, listApprovals } from "../../services/automation";
+import { useSearchParams } from "@solidjs/router";
+import { decideAction } from "../../services/automation";
 import { refreshAutomationPending } from "../../stores/automationPending";
-import { Badge, Button, Card, Empty, ErrorNote, Loading, PageHeader, ago, fmtRs, inputCls, useToast } from "../../components/crm/ui";
+import { Badge, Button, Card, Empty, ErrorNote, Loading, PageHeader, ago, currentRole, fmtRs, inputCls, useToast } from "../../components/crm/ui";
 import { KindBadge, MetricsLine } from "./shared";
-import { CHANGE_BADGE, CPL_SOURCE_LABEL, confirmCpl } from "../../services/launch";
+import { CHANGE_BADGE, CPL_SOURCE_LABEL, confirmCpl, launchApprovals } from "../../services/launch";
 import ApprovalCard from "../launch/ApprovalCard";
+import PreReraApproval from "../launch/PreReraApproval";
+import { ONLY_ADMIN, approveStop, noOverride, noOverrideText } from "../launch/preReraRules";
+import { tickLaunch } from "../../services/preRera";
+import { isAdmin } from "../../stores/currentUser";
+import Label from "../../components/prerera/Label";
+import Filter from "../../components/prerera/Filter";
+import { preReraOf } from "../../components/prerera/preReraLogic";
 
 // Inbox ▸ Approvals ▸ AI actions. What the system wants to do and is waiting on a
 // person for. Admin: all. Tier 1: whole team. Tier 2: own and juniors' clients.
+// A pre-RERA launch, or a change to a live pre-RERA campaign (24 Dec 2026), is approved by an admin only:
+// the row then carries what the admin reads and ticks first (`pre_rera_card`), and Approve stays off,
+// saying why, until nothing stands in the way. There is no way round it here.
 export default function ApprovalsPage() {
-  const [data, { refetch }] = createResource(() => listApprovals());
+  const [sp] = useSearchParams();
+  const [data, { refetch: read }] = createResource(() => preReraOf(sp) ?? "all", (f) => launchApprovals(f === "all" ? undefined : f));
+  const admin = () => isAdmin() || currentRole() === "admin";
+  // What the server said after a tick, by action id, over what came with the list: the page is not read
+  // again for a tick, so a video that is open stays where it is.
+  const [ticked, setTicked] = createSignal({});
+  const cardOf = (a) => (a.pre_rera_card ? { ...a.pre_rera_card, ...ticked()[a.id] } : null);
+  const refetch = async () => { await read(); setTicked({}); };
+  const stopOf = (a) => {
+    const d = cardOf(a);
+    return d ? approveStop({ state: d.error || !d.blockers ? "failed" : "ready", d, expected: true }) : "";
+  };
+  const giveTick = async (a, t) => {
+    const d = cardOf(a);
+    const r = await tickLaunch(d.launch_id, t.kind, d.change_id);
+    if (r?.data?.blockers) setTicked({ ...ticked(), [a.id]: r.data }); else await refetch();
+    toast.show("Ticked. Your name is kept with it.");
+    return true;
+  };
   const [notes, setNotes] = createSignal({});
   const [busy, setBusy] = createSignal(null);
   // Quick launches: the ideal CPL the approver confirms, by action id (until typed, the CM's number).
@@ -55,8 +84,9 @@ export default function ApprovalsPage() {
       <ul class="mt-1.5 space-y-1">
         <For each={p.a.launch_checks.unanswered}>{(c) => (
           <li class={`text-xs ${OPEN_CLS[c.level] || OPEN_CLS.unknown}`}>
-            <b>{OPEN_WORD[c.level] || "To answer"} · {c.title}:</b> {c.message}
-            <Show when={c.needs_admin}><span class="block">Only a Tier 1 manager or an admin can allow this, with a reason.</span></Show>
+            <b>{noOverride(c) ? "Blocks it" : OPEN_WORD[c.level] || "To answer"} · {c.title}:</b> {c.message}
+            <Show when={noOverride(c)}><span class="block">{noOverrideText(c)}</span></Show>
+            <Show when={c.needs_admin && !noOverride(c)}><span class="block">Only a Tier 1 manager or an admin can allow this, with a reason.</span></Show>
           </li>
         )}</For>
         <For each={p.a.launch_checks.answered}>{(c) => (
@@ -77,21 +107,23 @@ export default function ApprovalsPage() {
   return (
     <div class="px-4 sm:px-6 lg:px-8 py-6">
       <PageHeader title="AI actions waiting" sub="Approve to send the change to Meta now. Reject with a short reason: the system learns from it. Requests expire after 12 hours, except new campaigns, which wait until someone decides." />
+      <div class="mb-3 empty:hidden"><Filter /></div>
       <ErrorNote error={data.error} />
-      <Show when={!data.loading || data()} fallback={<Loading />}>
-        <Show when={data()?.data?.length} fallback={<Card><Empty>Nothing waiting. 🎉</Empty></Card>}>
+      <Show when={!data.error && (!data.loading || data())} fallback={<Show when={!data.error}><Loading /></Show>}>
+        <Show when={data()?.data?.length} fallback={<Card><Empty>{preReraOf(sp) ? "Nothing waiting that matches the pre-RERA filter." : "Nothing waiting. 🎉"}</Empty></Card>}>
           <div class="space-y-3">
             <For each={data().data}>
               {(a) => (
                 <Card class="p-4">
                   <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="min-w-0">
-                      <div class="flex items-center gap-2 mb-1">
+                      <div class="flex flex-wrap items-center gap-2 mb-1">
                         <Show when={a.launch_id} fallback={<KindBadge kind={a.kind} label={a.kind === "budget" ? `Budget ${fmtRs(a.previous_budget)} → ${fmtRs(a.proposed_budget)}` : a.kind_label} />}>
                           <Show when={a.change_id} fallback={<Badge tone="green">New campaign · {fmtRs(a.metrics?.daily_budget)}/day</Badge>}>
                             <Badge tone="navy">{CHANGE_BADGE[a.change_kind] || "Campaign change"}</Badge>
                           </Show>
                         </Show>
+                        <Label preRera={a.pre_rera} />
                         <span class="text-xs text-brand-grey">{ago(a.created_at)}</span>
                       </div>
                       <p class="font-semibold text-brand-ink dark:text-gray-100 truncate">{a.campaign_name}</p>
@@ -104,6 +136,9 @@ export default function ApprovalsPage() {
                       <Show when={a.guard_note}><p class="text-xs text-status-amber mt-0.5">{a.guard_note}</p></Show>
                       <Show when={a.launch_id} fallback={<MetricsLine metrics={a.metrics} />}>
                         <a class="text-sm font-semibold text-brand-crimson dark:text-brand-crimson-light" href={`/campaigns/launch?launch=${a.launch_id}`}>{a.change_id ? "Open the campaign and its changes →" : "Review the campaign: audience, ads and text →"}</a>
+                      </Show>
+                      <Show when={a.pre_rera_card}>
+                        <PreReraApproval d={cardOf(a)} admin={admin()} onTick={(t) => giveTick(a, t)} />
                       </Show>
                       {/* B14.2: the plan the campaign manager and Claude agreed before it was created, with the
                           points they disagreed on; and B14.3, whether Meta was asked for a cost cap. */}
@@ -134,7 +169,7 @@ export default function ApprovalsPage() {
                           here by the approver; for a change, or on an older server, the plain lines. */}
                       <Show when={a.launch_checks}>
                         <Show when={!a.launch_checks.change_id && a.launch_checks.launch_id} fallback={<ChecksBlock a={a} />}>
-                          <ApprovalCard id={a.launch_checks.launch_id} title="Checked before launch" toast={toast}
+                          <ApprovalCard id={a.launch_checks.launch_id} title="Checked before launch" toast={toast} version={ticked()[a.id]}
                             canAnswer={!!a.can_decide} onAnswered={() => refetch()}
                             class="mt-2 rounded-lg border border-brand-line dark:border-gray-600 p-2.5"
                             fallback={<ChecksBlock a={a} />} />
@@ -149,7 +184,13 @@ export default function ApprovalsPage() {
                         </div>
                       </Show>
                     </div>
-                    <Show when={a.can_decide} fallback={<Badge>View only</Badge>}>
+                    <Show when={a.can_decide} fallback={
+                      <Show when={a.pre_rera_card && !admin()} fallback={<Badge>View only</Badge>}>
+                        <p class="w-full sm:w-64 rounded-lg border border-brand-line dark:border-gray-600 p-2.5 text-sm font-semibold text-brand-ink dark:text-gray-100">
+                          {ONLY_ADMIN} <span class="block mt-0.5 font-normal text-[13px] text-brand-mute dark:text-gray-400">It is a pre-RERA campaign.</span>
+                        </p>
+                      </Show>
+                    }>
                       <div class="flex flex-col gap-2 w-full sm:w-64">
                         <Show when={a.launch_cpl}>
                           <div class="rounded-lg border border-brand-line dark:border-gray-600 p-2.5">
@@ -175,9 +216,13 @@ export default function ApprovalsPage() {
                             <Show when={a.launch_cpl.confirmed_by}><p class="text-xs text-status-green mt-1">Confirmed by {a.launch_cpl.confirmed_by}.</p></Show>
                           </div>
                         </Show>
-                        <Button kind="primary" disabled={busy() === a.id || (a.launch_cpl && !(Number(cplOf(a)) > 0))} onClick={() => act(a, true)}>
+                        <Button kind="primary" disabled={busy() === a.id || !!stopOf(a) || (a.launch_cpl && !(Number(cplOf(a)) > 0))}
+                          aria-describedby={stopOf(a) ? `stop-${a.id}` : undefined} onClick={() => act(a, true)}>
                           {a.launch_cpl ? "Confirm CPL and approve" : "Approve"}
                         </Button>
+                        <Show when={stopOf(a)}>
+                          <p id={`stop-${a.id}`} role="status" class="text-[13px] font-semibold text-brand-crimson dark:text-brand-crimson-light">{stopOf(a)}</p>
+                        </Show>
                         <input class={inputCls} placeholder="Reason, if rejecting" value={notes()[a.id] || ""}
                           onInput={(e) => setNotes({ ...notes(), [a.id]: e.currentTarget.value })} />
                         <Button kind="danger" disabled={busy() === a.id || (notes()[a.id] || "").trim().length < 3} onClick={() => act(a, false)}>Reject</Button>

@@ -29,6 +29,8 @@ import { AdSlot } from "./LaunchEditor";
 import PrelaunchList, { PreviewBanner } from "./Prelaunch";
 import LeadFormPreview from "./LeadFormPreview";
 import { AUTOFILL_CHANGE, AUTOFILL_TARGET, autofillText, canFill, slotsFrom, suggestedCplText } from "./launchFixes";
+import { createStops, stopsText, textExample } from "./preReraRules";
+import LaunchPanel from "../../components/prerera/LaunchPanel";
 import { Audience } from "./parts";
 import AboutChip from "../../components/kb/AboutChip";
 import MetaShell, { AajneetiMark } from "./meta/MetaShell";
@@ -228,7 +230,7 @@ export default function CreatePage(props) {
       <Switch fallback={p.children}>
         <Match when={modeOf(p.s) === "describe"}>
           <textarea class={inputCls + " min-h-[76px]"} disabled={!editable() || busy() === `describe:${p.s}`} value={words[p.s] ?? ""}
-            placeholder={DESCRIBE_HINT[p.s] || "Say what you want in your own words"}
+            placeholder={(p.s === "text" && pre()?.type && "Say what the ad should tell people, within the rules of the chosen type") || DESCRIBE_HINT[p.s] || "Say what you want in your own words"}
             onInput={(e) => setWords(p.s, e.currentTarget.value)} onBlur={() => describe(p.s)} />
           <p class="mt-1 text-xs text-[#8f96ad]">
             {busy() === `describe:${p.s}` ? "Sending to Claude…" : "When you click away, Claude reads this and fills the section. Remove anything it got wrong."}
@@ -317,6 +319,11 @@ export default function CreatePage(props) {
   const plan = () => l()?.plan;
   const problems = () => l()?.problems || [];
   const [leadForm, setLeadForm] = createSignal(false);     // the lead-form preview (Fix 3)
+  // The RERA rule (24 Dec 2026): what the server says about this launch's project, null when it does not
+  // apply. Claude's Create button in the chat is refused by the server for the same reasons.
+  const [pre, setPre] = createSignal(null);
+  const stops = () => (editable() ? createStops(pre()) : []);
+  const linkProject = (name) => { set("project_nomen", name); return save(["project_nomen"]); };
 
   // ---------------------------------------------------------------- Fix 2: auto-fill
   // Once, when the client and the project are both set: last-used values into EMPTY fields only, each
@@ -482,6 +489,7 @@ export default function CreatePage(props) {
           left: l().campaign_name
             ? `Draft: ${l().campaign_name}. Claude creates it in the chat when the plan is agreed.`
             : "Fill in the project and the budget to see the campaign name.",
+          why: stopsText(stops(), "This can't be created yet."),
         }}
       >
         <ErrorNote error={err()} />
@@ -492,9 +500,15 @@ export default function CreatePage(props) {
           </div>
         </Show>
         <div class="min-w-0">
+            {/* The RERA rule: the project first, then its type, then what a project with no RERA number needs */}
+            <Show when={["draft", "failed", "rejected", "waiting_approval"].includes(l().status)}>
+              <LaunchPanel id={props.id} version={ver()} editable={editable()} approving={l().status === "waiting_approval"}
+                projects={o().projects} projectName={f.project_nomen} onProject={linkProject} onData={setPre} toast={toast}
+                onChanged={() => { load(); told(); }} />
+            </Show>
             {/* Fix 1: every blocker and warning at once, with the button that fixes each */}
             <Show when={editable() && l().project_id}>
-              <PrelaunchList clientId={l().client_id} projectId={l().project_id} launchId={props.id} version={ver()} toast={toast}
+              <PrelaunchList clientId={l().client_id} projectId={l().project_id} launchId={props.id} version={ver()} toast={toast} panel={pre()}
                 adAccountId={f.ad_account_id} onLeadForm={() => setLeadForm(true)} onChanged={() => { load(); told(); }} />
             </Show>
             <Section s="project" needed={!f.project_nomen}>
@@ -648,7 +662,7 @@ export default function CreatePage(props) {
             <Section s="text" needed={!f.primary_text}>
               <Field label="Primary text">
                 <textarea class={inputCls + " min-h-[96px]"} disabled={!editable()} value={f.primary_text}
-                  placeholder="e.g. 3 BHK homes in Ghaziabad from ₹85 L. Possession 2027. Book your site visit."
+                  placeholder={textExample(l().pre_rera_type)}
                   onInput={(e) => set("primary_text", e.currentTarget.value)} onChange={() => save(["primary_text"])} />
               </Field>
               <div class="grid sm:grid-cols-3 gap-x-4">
@@ -675,7 +689,7 @@ export default function CreatePage(props) {
               <Show when={plan()} fallback={
                 <p class="text-sm text-[#5d6478] dark:text-gray-400">
                   Talk it through with Claude on the right. When you have agreed, Claude posts the “Plan we agreed” card and then
-                  offers “Create paused in Meta” in the chat. It goes live only after a Tier 1 manager or an admin approves it.
+                  offers “Create paused in Meta” in the chat. It goes live only after {l().needs_admin ? "an admin approves it, because it is a pre-RERA campaign" : "a Tier 1 manager or an admin approves it"}.
                 </p>
               }>
                 <div class="rounded-lg border border-[#e3e5ee] dark:border-gray-600 p-3">
@@ -693,6 +707,11 @@ export default function CreatePage(props) {
                   </Show>
                 </div>
               </Show>
+              <Show when={stops().length}>
+                <p class="mt-3 rounded-lg border border-[#f3c7c3] dark:border-[#6b2f2b] px-3 py-2 text-[13px] font-semibold text-[#d93025] dark:text-[#f28b82]" role="status">
+                  {stopsText(stops(), "Claude can't create this yet.")} It is all in the RERA part at the top of this page.
+                </p>
+              </Show>
               <Show when={editable() && problems().length}>
                 <div class="mt-3 rounded-lg bg-[#fbe9ea] dark:bg-red-900/20 px-3 py-2">
                   <p class="text-xs font-semibold text-[#d93025]">Before it can be created ({problems().length})</p>
@@ -704,7 +723,7 @@ export default function CreatePage(props) {
               </Show>
             </Card>
             <Show when={["draft", "failed", "rejected", "waiting_approval"].includes(l().status)}>
-              <Checklist id={props.id} toast={toast} canEdit={editable()} version={ver()} source="form"
+              <Checklist id={props.id} toast={toast} canEdit={editable()} version={ver()} source="form" panel={pre()}
                 canAnswer={l().status === "waiting_approval" && ["admin", "campaign_manager"].includes(currentRole())}
                 onAnswered={(probs) => {
                   if (l().status === "waiting_approval") return load();
@@ -715,7 +734,7 @@ export default function CreatePage(props) {
           </div>
 
       </MetaShell>
-      <LeadFormPreview open={leadForm()} launchId={props.id} toast={toast} onClose={() => setLeadForm(false)}
+      <LeadFormPreview open={leadForm()} launchId={props.id} preReraType={l().pre_rera_type || ""} toast={toast} onClose={() => setLeadForm(false)}
         onAttached={() => { load(); told(); }} />
       <toast.View />
     </Show>

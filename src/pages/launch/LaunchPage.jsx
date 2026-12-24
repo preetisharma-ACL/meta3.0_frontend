@@ -9,6 +9,9 @@ import LaunchEditor from "./LaunchEditor";
 import { PreviewBanner } from "./Prelaunch";
 import MetaAssets from "./MetaAssets";
 import Rejections from "./Rejections";
+import Filter from "../../components/prerera/Filter";
+import Label from "../../components/prerera/Label";
+import { preReraOf } from "../../components/prerera/preReraLogic";
 import { TONE_CLASS, mineByDefault, rowName, rowOpens, showResults } from "../../utils/createCampaign";
 
 // Campaigns ▸ Launch campaign. A CM builds a new Meta lead campaign here (client,
@@ -48,7 +51,9 @@ function LaunchList(props) {
   const [filter, setFilter] = createSignal("");
   // B14.4 "My campaigns": on for a campaign manager to start with.
   const [mine, setMine] = createSignal(mineByDefault(currentRole()));
-  const [data] = createResource(() => [filter(), mine()], ([f, m]) => listLaunches(f || undefined, m));
+  // The one pre-RERA filter: kept in the page address (?pre_rera=), the same on every list.
+  const [sp] = useSearchParams();
+  const [data] = createResource(() => [filter(), mine(), preReraOf(sp)], ([f, m, pre]) => listLaunches(f || undefined, m, pre));
   const [opts] = createResource(() => launchOptions());
   // Campaigns ▸ a client ▸ "+ Launch campaign for this client" arrives as ?client=<id>: the New
   // campaign box opens with that client already chosen.
@@ -156,6 +161,7 @@ function LaunchList(props) {
             </button>
           )}
         </For>
+        <Filter />
         <label class="ml-auto inline-flex items-center gap-2 text-sm text-brand-mute dark:text-gray-300" title="Only the campaigns you started">
           <input type="checkbox" checked={mine()} onChange={(e) => setMine(e.currentTarget.checked)} />
           My campaigns
@@ -166,7 +172,8 @@ function LaunchList(props) {
         <Show when={!data.loading || data()} fallback={<Loading />}>
           <Show when={data()?.data?.length} fallback={
             <Empty>
-              {mine() ? "None of yours here. Untick “My campaigns” to see everyone's, or press " : "No campaigns here yet. Press "}
+              {preReraOf(sp) ? "Nothing here with this pre-RERA filter. Choose All to see the rest, or press "
+                : mine() ? "None of yours here. Untick “My campaigns” to see everyone's, or press " : "No campaigns here yet. Press "}
               “{canLaunchByChat() ? "Create new campaign" : "New campaign"}” to start one.
             </Empty>
           }>
@@ -179,6 +186,7 @@ function LaunchList(props) {
                     {rowName(r)}
                     <Show when={r.create_page}> <Badge tone="navy">With Claude</Badge></Show>
                     <Show when={r.quick && !r.create_page}> <Badge tone="navy">Quick</Badge></Show>
+                    <Show when={r.pre_rera}> <Label preRera={r.pre_rera} /></Show>
                   </span>
                 ) },
                 { key: "client_name", label: "Client", render: (r) => (

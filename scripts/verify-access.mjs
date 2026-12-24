@@ -122,6 +122,24 @@ for (const p of PAGES) {
   check(`the route opens ${p.page}`, guard.page === p.page, `opens ${guard.page}`);
 }
 
+// ── pre-RERA: the server's answer is apps/prerera/views.py and project_views.py ──
+// Clients, sales and creative never see any of it; accounts only sees the types' names.
+const PRE_RERA = [
+  { name: "RERA status", path: "/rera-status", page: "MarkRera", roles: ["admin", "coordination", "campaign_manager"] },
+  { name: "Pre-RERA settings", path: "/pre-rera-settings", page: "PreReraSettings", roles: ["admin"] },
+];
+for (const p of PRE_RERA) {
+  console.log(`\nPre-RERA: ${p.name} (${p.path})`);
+  const inMenu = menuRoles(p.path);
+  const guard = guardOf(p.path);
+  sameRoles("menu roles", inMenu, p.roles);
+  sameRoles("route guard roles", guard.roles, p.roles);
+  check(`the route opens ${p.page}`, guard.page === p.page, `opens ${guard.page}`);
+  for (const role of ["client", "client_staff", "sales", "creative", "accounts"]) {
+    check(`${role} gets neither the row nor the page`, !!inMenu && !!guard.roles && !inMenu.includes(role) && !guard.roles.includes(role));
+  }
+}
+
 // ── row 28: the page has a tab for everyone it lets in ───────────────────────
 const hubConsts = roleConstants(hubs);
 const tabsOf = (name) => {

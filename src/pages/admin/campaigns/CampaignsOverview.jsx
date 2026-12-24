@@ -20,6 +20,9 @@ import AllCampaigns from "./AllCampaigns";
 import BulkCampaignOperations from "../cm/BulkCampaignOperations";
 import { boxOn, boxPatch, plural } from "./overviewLogic";
 import AskIdealCpl from "../../../components/cpl/AskIdealCpl";
+import PreReraFilter from "../../../components/prerera/Filter";
+import PreReraLabel from "../../../components/prerera/Label";
+import { preReraOf } from "../../../components/prerera/preReraLogic";
 
 // Campaigns ▸ the dashboard. Alok, 14 Dec 2026: "Instead of all 18,679 campaigns in a list, show
 // them client-wise and project-wise, with how many campaigns are running for each. Load only the
@@ -181,6 +184,7 @@ function Highlights(props) {
             {(t) => (
               <div class={line} onClick={() => open(t)}>
                 <p class="text-[13.5px] font-semibold text-[#141826] dark:text-gray-100 truncate">{t.name}</p>
+                <PreReraLabel preRera={t.pre_rera} class="my-0.5" />
                 <p class="text-[12px] text-[#8f96ad] truncate">{where(t)}</p>
                 <p class="text-[12.5px] text-[#5d6478] dark:text-gray-400 tabular-nums">
                   {fmtInt(t.leads)} leads · {fmtRs(t.cpl)} (ideal {fmtRs(t.ideal_cpl)})
@@ -202,6 +206,7 @@ function Highlights(props) {
             {(a) => (
               <div class={line} onClick={() => open(a)}>
                 <p class="text-[13.5px] font-semibold text-[#141826] dark:text-gray-100 truncate">{a.name}</p>
+                <PreReraLabel preRera={a.pre_rera} class="my-0.5" />
                 <Show when={a.kind === "campaign"}>
                   <p class="text-[12px] text-[#8f96ad] truncate">{where(a)}</p>
                 </Show>
@@ -405,15 +410,19 @@ export default function CampaignsOverview() {
   };
   const bare = ({ _k, ...p }) => p;
 
-  // The strip and the panels follow the range and the viewer only. Typing in the search box or
-  // changing the sort must not send them back to the server.
-  const base = createMemo(() => ({ ...rangeOf(sp), _k: `${scopeKey()}|${nonce()}` }));
+  // The strip and the panels follow the range, the viewer and the pre-RERA filter only, so every
+  // number on the page counts the same campaigns. Typing in the search box or changing the sort must
+  // not send them back to the server.
+  const everyone = createMemo(() => ({ ...rangeOf(sp), _k: `${scopeKey()}|${nonce()}` }));
+  const base = createMemo(() => ({ ...everyone(), pre_rera: preReraOf(sp) }));
   const [summary] = createResource(base, guard((p) => overviewSummary(bare(p))));
   const [highlights] = createResource(
     () => (isList() || view() === "manager" ? base() : null),
     guard((p) => overviewHighlights({ ...bare(p), limit: 3 })));
   const [managers] = createResource(
-    () => (view() === "manager" || (isGlobal && isList()) ? base() : null),
+    // Above a list these are only the choices of the "campaign manager" box: the pre-RERA filter must
+    // not take the one that is picked out of it.
+    () => (view() === "manager" ? base() : isGlobal && isList() ? everyone() : null),
     guard((p) => overviewManagers(bare(p))));
 
   // The rows: page one from the server, later pages added underneath as you scroll.
@@ -539,13 +548,17 @@ export default function CampaignsOverview() {
           fallback={<OldCampaignsPage view={view()} canBulk={BULK_ROLES.includes(role)} onView={(v) => set({ view: v })} />}>
       <div class="p-4 md:p-6 max-w-[1500px] mx-auto">
         {/* Mock-up 1, top to bottom: the title with the range chips beside it, the eight totals,
-            then the tabs with the list's search and filters. Bulk changes is a tool of its own
-            and has no range, so it shows neither the chips nor the totals. */}
+            then the tabs with the list's search and filters. The pre-RERA filter sits beside the
+            chips because everything under it follows it. Bulk changes is a tool of its own and has
+            no range, so it shows neither the chips nor the totals. */}
         <div class="flex flex-wrap items-start justify-between gap-x-4">
           <PageHeader title="Campaigns" sub={subtitle()} />
           <Show when={view() !== "bulk"}>
             <div class="mb-4 ml-auto">
-              <RangeChips sp={sp} onRange={(patch) => set({ ...patch, lpage: undefined })} />
+              <div class="flex flex-wrap items-start justify-end gap-2">
+                <PreReraFilter clear={{ lpage: undefined }} />
+                <RangeChips sp={sp} onRange={(patch) => set({ ...patch, lpage: undefined })} />
+              </div>
               <p class="mt-1.5 text-right text-[12.5px] text-[#8f96ad]">
                 Older campaigns load only when you pick a longer range.
               </p>
@@ -621,9 +634,9 @@ export default function CampaignsOverview() {
                       )}
                     </For>
                     <span class="ml-auto flex flex-wrap items-center gap-3">
-                      <Show when={sp.attention === "1" || sp.no_ideal === "1" || sp.cm}>
+                      <Show when={sp.attention === "1" || sp.no_ideal === "1" || sp.cm || preReraOf(sp)}>
                         <button class="text-[12.5px] font-semibold text-[#990010] hover:underline"
-                                onClick={() => set({ attention: undefined, no_ideal: undefined, cm: undefined })}>
+                                onClick={() => set({ attention: undefined, no_ideal: undefined, cm: undefined, pre_rera: undefined })}>
                           {sp.attention === "1" ? "Showing: needs attention · " : ""}
                           {sp.no_ideal === "1" ? "Showing: no ideal CPL · " : ""}Clear filters
                         </button>
@@ -639,7 +652,7 @@ export default function CampaignsOverview() {
                   <Show when={firstPage()} fallback={<Show when={!firstPage.error}><Loading /></Show>}>
                     <Show when={rows().length} fallback={
                       <Empty>
-                        {sp.search || sp.status || sp.cm || sp.attention || sp.no_ideal
+                        {sp.search || sp.status || sp.cm || sp.attention || sp.no_ideal || preReraOf(sp)
                           ? "Nothing matches. Clear the search or a filter."
                           : "No campaigns ran in this period. Try 90 days or All time."}
                       </Empty>
@@ -662,7 +675,11 @@ export default function CampaignsOverview() {
 
                 <Show when={view() === "manager"}>
                   <Show when={managers()} fallback={<Show when={!managers.error}><Loading /></Show>}>
-                    <Show when={managers().data?.length} fallback={<Empty>No campaign manager has a client with campaigns in this period.</Empty>}>
+                    <Show when={managers().data?.length} fallback={<Empty>
+                      {preReraOf(sp)
+                        ? "No campaign manager has a campaign that matches the pre-RERA filter in this period."
+                        : "No campaign manager has a client with campaigns in this period."}
+                    </Empty>}>
                       <ManagerList rows={managers().data}
                                    onPick={(r) => set({ view: undefined, cm: String(r.user_id) })} />
                     </Show>

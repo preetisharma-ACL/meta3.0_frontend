@@ -78,5 +78,16 @@ check("the page has no Create button of its own: Create is Claude's card after t
 const approvals = src("../src/pages/automation/ApprovalsPage.jsx");
 check("the approval card shows the plan and the points disagreed on", approvals.includes("Plan we agreed") && approvals.includes("Points we disagreed on"));
 
+console.log("\nA project with no RERA number (24 Dec 2026)");
+const panelAt = page.indexOf("<LaunchPanel"), listAt = page.indexOf("<PrelaunchList"), formAt = page.indexOf('<Section s="project"');
+check("the RERA part is the first thing on the page, before the project's own section", panelAt > 0 && panelAt < listAt && listAt < formAt);
+check("…with the project chosen or created there when none is linked", /<LaunchPanel[^]{0,400}onProject=\{linkProject\}/.test(page));
+check("the bar and the Create card both say why it can't be created yet", page.includes(`why: stopsText(stops(), "This can't be created yet.")`) && page.includes(`stopsText(stops(), "Claude can't create this yet.")`));
+check("the example for the ad text follows the chosen type", page.includes("textExample(") && page.includes("within the rules of the chosen type"));
+check("who approves it comes from the server's answer", page.includes("l().needs_admin ?"));
+const picker = src("../src/components/prerera/LaunchPanel.jsx");
+check("a new project is made with its type", picker.includes("property_type: n().property_type") && picker.includes("<TypeSelect"));
+check("the list and the approvals ask with the same filter", list.includes("preReraOf(") && approvals.includes("preReraOf("));
+
 console.log(failures ? `\n${failures} check(s) FAILED.` : "\nAll Create new campaign checks passed.");
 process.exit(failures ? 1 : 0);

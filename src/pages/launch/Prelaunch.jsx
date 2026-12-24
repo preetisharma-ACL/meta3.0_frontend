@@ -10,7 +10,13 @@
 // It reads itself again whenever `version` moves (every time the server sends the draft back), or
 // shows the list it is given (`data`: the chat's draft row carries the same dict as `prelaunch`).
 // While the server's switch is off (`enabled: false`, or 404 on an older server) nothing is drawn.
-import { For, Show, createEffect, createResource, createSignal, on } from "solid-js";
+//
+// The RERA rule's own lines (24 Dec 2026, keys rera_* and pre_rera_*) are in the same list, with a button
+// that goes to the place where each is sorted out: the RERA part of this page (components/prerera/
+// LaunchPanel.jsx), the page where projects are marked, or the admin settings. Nobody can allow or tick
+// one here, an admin included. `panel` is that part's own answer when it is on this page: it lists them
+// already, so they are one line here (foldRera).
+import { For, Show, createEffect, createMemo, createResource, createSignal, on } from "solid-js";
 import { Badge, Button, currentRole, inputCls } from "../../components/crm/ui";
 import { prelaunch, prelaunchAction } from "../../services/launch";
 import { fetchFundAccounts } from "../../services/fundRequests";
@@ -21,6 +27,8 @@ import {
   LEVEL_TONE, PREVIEW_BANNER, actionAskText, actionLabel, canPressAction, moneyLine, postsToPrelaunch,
   prelaunchVisible, showPreviewBanner, topUpLabel, topUpOff, whyNew,
 } from "./launchFixes";
+import { foldRera, goToPart, isPreReraAction, isPreReraKey, launchScope, partOf } from "./preReraRules";
+import { ReraLine, SETTINGS_HREF, markHref } from "../../components/prerera/LaunchPanel";
 
 const DOT = { crimson: "bg-[#990010]", gold: "bg-[#B07A14]" };
 const TEXT = { crimson: "text-[#990010]", gold: "text-[#B07A14]" };
@@ -54,7 +62,9 @@ export default function PrelaunchList(props) {
   );
   createEffect(on(() => props.data, () => setOver(null), { defer: true }));
   const cur = () => over() ?? (props.data !== undefined ? props.data : local());
-  const blockers = () => cur()?.blockers || [];
+  const fold = createMemo(() => foldRera(cur()?.blockers, props.panel));
+  const blockers = () => fold().lines;
+  const blocks = () => blockers().length + fold().n;
   const warnings = () => cur()?.warnings || [];
   const money = () => cur()?.money || null;
   const clientId = () => props.clientId ?? cur()?.inputs?.client_id ?? null;
@@ -137,12 +147,30 @@ export default function PrelaunchList(props) {
               </div>
             </Show>
           </Show>
+          <Show when={isPreReraAction(a().kind)}>
+            <PreReraAction action={a()} item={p.item} />
+          </Show>
           <Show when={postsToPrelaunch(a().kind) && a().kind !== "add_rera"}>
             <Button class="!min-h-[32px] !px-3 text-xs" disabled={!!busy()} onClick={() => run(a())}>
               {busy() === a().kind ? "Working…" : actionLabel(a())}
             </Button>
           </Show>
         </Show>
+      </Show>
+    );
+  };
+  // The RERA rule's buttons: they open the page, or the part of this page, where the thing is done.
+  const PRE_BTN = "inline-flex items-center justify-center min-h-[36px] px-3 rounded-[10px] text-[13px] font-semibold border border-[#e3e5ee] dark:border-gray-600 bg-white dark:bg-gray-800 text-[#141826] dark:text-gray-100";
+  const PreReraAction = (p) => {
+    const href = () => (p.action.kind === "mark_rera" ? markHref(p.action.payload?.project_id ?? projectId())
+      : p.action.kind === "pre_rera_settings" ? SETTINGS_HREF : "");
+    const go = () => {
+      // The RERA part is not on this page (a chat without the draft panel): it is on the launch's own page.
+      if (!goToPart(launchScope(launchId()), partOf(p.item)) && launchId() != null) window.open(`/campaigns/launch?launch=${launchId()}`, "_blank", "noopener");
+    };
+    return (
+      <Show when={href()} fallback={<button type="button" class={PRE_BTN} onClick={go}>{actionLabel(p.action) || "Show me where"}</button>}>
+        <a class={PRE_BTN} href={href()} target="_blank" rel="noopener">{actionLabel(p.action) || "Open"} (new tab)</a>
       </Show>
     );
   };
@@ -167,11 +195,12 @@ export default function PrelaunchList(props) {
             <div class="flex items-center gap-2 flex-wrap">
               <span class="text-sm font-semibold text-[#141826] dark:text-gray-100">{p.item.title}</span>
               <Badge tone={tone()}>{p.item.level === "block" ? "Blocks the launch" : "Worth a look"}</Badge>
-              <Show when={p.item.needs_admin}><Badge tone="slate">Needs admin</Badge></Show>
+              {/* a line of the RERA rule is nobody's to allow, so it never says "Needs admin" */}
+              <Show when={p.item.needs_admin && !isPreReraKey(p.item.key)}><Badge tone="slate">Needs admin</Badge></Show>
             </div>
-            <p class={`text-sm mt-0.5 ${TEXT[tone()]}`}>{p.item.message}</p>
+            <p class={`text-sm mt-0.5 ${TEXT[tone()]} ${isPreReraKey(p.item.key) ? "dark:text-red-300" : ""}`}>{p.item.message}</p>
             <Show when={whyNew(p.item)}><p class="text-xs text-[#8f96ad] mt-0.5">{whyNew(p.item)}</p></Show>
-            <Show when={p.item.action}><div class="mt-1.5"><ActionButton action={p.item.action} /></div></Show>
+            <Show when={p.item.action}><div class="mt-1.5"><ActionButton action={p.item.action} item={p.item} /></div></Show>
           </div>
         </div>
       </li>
@@ -183,19 +212,20 @@ export default function PrelaunchList(props) {
       <div class={`rounded-xl border border-[#e3e5ee] dark:border-gray-700 bg-white dark:bg-gray-900 ${props.compact ? "p-3 mb-3" : "p-4 mb-4"} ${props.class ?? ""}`}>
         <div class="flex items-center gap-2 flex-wrap mb-1">
           <h2 class={`${props.compact ? "text-sm" : "text-base"} font-bold text-[#141826] dark:text-gray-50`}>Before launch</h2>
-          <Show when={blockers().length}><Badge tone="crimson">{blockers().length} block{blockers().length === 1 ? "s" : ""} it</Badge></Show>
+          <Show when={blocks()}><Badge tone="crimson">{blocks()} block{blocks() === 1 ? "s" : ""} it</Badge></Show>
           <Show when={warnings().length}><Badge tone="gold">{warnings().length} worth a look</Badge></Show>
-          <Show when={!blockers().length && !warnings().length}><Badge tone="green">Nothing in the way</Badge></Show>
+          <Show when={!blocks() && !warnings().length}><Badge tone="green">Nothing in the way</Badge></Show>
         </div>
-        <Show when={blockers().length || warnings().length}>
+        <Show when={blocks() || warnings().length}>
           <ul>
+            <Show when={fold().n}><ReraLine n={fold().n} scope={launchScope(launchId())} /></Show>
             <For each={blockers()}>{(it) => <Item item={it} />}</For>
             <For each={warnings()}>{(it) => <Item item={it} />}</For>
           </ul>
         </Show>
         {/* Fix 8: balance and wallet on one line, with the two money buttons */}
         <Show when={money() && moneyLine(money())}>
-          <div class={`flex flex-wrap items-center gap-2 ${blockers().length || warnings().length ? "mt-2 pt-2 border-t border-[#e3e5ee] dark:border-gray-700" : ""}`}>
+          <div class={`flex flex-wrap items-center gap-2 ${blocks() || warnings().length ? "mt-2 pt-2 border-t border-[#e3e5ee] dark:border-gray-700" : ""}`}>
             <p class={`text-xs ${money().enough === false ? "text-[#990010] font-semibold" : "text-[#5d6478] dark:text-gray-400"}`}>{moneyLine(money())}</p>
             <Show when={money().request_funds}>
               <Button class="!min-h-[28px] !px-2.5 text-xs" onClick={() => openFunds(money().request_funds)}>Request funds</Button>

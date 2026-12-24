@@ -31,6 +31,11 @@ import {
 import { scopeKey } from "../stores/cmScope";
 import { currentUser } from "../stores/currentUser";
 import AboutChip from "../components/kb/AboutChip";
+import { useSearchParams } from "@solidjs/router";
+import PreReraFilter, { FilterNote, usePreRera } from "../components/prerera/Filter";
+import PreReraLabel from "../components/prerera/Label";
+import { currentRole } from "../components/crm/ui";
+import { TYPE_COLUMN, hasTypeColumn, typeCell } from "../components/prerera/preReraLogic";
 
 const logoUrl = "/logo.webp";
 
@@ -81,6 +86,10 @@ export default function CMDailyReport() {
   const [clientOpen, setClientOpen] = createSignal(false);
   const [statusFilter, setStatusFilter] = createSignal("all"); // all | active | paused
   const [activePreset, setActivePreset] = createSignal(null);
+  // The pre-RERA filter, ?pre_rera= in the address. It goes with the one request, so the table, its
+  // totals and every download count the same campaigns.
+  const [, setSp] = useSearchParams();
+  const preRera = usePreRera();
 
   // ── Report state ──────────────────────────────────────────────────────────
   const [report, setReport] = createSignal(null); // { client, projects, from, to }
@@ -304,6 +313,12 @@ export default function CMDailyReport() {
   // when the "Include raw" toggle is on. Off → client-facing report (no raw).
   const showRaw = () => includeRaw();
 
+  // "Pre-RERA type" beside the project name, in every file and in the preview, which mirrors the PDF.
+  // It follows the same tick as the raw columns: off = a report for the client, and a client never
+  // sees a pre-RERA type. A client login's own files never have it. On the screen the label itself
+  // stands beside the project name, so the table there has no such column.
+  const showType = () => hasTypeColumn(currentRole(), { forClient: !showRaw() });
+
   // ── The hybrid net view ───────────────────────────────────────────────────
   // The same change, the same fields and the same gate as /daily-reports, for
   // the reason this file shares its cell reader in the first place: a CM and
@@ -418,7 +433,7 @@ export default function CMDailyReport() {
   // The summary rides on the same response, so the client's type and S.C rate
   // can no longer disagree with the figures they qualify: they arrived
   // together, for this client, for this range.
-  const generate = async () => {
+  const generate = async (matching = preRera()) => {
     if (!canGenerate()) return;
     const client = selectedClient();
     const from = fromDate();
@@ -431,6 +446,7 @@ export default function CMDailyReport() {
         startDate: from,
         endDate: to,
         clientNomenId: client.client_nomen_id,
+        preRera: matching,
       });
       const summary = res?.meta?.report_summary ?? null;
       // Only the states that are actually wrong get a console line. A CPL
@@ -457,6 +473,7 @@ export default function CMDailyReport() {
         to,
         ledger: readDashboardLedger(res),
         summary,
+        preRera: matching,               // what this report counts, whatever the box says later
       });
     } catch (err) {
       console.error("[CMDailyReport] ledger failed:", err);
@@ -475,6 +492,7 @@ export default function CMDailyReport() {
       setFromDate("");
       setToDate("");
       setStatusFilter("all");
+      setSp({ pre_rera: undefined });
       setActivePreset(null);
       setReport(null);
       setGenError(false);
@@ -515,6 +533,7 @@ export default function CMDailyReport() {
       rows.push({
         projectId: row.projectId,
         projectName: row.projectName,
+        preRera: row.wire?.pre_rera,      // the label on the screen; in files see showType
         ...rowCells(row.wire),
       });
     }
@@ -609,11 +628,13 @@ export default function CMDailyReport() {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/(^-|-$)/g, "");
-    return `daily-report-${name}-${today()}`;
+    // A report of some campaigns only says so in its file name.
+    return `daily-report-${name}-${today()}${report()?.preRera ? "-filtered" : ""}`;
   };
 
   const exportColumns = () => {
     const cols = ["Date", "Project"];
+    if (showType()) cols.push(TYPE_COLUMN);
     if (showRaw()) cols.push("Meta Leads", "Fed Leads");
     cols.push(leadsColLabel());
     if (showReplaced()) cols.push("Replaced", billableColLabel());
@@ -663,8 +684,13 @@ export default function CMDailyReport() {
       base.push(exp(r.billedAmount), exp(r.billedGst), exp(r.billedInclGst));
     return base;
   };
-  const exportRow = (r) => [dateCellLabel(), r.projectName, ...exportCells(r)];
-  const exportTotalsRow = () => ["TOTAL", "", ...exportCells(totals())];
+  const exportRow = (r) => [
+    dateCellLabel(),
+    r.projectName,
+    ...(showType() ? [typeCell(r.preRera)] : []),
+    ...exportCells(r),
+  ];
+  const exportTotalsRow = () => ["TOTAL", "", ...(showType() ? [""] : []), ...exportCells(totals())];
 
   const triggerDownload = (blob, filename) => {
     const url = URL.createObjectURL(blob);
@@ -714,7 +740,7 @@ export default function CMDailyReport() {
       ...rows.map(exportRow),
       exportTotalsRow(),
     ].map(safeRow));
-    ws["!cols"] = exportColumns().map((_, i) => ({ wch: i === 1 ? 28 : 16 }));
+    ws["!cols"] = exportColumns().map((c, i) => ({ wch: i === 1 || c === TYPE_COLUMN ? 28 : 16 }));
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Daily Report");
     XLSX.writeFile(wb, `${exportFileBase()}.xlsx`);
@@ -725,7 +751,7 @@ export default function CMDailyReport() {
   // rendered — at 900px the two extra replacement columns squeezed the money
   // headers into three-line wraps. Scale off the real column count rather than
   // a single flag, now that Client Billed and its loaded twin can also be on.
-  const pdfWidth = () => Math.max(900, 620 + colCount() * 80);
+  const pdfWidth = () => Math.max(900, 620 + exportColumns().length * 80 + (showType() ? 80 : 0));
 
   const downloadPDF = async () => {
     const el = document.getElementById("cm-pdf-daily-report");
@@ -780,7 +806,7 @@ export default function CMDailyReport() {
   // Column span for empty/placeholder table rows. It is the export's own column
   // list, counted — one definition, so a column added to the table can't leave
   // the empty state spanning the wrong width.
-  const colCount = () => exportColumns().length;
+  const colCount = () => exportColumns().length - (showType() ? 1 : 0);
 
   // ══════════════════════════════════════════════════════════════════════════
   // RENDER
@@ -963,6 +989,17 @@ export default function CMDailyReport() {
             </div>
           </div>
 
+          {/* Pre-RERA filter. A report on the page is made again when it changes. */}
+          <div>
+            <span class="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+              Pre-RERA
+            </span>
+            <PreReraFilter
+              class="border border-gray-300 dark:border-gray-600 px-3 py-2.5 rounded-lg bg-white dark:bg-gray-900 text-sm text-gray-800 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#990010]/25 focus:border-[#990010] cursor-pointer max-w-full"
+              onChange={(next) => report() && generate(next ?? null)}
+            />
+          </div>
+
           {/* Date range */}
           <div>
             <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
@@ -979,7 +1016,7 @@ export default function CMDailyReport() {
           {/* Actions */}
           <div class="flex items-center gap-2">
             <button
-              onClick={generate}
+              onClick={() => generate()}
               disabled={!canGenerate()}
               class={
                 "flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all shadow-sm " +
@@ -1177,6 +1214,8 @@ export default function CMDailyReport() {
           </Show>
         </div>
 
+        <FilterNote on={report().preRera} class="mb-4" />
+
         {/* On-screen table (same look as the client Daily Report) */}
         <div class="overflow-x-auto overflow-y-auto max-h-[500px] bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm">
           <table class="w-full text-sm table-auto">
@@ -1261,7 +1300,9 @@ export default function CMDailyReport() {
                           No activity for this client in the selected range
                         </p>
                         <p class="text-gray-400 dark:text-gray-500 text-xs">
-                          {statusFilter() === "all"
+                          {report().preRera
+                            ? "Try another choice in the pre-RERA filter, or a different date range."
+                            : statusFilter() === "all"
                             ? "Try a different date range."
                             : "Try a different date range or set Status to All."}
                         </p>
@@ -1291,6 +1332,7 @@ export default function CMDailyReport() {
                         <span class="font-medium text-purple-700 dark:text-purple-300">
                           {row.projectName}
                         </span>
+                        <PreReraLabel preRera={row.preRera} class="ml-2" />
                       </td>
                       <Show when={showRaw()}>
                         <td class="p-3 font-bold text-gray-800 dark:text-gray-100">
@@ -1739,6 +1781,11 @@ export default function CMDailyReport() {
                     <th class="px-4 py-3 text-center text-white text-md uppercase font-semibold border-r border-white/10">
                       Project
                     </th>
+                    <Show when={showType()}>
+                      <th class="px-4 py-3 text-center text-white text-md uppercase font-semibold border-r border-white/10">
+                        {TYPE_COLUMN}
+                      </th>
+                    </Show>
                     <Show when={showRaw()}>
                       <th class="px-4 py-3 text-center text-white text-md uppercase font-semibold border-r border-white/10">
                         Meta Leads
@@ -1830,6 +1877,11 @@ export default function CMDailyReport() {
                         <td class="px-4 py-3 text-center text-[#333] font-medium text-md whitespace-nowrap border-r border-[rgba(123,28,28,0.1)]">
                           {row.projectName}
                         </td>
+                        <Show when={showType()}>
+                          <td class="px-4 py-3 text-center text-[#333] font-medium text-md whitespace-nowrap border-r border-[rgba(123,28,28,0.1)]">
+                            {typeCell(row.preRera)}
+                          </td>
+                        </Show>
                         <Show when={showRaw()}>
                           <td class="px-4 py-3 text-center font-bold text-[#7B1C1C] text-md border-r border-[rgba(123,28,28,0.1)]">
                             {count(row.metaLeads)}
@@ -1919,6 +1971,9 @@ export default function CMDailyReport() {
                       Total
                     </td>
                     <td class="px-4 py-3 border-r border-white/10" />
+                    <Show when={showType()}>
+                      <td class="px-4 py-3 border-r border-white/10" />
+                    </Show>
                     <Show when={showRaw()}>
                       <td class="px-4 py-3 text-center text-white font-bold text-sm border-r border-white/10">
                         {count(totals().metaLeads)}
@@ -2103,6 +2158,11 @@ export default function CMDailyReport() {
                       <th style="padding:11px 14px;text-align:center;color:#fff;font-size:14px;letter-spacing:1.5px;text-transform:uppercase;border-right:1px solid rgba(255,255,255,0.12);">
                         Project
                       </th>
+                      <Show when={showType()}>
+                        <th style="padding:11px 14px;text-align:center;color:#fff;font-size:14px;letter-spacing:1.5px;text-transform:uppercase;border-right:1px solid rgba(255,255,255,0.12);">
+                          {TYPE_COLUMN}
+                        </th>
+                      </Show>
                       <Show when={showRaw()}>
                         <th style="padding:11px 14px;text-align:center;color:#fff;font-size:14px;letter-spacing:1.5px;text-transform:uppercase;border-right:1px solid rgba(255,255,255,0.12);">
                           Meta Leads
@@ -2190,6 +2250,11 @@ export default function CMDailyReport() {
                         <td style="padding:10px 14px;text-align:center;font-size:14px;color:#333;font-weight:500;border-right:1px solid rgba(123,28,28,0.1);">
                           {row.projectName}
                         </td>
+                        <Show when={showType()}>
+                          <td style="padding:10px 14px;text-align:center;font-size:14px;color:#333;font-weight:500;border-right:1px solid rgba(123,28,28,0.1);">
+                            {typeCell(row.preRera)}
+                          </td>
+                        </Show>
                         <Show when={showRaw()}>
                           <td style="padding:10px 14px;text-align:center;font-size:14px;font-weight:700;color:#7B1C1C;border-right:1px solid rgba(123,28,28,0.1);">
                             {count(row.metaLeads)}
@@ -2276,6 +2341,9 @@ export default function CMDailyReport() {
                         Total
                       </td>
                       <td style="padding:11px 14px;border-right:1px solid rgba(255,255,255,0.12);" />
+                      <Show when={showType()}>
+                        <td style="padding:11px 14px;border-right:1px solid rgba(255,255,255,0.12);" />
+                      </Show>
                       <Show when={showRaw()}>
                         <td style="padding:11px 14px;text-align:center;color:#fff;font-size:14px;font-weight:700;border-right:1px solid rgba(255,255,255,0.12);">
                           {count(totals().metaLeads)}

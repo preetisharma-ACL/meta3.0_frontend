@@ -49,7 +49,7 @@
         "creative"
       ],
       "short": "Short meanings of the words and numbers used across META 3.0: CPL, ideal CPL, qualified lead, client types, tiers, nomenclature and more.",
-      "body": "- **CPL (cost per lead)**: money spent divided by leads received.\n- **Ideal CPL**: the CPL a project should reach. It is set once per project on Automation ▸ Set ideal CPLs. Automation skips any campaign whose project has none.\n- **CPL colours**: green at or under the ideal CPL, amber up to 1.5 times it, red above that, grey when no ideal CPL is set.\n- **Qualified lead**: a lead that counts for billing. Generated leads minus replaced and disqualified leads.\n- **Replacement / disqualification**: a lead the client is not charged for, recorded on Leads ▸ Replacements & disqualified.\n- **Client types**: **CPL** clients pay per lead; **Hybrid** clients pay ad spend plus a service charge and markup; **Retainer** clients pay Meta directly for their ads and pay AAJneeti only a service charge, a percentage of that ad spend.\n- **Service charge**: the percentage on Meta ad spend. It is not the same as an additional service such as website work.\n- **Nomenclature (nomen)**: the fixed naming style for clients, projects and campaigns. A wrongly named campaign is missed by reports, so it shows on Inbox ▸ Wrong campaign names.\n- **CM tiers**: Tier 1 campaign managers lead a team and can approve launches and record lead fixes; Tier 2 and 3 work their own clients.\n- **Budget Guard**: the overspend alarm that can stop a campaign until an admin decides.\n- **Allowed budget**: the most a client may spend per day and per month.\n- **LeadsGate**: the module that receives every lead from Meta and passes it on to the client.\n- **Learning record**: the permanent record of every AI and automation decision and what happened after.\n- **Pilot clients**: the few clients moved onto META 3.0 first.",
+      "body": "- **CPL (cost per lead)**: money spent divided by leads received.\n- **Ideal CPL**: the CPL a project should reach. It is set once per project on Automation ▸ Set ideal CPLs. Automation skips any campaign whose project has none.\n- **CPL colours**: green at or under the ideal CPL, amber up to 1.5 times it, red above that, grey when no ideal CPL is set.\n- **Qualified lead**: a lead that counts for billing. Generated leads minus replaced and disqualified leads.\n- **Replacement / disqualification**: a lead the client is not charged for, recorded on Leads ▸ Replacements & disqualified.\n- **Client types**: **CPL** clients pay per lead; **Hybrid** clients pay ad spend plus a service charge and markup; **Retainer** clients pay Meta directly for their ads and pay AAJneeti only a service charge, a percentage of that ad spend.\n- **Service charge**: the percentage on Meta ad spend. It is not the same as an additional service such as website work.\n- **Nomenclature (nomen)**: the fixed naming style for clients, projects and campaigns. A wrongly named campaign is missed by reports, so it shows on Inbox ▸ Wrong campaign names.\n- **CM tiers**: Tier 1 campaign managers lead a team and can approve launches and record lead fixes; Tier 2 and 3 work their own clients.\n- **Budget Guard**: the overspend alarm that can stop a campaign until an admin decides.\n- **Allowed budget**: the most a client may spend per day and per month.\n- **LeadsGate**: the module that receives every lead from Meta and passes it on to the client.\n- **Learning record**: the permanent record of every AI and automation decision and what happened after.\n- **Pre-RERA campaign**: a campaign for a real estate project whose RERA registration has not come yet. There are two types, and both are off until AAJneeti's lawyer has given a written OK.\n- **Pilot clients**: the few clients moved onto META 3.0 first.",
       "related": [
         "getting-around"
       ],
@@ -166,7 +166,7 @@
         "coordination"
       ],
       "short": "Everything that is waiting for a person's yes or no, in one place: AI actions and new launches, Budget Guard stops and Fund requests. You see the tabs your role can use.",
-      "body": "## What it's for\nNothing risky happens in META 3.0 without a person agreeing. This page collects every such decision.\n\n## The three tabs\n- **AI actions**: changes the automation or Claude wants to make (pause, budget change) and new campaigns waiting to go live. See its own article.\n- **Budget Guard**: live campaigns that are risky on money or CPL, and the ones the guard has stopped.\n- **Fund requests**: ad accounts that need a top-up, with a quick way to pay and mark them paid.\n\nAdmins and campaign managers see all three tabs. Coordination sees Budget Guard, and accounts sees Fund requests.\n\n## Good to know\n- The red number on Approvals in the menu adds up all three tabs. Budget Guard stops are counted in it for admins only, so coordination sees no number.\n- Rejecting an AI action and every Budget Guard action ask for a short reason. That reason is kept, so later anyone can see why. Approving an AI action and marking a fund request paid do not ask for one.",
+      "body": "## What it's for\nNothing risky happens in META 3.0 without a person agreeing. This page collects every such decision.\n\n## The three tabs\n- **AI actions**: changes the automation or Claude wants to make (pause, budget change) and new campaigns waiting to go live. See its own article.\n- **Budget Guard**: live campaigns that are risky on money or CPL, and the ones the guard has stopped.\n- **Fund requests**: ad accounts that need a top-up, with a quick way to pay and mark them paid.\n\nAdmins and campaign managers see all three tabs. Coordination sees Budget Guard, and accounts sees Fund requests.\n\n## Good to know\n- A pre-RERA campaign, and a new ad, changed text or a changed form on one, can be approved by an **admin** only.\n- The red number on Approvals in the menu adds up all three tabs. Budget Guard stops are counted in it for admins only, so coordination sees no number.\n- Rejecting an AI action and every Budget Guard action ask for a short reason. That reason is kept, so later anyone can see why. Approving an AI action and marking a fund request paid do not ask for one.",
       "related": [
         "approvals-ai",
         "budget-guard-board",
@@ -186,11 +186,12 @@
         "campaign_manager"
       ],
       "short": "What the automation or Claude wants to do and is waiting on a person for, plus new campaigns waiting to go live. Approve, reject or edit each one. Nothing here changes Meta until someone approves it.",
-      "body": "## What it's for\nWhen pausing or budget increases are set to **Ask me first** on the Switches tab of Automation, when a rule's mode is **Always ask first**, or when a campaign manager launches a campaign, the action waits here.\n\n## What you'll see\n- The campaign, what the system wants to do and why, with the numbers behind it.\n- For a new campaign: one approval card with the plan, the safety checklist and any red lines the CM had to answer.\n- For a Quick launch: the ideal CPL to confirm before it can go live.\n\n## What you can do\n- **Approve** to carry the action out. **Reject** with a reason.\n- Change the ideal CPL on a quick launch before approving.\n\n## Who sees what\nAdmins see everything. A Tier 1 manager sees their whole team. A Tier 2 manager sees their own clients and their juniors' clients.\n\n## Good to know\nEvery approval and rejection is written to the learning record, so the system learns what the team accepts.",
+      "body": "## What it's for\nWhen pausing or budget increases are set to **Ask me first** on the Switches tab of Automation, when a rule's mode is **Always ask first**, or when a campaign manager launches a campaign, the action waits here.\n\n## What you'll see\n- The campaign, what the system wants to do and why, with the numbers behind it.\n- For a new campaign: one approval card with the plan, the safety checklist and any red lines the CM had to answer.\n- For a Quick launch: the ideal CPL to confirm before it can go live.\n- For a pre-RERA campaign: its type, the note from when the project was marked, the developer's name, the developer's letter, the public source, the lawyer's conditions, the full ad text, the videos and the lead form.\n\n## What you can do\n- **Approve** to carry the action out. **Reject** with a reason.\n- Change the ideal CPL on a quick launch before approving.\n- Use the **Pre-RERA** filter to see only those campaigns, or to hide them.\n\n## Who sees what\nAdmins see everything. A Tier 1 manager sees their whole team. A Tier 2 manager sees their own clients and their juniors' clients.\n\n## Pre-RERA campaigns\n- Only an admin can approve one. That is also true for a new ad, changed text or a changed form on one that is already running.\n- Everything is checked again at the moment **Approve** is pressed. If something is missing by then, the approval is refused and says what.\n- When META 3.0 could not read a video, the campaign manager and the admin must each watch it and tick that it follows the rules for its type.\n\n## Good to know\nEvery approval and rejection is written to the learning record, so the system learns what the team accepts.",
       "related": [
         "approvals",
         "launch-campaign",
-        "learning-record"
+        "learning-record",
+        "pre-rera-campaigns"
       ],
       "position": 9
     },
@@ -329,7 +330,7 @@
         "campaign_manager"
       ],
       "short": "Your clients' spend, leads and CPL for any date range, as a table you can download and share. The same numbers as the admin Daily reports page.",
-      "body": "## What it's for\nA ready report for your clients, for your own review or to send to a client.\n\n## What you can do\n- Pick a client and a date range.\n- Choose columns. Untick the raw cost columns to make a report that is safe to share with the client.\n- Download it.\n\n## Good to know\nEvery figure comes from the same ledger the admin report uses, so the two always agree.",
+      "body": "## What it's for\nA ready report for your clients, for your own review or to send to a client.\n\n## What you can do\n- Pick a client and a date range.\n- Choose columns. Untick the raw cost columns to make a report that is safe to share with the client.\n- Download it.\n- With the **Pre-RERA** filter on, the report and every file you download from it count only the campaigns that match. The page says so, and the file name ends in \"filtered\". Set it to **All** before you make a client's full report.\n- Files and the preview have a **Pre-RERA type** column, empty for a project with no pre-RERA campaign. It is for AAJneeti staff only: untick the raw cost columns and the column is left out too. Always do this before you send a report to a client.\n\n## Good to know\nEvery figure comes from the same ledger the admin report uses, so the two always agree.",
       "related": [
         "daily-reports"
       ],
@@ -581,11 +582,12 @@
         "campaign_manager"
       ],
       "short": "Every lead from your clients' campaigns in one list, with tabs for feedback pending, not called and follow-ups. Staff view is read only and phone numbers are masked.",
-      "body": "## What it's for\nTo see whether leads are being called and given feedback, client by client.\n\n## The tabs\n- **All**: every lead in your scope.\n- **Feedback pending**: leads the client has not updated.\n- **Not called**: leads with no call 24 hours after they arrived, newest first.\n- **Follow-ups**: leads with a follow-up date.\n\n## What you can do\nSearch by name, filter by status, and open a lead to see its history.\n\n## Good to know\n- Phone and email are masked for staff. Only admins can unmask, and every download is logged.\n- Leads without a call in 24 hours, or without feedback in 48 hours, raise an alert to the client too.",
+      "body": "## What it's for\nTo see whether leads are being called and given feedback, client by client.\n\n## The tabs\n- **All**: every lead in your scope.\n- **Feedback pending**: leads the client has not updated.\n- **Not called**: leads with no call 24 hours after they arrived, newest first.\n- **Follow-ups**: leads with a follow-up date.\n\n## What you can do\n- Search by name, filter by status, and open a lead to see its history.\n- Use the **Pre-RERA** filter to see only leads from pre-RERA campaigns, or to hide them. A download holds only the leads the filter shows.\n\n## Leads from a pre-RERA campaign\nThey carry the label of the campaign's type, and this note: RERA registration is awaited, do not take a booking or any payment, and the developer's name. If the enquirer asks who the developer is, tell them. If the note says the developer is not recorded, add the name on the project's page. The client's own team sees the note too, but never the label or the filter.\n\n## Good to know\n- An Aadhaar or PAN number in a lead's answers is hidden before the lead is saved, and one typed into a note is refused.\n- Phone and email are masked for staff. Only admins can unmask, and every download is logged.\n- Leads without a call in 24 hours, or without feedback in 48 hours, raise an alert to the client too.",
       "related": [
         "speed-to-lead",
         "feedback-upload",
-        "lead-downloads"
+        "lead-downloads",
+        "pre-rera-campaigns"
       ],
       "position": 29
     },
@@ -601,11 +603,12 @@
         "client"
       ],
       "short": "Every lead from your campaigns, with full contact details. Assign leads to your sales staff and update each lead's status after the call.",
-      "body": "## What you can do\n- Assign a lead to a salesperson.\n- Open a lead to call, add notes, set a follow-up and change its status.\n- Search by name or phone and filter by status.\n\n## Why statuses matter\nStatuses such as Interested, Site visit scheduled, Booked, Fake and Broker are sent back to Meta, so Meta finds more people like your good leads. Update them every day.\n\n## Good to know\nA lead not called in 24 hours, or with no status after 48 hours, sends a reminder.",
+      "body": "## What you can do\n- Assign a lead to a salesperson.\n- Open a lead to call, add notes, set a follow-up and change its status.\n- Search by name or phone and filter by status.\n\n## Why statuses matter\nStatuses such as Interested, Site visit scheduled, Booked, Fake and Broker are sent back to Meta, so Meta finds more people like your good leads. Update them every day.\n\n## When RERA registration is awaited\nSome leads show a note at the top. It says that the project's RERA registration is awaited and gives the developer's name. For these leads:\n- Do not take a booking or any payment.\n- If the enquirer asks who the developer is, tell them.\n\n## Good to know\nA lead not called in 24 hours, or with no status after 48 hours, sends a reminder.\n\nDo not type an Aadhaar or PAN number into a note. It can't be saved.",
       "related": [
         "follow-ups",
         "site-visits",
-        "sales-team-client"
+        "sales-team-client",
+        "lead-downloads-client"
       ],
       "position": 30
     },
@@ -621,7 +624,7 @@
         "client_staff"
       ],
       "short": "The leads assigned to you. Call each one, record what happened and set the next follow-up.",
-      "body": "## What you can do\n- Open a lead to call it, add notes and change its status.\n- Set a follow-up date so it shows on your Follow-ups list.\n- Book a site visit.\n\n## Good to know\nCall new leads as soon as they arrive. Speed matters more than anything else for turning a lead into a visit.",
+      "body": "## What you can do\n- Open a lead to call it, add notes and change its status.\n- Set a follow-up date so it shows on your Follow-ups list.\n- Book a site visit.\n\n## When RERA registration is awaited\nSome leads show a note at the top. It says that the project's RERA registration is awaited and gives the developer's name. For these leads:\n- Do not take a booking or any payment.\n- If the enquirer asks who the developer is, tell them.\n\n## Good to know\nCall new leads as soon as they arrive. Speed matters more than anything else for turning a lead into a visit.\n\nDo not type an Aadhaar or PAN number into a note. It can't be saved.",
       "related": [
         "follow-ups",
         "my-calls",
@@ -890,11 +893,10 @@
         "/leads/downloads"
       ],
       "roles": [
-        "admin",
-        "client"
+        "admin"
       ],
-      "short": "A log of lead downloads: who downloaded leads, when, and how many. Admins see every download. A client admin sees only the downloads made by their own team.",
-      "body": "## Good to know\nLead data is sensitive. Every download is recorded so any leak can be traced.",
+      "short": "Every download of leads: who downloaded, their role, when, how many leads, whose leads they were and which filters were on. Only AAJneeti admins see the downloads made by AAJneeti staff.",
+      "body": "## What you'll see\n- **Who**: the person, their role, and whether they are AAJneeti staff or in a client's team.\n- **When**, and **how many leads** were in the file.\n- **Whose leads**: every client whose leads were in it.\n- **Phone and email**: hidden, or in full.\n- **Filters used**: what the person had chosen on the Leads page, in plain words.\n\n## What you can do\nPress **AAJneeti staff**, **Client's team** or **All** to choose whose downloads to see.\n\n## Who sees what\n- Admins see every download.\n- A client's admin sees only the downloads made by their own team, on their own page, **Downloads by your team**. Downloads by AAJneeti staff are never shown to a client.\n- Nobody else can open this page.\n\n## Good to know\n- **Client not recorded** is on older downloads by AAJneeti staff. META 3.0 began to save whose leads were in the file in late December 2026, and it does not guess for the ones before that.\n- Lead data is sensitive. Every download is recorded so any leak can be traced.",
       "related": [
         "leads-all-staff"
       ],
@@ -912,9 +914,10 @@
         "campaign_manager"
       ],
       "short": "Tell Claude about a new campaign in your own words: the client, the daily budget and a short brief. Claude asks the questions it needs, drafts the campaign and the ad text, and sends it for approval.",
-      "body": "## How it works\n1. Pick the client, type the daily budget and describe the campaign.\n2. Press **Start**. Claude asks 5 to 10 questions.\n3. You get a **Plan we agreed** card and a draft campaign with ad text.\n4. It goes to Inbox ▸ Approvals like any other launch.\n\n## What else you can do\n- Discuss a problem with a live campaign, or open **Analyse with Claude** from the Campaigns page to compare several campaigns.\n- Tell Claude what to remember for a client. Notes for all clients wait for an admin or a Tier 1 manager on Automation ▸ Guidance for Claude.\n\n## Good to know\n- Every launch passes the same safety checks as the form.\n- Each chat has a cost limit; costs are on Automation ▸ AI costs.\n- This page shows only while campaign chat is switched on.",
+      "body": "## How it works\n1. Pick the client, type the daily budget and describe the campaign.\n2. Press **Start**. Claude asks 5 to 10 questions.\n3. You get a **Plan we agreed** card and a draft campaign with ad text.\n4. It goes to Inbox ▸ Approvals like any other launch.\n\n## What else you can do\n- Discuss a problem with a live campaign, or open **Analyse with Claude** from the Campaigns page to compare several campaigns.\n- Tell Claude what to remember for a client. Notes for all clients wait for an admin or a Tier 1 manager on Automation ▸ Guidance for Claude.\n\n## Good to know\n- Every launch passes the same safety checks as the form. That includes the RERA rule: a real estate project with no RERA number is stopped here too, and what is missing is shown beside the chat.\n- Each chat has a cost limit; costs are on Automation ▸ AI costs.\n- This page shows only while campaign chat is switched on.",
       "related": [
         "launch-campaign",
+        "pre-rera-campaigns",
         "guidance",
         "ai-costs"
       ],
@@ -935,11 +938,12 @@
         "campaign_manager"
       ],
       "short": "All campaigns, grouped by client, by project or by campaign manager, for the last 30 days by default. Click a client, then a project, to drill down. Panels show top performers, campaigns that need attention and those waiting for approval.",
-      "body": "## What you'll see\n- **By client / By project / By campaign manager / All campaigns** views.\n- Spend, leads and CPL, coloured against the ideal CPL: green at or under, amber up to 1.5×, red above, grey with none set.\n- Top performers, Needs attention and Waiting for approval panels.\n\n## What you can do\n- Change the date range.\n- Tick campaigns to pause or resume them, change their budget, move them to another client, or **Analyse with Claude**.\n- **Bulk changes** for many campaigns at once.\n- **+ Launch campaign for this client** on a client's page.\n\n## Who can do what\nPause and resume: admin, coordination, and Tier 1 and Tier 2 managers. Move: admin, and Tier 1 and Tier 2 managers. History: admin and every CM.\n\n## Good to know\nA CM sees only their own clients.",
+      "body": "## What you'll see\n- **By client / By project / By campaign manager / All campaigns** views.\n- Spend, leads and CPL, coloured against the ideal CPL: green at or under, amber up to 1.5×, red above, grey with none set.\n- Top performers, Needs attention and Waiting for approval panels.\n- A label with the type's name on every pre-RERA campaign.\n\n## What you can do\n- Change the date range.\n- Use the **Pre-RERA** filter beside the dates: All, Pre-RERA EOI, Developer-Requested Pre-Launch, All pre-RERA, Pre-RERA, type not set, or Hide pre-RERA. The figures, the panels and every list on the page follow it.\n- Tick campaigns to pause or resume them, change their budget, move them to another client, or **Analyse with Claude**.\n- **Bulk changes** for many campaigns at once.\n- **+ Launch campaign for this client** on a client's page.\n\n## Pre-RERA, type not set\nThis label is on a campaign that is already in Meta, for a project marked **RERA awaited**, when nobody has picked its type. Press **Set type** and pick one. It is only a label: it approves nothing and changes nothing in Meta. Once a campaign has a type, switching it on again or editing it in META 3.0 follows the rules of that type.\n\n## Who can do what\nPause and resume: admin, coordination, and Tier 1 and Tier 2 managers. Move: admin, and Tier 1 and Tier 2 managers. Set type: admin, and the client's own campaign manager. History: admin and every CM.\n\n## Good to know\nA CM sees only their own clients.",
       "related": [
         "campaign-details",
         "launch-campaign",
-        "bulk-changes"
+        "bulk-changes",
+        "pre-rera-campaigns"
       ],
       "position": 47
     },
@@ -1017,8 +1021,9 @@
         "coordination"
       ],
       "short": "Build a new Meta lead campaign: client, project, budget, audience, Page, lead form and videos. META 3.0 names it in AAJneeti's style, runs the safety checks, creates it paused in Meta, and an admin or Tier 1 manager approves it before it spends.",
-      "body": "## Three ways to start\n- **Create new campaign**: the form and Claude side by side. Type each part, describe it in plain words, or leave it to AI.\n- **Quick launch**: a short form. You give the project, Page, lead form, ad text, budget and videos. The audience and the CPL are suggested from the best past campaigns. With Claude switched off, the **New campaign** button opens it.\n- **Full form**: every field by hand. From Create new campaign, **Switch to classic form** opens it.\n\n## Before launch checks\nA checklist catches common mistakes: location outside the project area, budget too high or balance too low, wrong Page or lead form, wrong project name, price or RERA number, duplicate launch, an ideal CPL with an extra zero, old offers copied from an older campaign, two AAJneeti clients on the same project and more. Each flagged line must be answered; some need an admin.\n\n## Good to know\n- A launch needs a founder video and a project video, in Feed and Stories/Reels sizes.\n- Only the client's approved Pages, ad accounts and forms can be used. Admins and Tier 1 managers manage these lists under **Approved Meta assets** on this page.\n- After launch, the campaign is watched and you are alerted if Meta rejects an ad or it stops matching what was approved.",
+      "body": "## Three ways to start\n- **Create new campaign**: the form and Claude side by side. Type each part, describe it in plain words, or leave it to AI.\n- **Quick launch**: a short form. You give the project, Page, lead form, ad text, budget and videos. The audience and the CPL are suggested from the best past campaigns. With Claude switched off, the **New campaign** button opens it.\n- **Full form**: every field by hand. From Create new campaign, **Switch to classic form** opens it.\n\n## Before launch checks\nA checklist catches common mistakes: location outside the project area, budget too high or balance too low, wrong Page or lead form, wrong project name, price or RERA number, no RERA number on a real estate project, duplicate launch, an ideal CPL with an extra zero, old offers copied from an older campaign, two AAJneeti clients on the same project and more. Each flagged line must be answered; some need an admin.\n\n## Projects with no RERA number\n- Choose the project, or create it, before anything else. A launch with only a typed project name can't be created.\n- If the project has no type yet, META 3.0 asks for it first, because the RERA rule is for real estate projects.\n- A real estate project with its RERA number launches as usual, with the number in the ad.\n- A real estate project **without** a number is stopped. The page lists everything that is missing at once, with a button for each.\n- **RERA status not marked**: mark it on Automation ▸ RERA status.\n- **Registered, number missing**: an admin or coordination adds the number.\n- **RERA awaited**: only one of the two pre-RERA types can run, and only when everything it needs is on file. See the article **Pre-RERA campaigns**.\n- Nobody can skip these lines, not even an admin.\n\n## Lead forms\n- A lead form may not ask for Aadhaar, PAN or any other government ID number, in English or in Hindi. This covers forms made here and forms picked from Meta.\n- For a pre-RERA campaign, the line that RERA registration is awaited is added to the form's intro by itself.\n\n## Good to know\n- A launch needs a founder video and a project video, in Feed and Stories/Reels sizes.\n- Only the client's approved Pages, ad accounts and forms can be used. Admins and Tier 1 managers manage these lists under **Approved Meta assets** on this page.\n- A pre-RERA campaign needs an **admin** to approve it. A Tier 1 manager's approval is not enough.\n- The launch list has a **Pre-RERA** filter.\n- After launch, the campaign is watched and you are alerted if Meta rejects an ad or it stops matching what was approved.",
       "related": [
+        "pre-rera-campaigns",
         "approvals-ai",
         "launch-by-chat",
         "ideal-cpl"
@@ -1274,7 +1279,7 @@
         "campaign_manager"
       ],
       "short": "Campaigns ranked by how far over their target CPL they are running, and high-volume client tags. Every campaign uses its project's ideal CPL, or a ₹300 default, labelled default, when none is set.",
-      "body": "## The tabs\n- **All campaigns**: every live campaign, the most over target first.\n- **High CPL by CM**: one manager's campaigns.\n- **Expensive campaigns**: only campaigns that need attention, which means 25% or more over target, or 1.25× the target spent with no lead. The page opens on this tab.\n\n## Good to know\nSorted by **Over target**, a campaign that has spent 1.25× its target with no lead ranks above every percentage, because it is the worst case.",
+      "body": "## The tabs\n- **All campaigns**: every live campaign, the most over target first.\n- **High CPL by CM**: one manager's campaigns.\n- **Expensive campaigns**: only campaigns that need attention, which means 25% or more over target, or 1.25× the target spent with no lead. The page opens on this tab.\n\n## The Pre-RERA filter\nIt shows only campaigns that run before RERA registration, or hides them. All three tabs follow it.\n\n## Good to know\nSorted by **Over target**, a campaign that has spent 1.25× its target with no lead ranks above every percentage, because it is the worst case.",
       "related": [
         "ideal-cpl",
         "campaigns"
@@ -2057,9 +2062,10 @@
         "coordination",
         "campaign_manager"
       ],
-      "short": "Every project with its name, type, city, status, priority and budget. These details feed launches and the ideal CPL suggestions. Price, sizes and possession are not on this tab: they are filled in on Automation ▸ Set ideal CPLs.",
-      "body": "",
+      "short": "Every project with its name, type, city, status, priority and budget, its RERA number and, for real estate, its RERA status and developer. These details feed launches and the ideal CPL suggestions. Price, sizes and possession are not on this tab: they are filled in on Automation ▸ Set ideal CPLs.",
+      "body": "## What you can do\n- Search and filter the list.\n- Press **Edit** on a project to change its details.\n\n## Type, RERA number and developer\n- **Property type** decides whether the RERA rule applies. A project with no type can't be launched until somebody sets it. Moving a project that has no RERA number out of real estate also takes it out of the RERA rule, so only an admin or coordination can do that. Every change of type is logged with your name.\n- **RERA number**: admin and coordination only. With the number, the project becomes **Registered** at once.\n- **RERA status** is shown for real estate projects. It is changed on Automation ▸ RERA status, never here.\n- **Developer or builder**, and other names it is known by: needed before a pre-RERA campaign can run. Only AAJneeti staff see them, never the client.\n\n## Good to know\n- A project's own page shows its RERA status, its developer's letters and the history of every change.\n- When a RERA number is added, the project's campaigns stop being pre-RERA campaigns. Campaigns that are running keep running, and their campaign manager gets a task to update the ads and the form.",
       "related": [
+        "rera-status",
         "names",
         "ideal-cpl"
       ],
@@ -2179,6 +2185,84 @@
       "body": "",
       "related": [],
       "position": 110
+    },
+    {
+      "slug": "pre-rera-campaigns",
+      "title": "Pre-RERA campaigns",
+      "section": "Campaigns",
+      "paths": [],
+      "roles": [
+        "admin",
+        "campaign_manager",
+        "coordination"
+      ],
+      "short": "Campaigns for a real estate project whose RERA registration has not come yet. There are two types: Pre-RERA EOI and Developer-Requested Pre-Launch. Both are off until AAJneeti's lawyer has given a written OK for each one.",
+      "body": "## When this applies\nOnly to a real estate project that has no RERA number and is marked **RERA awaited** on Automation ▸ RERA status. A project that is registered needs its RERA number, not one of these types.\n\n**Both types are off until AAJneeti's lawyer has given a written OK.** Each type needs its own OK. Until then you can still mark projects and upload letters, but no campaign of that type can be launched.\n\n## Pre-RERA EOI\n- **What it is for**: collecting expressions of interest, using only what is already public. Example: this developer has acquired land here and a project is expected.\n- **Developer's name**: may be shown.\n- **Size, price and amenities**: not allowed. No floor plan, brochure or possession date either.\n- **Developer's letter**: needed if the developer asked for the campaign.\n- **Public source**: needed. It is a link or a file that shows where the land or the project is already public.\n- **Lead form**: name, phone, city and the best time to call. No budget question.\n\n## Developer-Requested Pre-Launch\n- **What it is for**: a campaign the developer has asked for, with some project details.\n- **Developer's name**: must not be shown. That covers the ad, the video, the logo, the lead form, the website address and the Facebook Page name, and a project name that holds the builder's name.\n- **Size, price and amenities**: allowed, but only the details the developer's letter confirms.\n- **Developer's letter**: always needed.\n- **Public source**: not needed.\n\n## The same for both types\n- No offers, discounts or \"limited units\".\n- No booking, token, cheque, deposit or any other payment.\n- No assured or guaranteed returns.\n- No RERA number, and nothing that says the project is registered or approved.\n- The line \"RERA registration is awaited. Bookings will open only after registration.\" must be there. META 3.0 puts it in by itself, once in the ad text and once in the lead form.\n- An **admin** approves each launch, and each new ad, changed text or changed form on a campaign that is running. A Tier 1 manager is not enough.\n- Nobody can skip a rule, not even an admin.\n\n## Before one can launch\nThe launch page shows everything that is missing at once.\n1. The project is marked **RERA awaited**.\n2. A type is chosen, and that type is switched on.\n3. \"Did the developer ask for this campaign?\" is answered. Developer-Requested Pre-Launch needs Yes.\n4. If the answer is Yes, a developer's letter is on file and an admin has verified it.\n5. The developer's name is on the project. Staff need it for both types.\n6. For Pre-RERA EOI, the public source is recorded.\n7. The ad, the video, the form, the website link and the Page name follow the rules of the type. When META 3.0 can't read a video, the campaign manager and the admin each watch it and tick it.\n\n## The label and the filter\n- Every pre-RERA campaign shows the name of its type on the Campaigns page, its own page, the launch list, its approval card and its leads.\n- The **Pre-RERA** filter is on the Campaigns page, the launch list, Approvals, the leads list and the campaign reports. It has six choices: All, Pre-RERA EOI, Developer-Requested Pre-Launch, All pre-RERA, Pre-RERA, type not set, and Hide pre-RERA. A download holds only what the filter shows. Daily report files and the CPL rules snapshot also have a **Pre-RERA type** column.\n- **Pre-RERA, type not set** is a campaign that was already in Meta when its project was marked RERA awaited. An admin or the client's campaign manager presses **Set type**. This is only a label: it approves nothing and changes nothing in Meta. After that, switching the campaign on again or editing it follows the rules of the type.\n- Clients never see the label, the filter, the letters or the lawyer's OK.\n\n## Leads from these campaigns\nAAJneeti staff and the client's sales team see a note on each lead: RERA registration is awaited, do not take a booking or any payment, and the developer's name. If an enquirer asks who the developer is, tell them. Never avoid the question.\n\n## When the RERA number arrives\n- An admin or coordination adds it, and the project becomes **Registered** at once.\n- Drafts and launches waiting for approval lose their type and go through the normal checks again.\n- Campaigns that are running lose the label but keep \"Launched as ... on ...\" in their history. Their ads still say RERA is awaited, so the campaign manager gets a task to update the ads and make a new lead form.\n- If the number turns out to be wrong and is removed, those campaigns get their type back and the rules apply again.\n\n## Good to know\n- Once a campaign is live, only an admin can change the answers it was approved with.\n- If a draft moves to another project, its type, its answer and its public source are asked again.\n\nNothing here pauses a running campaign by itself. When a type is switched off, or a letter or the lawyer's OK is withdrawn, new launches, resumes and edits stop, and the admins get the list of running campaigns to look at.",
+      "related": [
+        "rera-status",
+        "pre-rera-settings",
+        "launch-campaign",
+        "approvals-ai"
+      ],
+      "position": 111
+    },
+    {
+      "slug": "rera-status",
+      "title": "RERA status",
+      "section": "Automation",
+      "paths": [
+        "/rera-status"
+      ],
+      "roles": [
+        "admin",
+        "coordination",
+        "campaign_manager"
+      ],
+      "short": "Mark each real estate project that has no RERA number, one at a time: registered with the number missing, or RERA awaited. Until it is marked, no new campaign can be launched for it. Projects with a live campaign come first.",
+      "body": "## What it's for\nA real estate project needs its RERA number before a normal campaign can be launched. This page is where the team records what is true of each project that has none. The counter at the top shows how many are marked.\n\n## The four statuses\n- **RERA status not marked**: nobody has checked yet. New launches are stopped.\n- **Registered, number missing**: it has a RERA number and we don't have it yet. New launches are stopped until the number is added.\n- **RERA awaited**: it is not registered yet. A normal campaign can't run. One of the two pre-RERA types can, when everything it needs is on file.\n- **Registered**: the number is there and the normal rules apply. Nobody picks this by hand: it follows from the number.\n\n## How to mark a project\n1. Check the project type. If it is empty, set it first.\n2. Search the state's RERA website for the project. There is a link when we have a confirmed address for that state.\n3. If it is listed, pick **Registered, number missing**. Add the number now if you can, or save the mark and add it later.\n4. If it is not listed, pick **RERA awaited**. Tick that you searched and it is not listed, give the date you searched, and write a short note.\n5. Press **Save**. The next project opens.\n\n**Enter** saves and **S** skips.\n\n## Also on this page\n- The **developer or builder** and other names it is known by. A pre-RERA campaign needs the name.\n- The **developer's letters**. Upload the signed letter, and for a Developer-Requested Pre-Launch type in the project details it confirms. A letter counts only after an admin has verified it.\n- The **history** of the project: every change, who made it, when, and the note.\n- **All projects**: the full list, with a search box and filters.\n\n## Who can do what\n- Mark a project, set its type and developer, and upload a letter: admin, coordination, and campaign managers for their own clients' projects.\n- Add or change a RERA number: admin and coordination.\n- Verify or withdraw a letter: admin.\n\n## Good to know\n- META 3.0 never guesses a status, and there is no way to mark many projects at once.\n- Marking a project changes nothing in Meta. Campaigns that are already running keep running.",
+      "related": [
+        "pre-rera-campaigns",
+        "projects",
+        "launch-campaign"
+      ],
+      "position": 112
+    },
+    {
+      "slug": "pre-rera-settings",
+      "title": "Pre-RERA settings",
+      "section": "Setup",
+      "paths": [
+        "/pre-rera-settings"
+      ],
+      "roles": [
+        "admin"
+      ],
+      "short": "For admins: turn each pre-RERA type on or off, keep the lawyer's written OK, verify developers' letters and set the line that says RERA registration is awaited. A type can't be turned on until AAJneeti's lawyer has given a written OK for it.",
+      "body": "## The two switches\n- There is one switch for Pre-RERA EOI and one for Developer-Requested Pre-Launch. Both start off.\n- A switch can't be turned on until the lawyer's written OK for that type is on file here.\n- Turning one on or off asks you to confirm, and is logged with your name.\n- Switching a type on does not launch anything. Every campaign still needs an admin's approval and everything that has to be on file.\n- Switching a type off stops new launches, resumes and edits of that type at once. Running campaigns are not paused.\n\n## The lawyer's written OK\n- Upload the file, with the lawyer's name, the date and any conditions. There is one for each type.\n- The conditions are shown on every approval card for that type.\n- When you withdraw an OK you give a reason, and that type is switched off in the same step.\n\n## Developers' letters waiting to be verified\nOpen the letter and read it. Verify it only if it says all three:\n1. The developer asked for this campaign.\n2. What the RERA status of the project is.\n3. The developer will cover any penalty.\n\nFor Developer-Requested Pre-Launch, also check that the project details typed in are the letter's own words. If a letter does not say all three, withdraw it and ask for a new one.\n\n## Running campaigns with no letter\nThis list shows campaigns that are running for a project marked RERA awaited, with no verified letter. Nothing pauses them by itself. **Pause** on a row pauses that one campaign in Meta.\n\n## The line in the ad and the form\n\"RERA registration is awaited. Bookings will open only after registration.\"\n\nYou can change the English and the Hindi wording, for example when the lawyer wants other words. New launches use the new wording.\n\n## Good to know\n- The lawyer's OK and the letters are kept in a private folder. Client logins can never open them, and every time somebody opens one it is logged.\n- Only admins see this page.",
+      "related": [
+        "pre-rera-campaigns",
+        "rera-status",
+        "approvals-ai"
+      ],
+      "position": 113
+    },
+    {
+      "slug": "lead-downloads-client",
+      "title": "Lead downloads by your team",
+      "section": "Leads",
+      "paths": [
+        "/leads/downloads"
+      ],
+      "roles": [
+        "client"
+      ],
+      "short": "A log of the leads your own team has downloaded: who downloaded them, when, and how many.",
+      "body": "## What you'll see\nEach time someone in your team downloads leads, a line is added here with their name, the date and time, and the number of leads.\n\n## Good to know\nLead data is sensitive. If a file of leads ends up in the wrong hands, this page helps you see who downloaded it and when.",
+      "related": [
+        "leads-all-client",
+        "sales-team-client"
+      ],
+      "position": 114
     }
   ]
 }

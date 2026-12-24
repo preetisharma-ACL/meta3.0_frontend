@@ -10,13 +10,15 @@
 // the person who is logged in, and their name is kept with it. Claude can read the checklist and say
 // which lines are waiting. It cannot tick one, and the server refuses the button Claude offers until
 // every line that is not green has a person's answer.
-import { For, Show, createSignal } from "solid-js";
+import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
 import { Badge, Card, currentRole, fmtRs } from "../../components/crm/ui";
-import { STATUS_TONE } from "../../services/launch";
+import { STATUS_TONE, saveLaunch } from "../../services/launch";
 import { mediaUrl } from "../../services/chat";
 import Checklist from "../launch/Checklist";
 import PrelaunchList, { PreviewBanner } from "../launch/Prelaunch";
 import LeadFormPreview from "../launch/LeadFormPreview";
+import LaunchPanel from "../../components/prerera/LaunchPanel";
+import { createStops, stopsText } from "../launch/preReraRules";
 
 const GENDER = (g) => (g?.[0] === 1 ? "Men" : g?.[0] === 2 ? "Women" : "All genders");
 const CTA = {
@@ -41,7 +43,7 @@ const versionOf = (x) => `${x?.id}|${x?.checks_key}|${x?.checks_left}|${x?.check
 
 // The line at the top of a card that says the checklist under it is waiting, and takes you there.
 const Waiting = (p) => (
-  <Show when={p.stale || p.left > 0}>
+  <Show when={p.stale || p.left > 0 || p.held}>
     <button
       type="button"
       class="mb-2 w-full rounded-lg border border-[#F2DFB6] bg-[#FBF3E2] px-3 py-2 text-left text-sm text-[#7a5410]"
@@ -49,6 +51,7 @@ const Waiting = (p) => (
     >
       {p.stale
         ? "This changed after it was last checked. Press “Check again” on the checklist below. ↓"
+        : p.left < 1 ? "A line on the checklist below can't be allowed by anybody. Put right what it names first. ↓"
         : `${p.left === 1 ? "1 line" : `${p.left} lines`} on the checklist below still ${p.left === 1 ? "needs" : "need"} your answer. Claude can't answer for you. ↓`}
     </button>
   </Show>
@@ -59,8 +62,19 @@ export default function DraftPanel(props) {
   const t = () => d()?.targeting || {};
   // What is missing from the draft itself. The checklist's own lines are on the card below.
   const missing = () => d()?.missing ?? d()?.problems ?? [];
-  const left = () => d()?.checks_left || 0;
+  const left = () => d()?.checks_to_answer ?? d()?.checks_left ?? 0;   // lines a person can answer
+  const held = () => (d()?.checks_left || 0) > left() && !stops().length;   // a line nobody may allow, and it is not the RERA part
   const [leadForm, setLeadForm] = createSignal(false);   // the lead-form preview (Fix 3), from the pre-launch list
+  // The RERA rule (24 Dec 2026): the same panel as in the forms. Null when it does not apply to the project.
+  const [pre, setPre] = createSignal(null);
+  const stops = () => (d() && EDITABLE.includes(d().status) ? createStops(pre()) : []);
+  const stopsWords = createMemo(() => stopsText(stops(), "This can't be created yet."));
+  createEffect(() => props.onStops?.(`launch:${d()?.id}`, stopsWords()));   // the chat's own button waits too
+  const linkProject = async (name) => {
+    await saveLaunch(d().id, { project_nomen: name, _source: "chat" });
+    props.onChanged?.();
+    return true;
+  };
   let listEl;
   return (
     <>
@@ -89,12 +103,17 @@ export default function DraftPanel(props) {
           <Show when={d().error}>
             <p class="mb-2 rounded-lg border border-[#f5c6c2] bg-[#fdecea] px-3 py-2 text-sm text-[#d93025] break-words">{d().error}</p>
           </Show>
+          <Show when={stops().length}>
+            <p class="mb-2 rounded-lg border border-[#f5c6c2] bg-[#fdecea] dark:bg-[#d93025]/15 dark:border-[#6b2f2b] px-3 py-2 text-[13px] font-semibold text-[#b3261e] dark:text-[#f28b82]" role="status">
+              {stopsText(stops(), "Claude can't create this yet.")} It is all in the RERA part below.
+            </p>
+          </Show>
           <Show when={d().checks_shown && !missing().length}>
-            <Waiting left={left()} stale={d().checks_stale} go={() => listEl?.scrollIntoView({ behavior: "smooth", block: "start" })} />
+            <Waiting left={left()} held={held()} stale={d().checks_stale} go={() => listEl?.scrollIntoView({ behavior: "smooth", block: "start" })} />
           </Show>
           {/* Fix 1: the pre-launch list the server saved on the draft (the same dict the forms fetch) */}
           <Show when={EDITABLE.includes(d().status)}>
-            <PrelaunchList data={d().prelaunch ?? null} compact toast={props.toast}
+            <PrelaunchList data={d().prelaunch ?? null} compact toast={props.toast} panel={pre()}
               onLeadForm={() => setLeadForm(true)} onChanged={() => props.onChanged?.()} />
           </Show>
 
@@ -171,7 +190,8 @@ export default function DraftPanel(props) {
               <p class="text-sm text-[#15966A]">
                 {!EDITABLE.includes(d().status)
                   ? "Nothing left to fix here."
-                  : left() || d().checks_stale
+                  : stops().length ? "Nothing in the draft itself. The RERA part below has to be done first."
+                  : left() || held() || d().checks_stale
                     ? "Nothing. What is left is on the checklist below."
                     : "Nothing, and the checklist is answered. Ask Claude for the “Create paused in Meta” button, or create it from the form."}
               </p>
@@ -185,8 +205,14 @@ export default function DraftPanel(props) {
         </Show>
       </Card>
 
+      <Show when={d()?.id && ["draft", "failed", "rejected", "waiting_approval"].includes(d().status)}>
+        <LaunchPanel compact class="!mb-0" id={d().id} version={`${d().updated_at}|${versionOf(d())}`} editable={!!d().can_edit}
+          approving={d().status === "waiting_approval"} projectName={d().project} onProject={linkProject}
+          onData={setPre} onChanged={() => props.onChanged?.()} toast={props.toast} />
+      </Show>
+
       <Show when={d()}>
-        <LeadFormPreview open={leadForm()} launchId={d().id} toast={props.toast} onClose={() => setLeadForm(false)} onAttached={() => props.onChanged?.()} />
+        <LeadFormPreview open={leadForm()} launchId={d().id} preReraType={pre()?.type || ""} toast={props.toast} onClose={() => setLeadForm(false)} onAttached={() => props.onChanged?.()} />
       </Show>
 
       {/* The launch form's own checklist, for the same draft. Shown for the same statuses as there. */}
@@ -200,6 +226,7 @@ export default function DraftPanel(props) {
             canEdit={!!d().can_edit}
             canAnswer={d().status === "waiting_approval" && ["admin", "campaign_manager"].includes(currentRole())}
             version={versionOf(d())}
+            panel={pre()}
             onAnswered={() => props.onChanged?.()}
           />
         </div>
@@ -212,7 +239,13 @@ export default function DraftPanel(props) {
 // prepared in this chat and not sent yet. Its checklist is the change's own.
 export function ChangePanel(props) {
   const c = () => props.change;
-  const left = () => c().checks_left || 0;
+  const left = () => c().checks_to_answer ?? c().checks_left ?? 0;
+  const held = () => (c().checks_left || 0) > left() && !stops().length;
+  // New words, a new ad or a new ad set on a project with no RERA number: the same rules as a launch.
+  const [pre, setPre] = createSignal(null);
+  const stops = () => createStops(pre());
+  const stopsWords = createMemo(() => stopsText(stops(), "This can't be sent yet."));
+  createEffect(() => props.onStops?.(`change:${c().id}`, stopsWords()));
   let listEl;
   return (
     <>
@@ -230,14 +263,19 @@ export function ChangePanel(props) {
         <Show when={c().error}>
           <p class="mb-2 rounded-lg border border-[#F3CBD1] bg-[#fbe9ea] px-3 py-2 text-sm text-[#990010] break-words">{c().error}</p>
         </Show>
+        <Show when={stops().length}>
+          <p class="mb-2 rounded-lg border border-[#f5c6c2] bg-[#fdecea] dark:bg-[#d93025]/15 dark:border-[#6b2f2b] px-3 py-2 text-[13px] font-semibold text-[#b3261e] dark:text-[#f28b82]" role="status">
+            {stopsText(stops(), "This can't be sent yet.")} It is all in the RERA part below.
+          </p>
+        </Show>
         <Show
           when={c().missing?.length}
           fallback={
             <Show
-              when={c().checks_shown && (left() || c().checks_stale)}
-              fallback={<p class="text-sm text-[#15966A]">Nothing left. Press the button Claude offered, or ask Claude for it.</p>}
+              when={c().checks_shown && (left() || held() || c().checks_stale)}
+              fallback={<Show when={!stops().length}><p class="text-sm text-[#15966A]">Nothing left. Press the button Claude offered, or ask Claude for it.</p></Show>}
             >
-              <Waiting left={left()} stale={c().checks_stale} go={() => listEl?.scrollIntoView({ behavior: "smooth", block: "start" })} />
+              <Waiting left={left()} held={held()} stale={c().checks_stale} go={() => listEl?.scrollIntoView({ behavior: "smooth", block: "start" })} />
             </Show>
           }
         >
@@ -245,6 +283,9 @@ export function ChangePanel(props) {
           <ul class="text-sm text-[#990010] list-disc pl-5 space-y-0.5"><For each={c().missing}>{(x) => <li>{x}</li>}</For></ul>
         </Show>
       </Card>
+
+      <LaunchPanel compact class="!mb-0" id={c().launch_id} changeId={c().id} onlyTyped={c().kind === "edit_audience"} editable={!!c().can_edit} version={`${versionOf(c())}|${c().summary}`}
+        onData={setPre} onChanged={() => props.onChanged?.()} toast={props.toast} />
 
       <Show when={c().checks_shown}>
         <div ref={listEl}>
@@ -256,6 +297,7 @@ export function ChangePanel(props) {
             source="chat"
             canEdit={!!c().can_edit}
             version={versionOf(c())}
+            panel={pre()}
             onAnswered={() => props.onChanged?.()}
           />
         </div>

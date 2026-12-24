@@ -20,12 +20,20 @@ import {
 } from "../../components/crm/ui";
 import { AI_INTENTS, AI_TONE } from "../../services/leadGate";
 import LeadDrawer from "./LeadDrawer";
+import PreReraFilter from "../../components/prerera/Filter";
+import PreReraLabel from "../../components/prerera/Label";
+import LeadNote from "../../components/prerera/LeadNote";
+import { preReraOf } from "../../components/prerera/preReraLogic";
 
 // Leads ▸ All Leads. One page, three audiences:
 //   AAJneeti staff (admin, coordination, managers incl. Tier 3): every lead in their scope, read only,
 //     phone and email masked by the server. Tabs: All · Feedback pending · Not called · Follow-ups.
 //   Client admin: their leads with full contact, assign to their sales staff.
 //   Client sales staff: only the leads assigned to them ("My Leads").
+//
+// Pre-RERA: AAJneeti staff have the filter (?pre_rera= in the address, sent with the list and with
+// the download) and the label on each lead. The client's own team has neither, only the note on the
+// leads it is about: registration is awaited, no booking, no payment, who the developer is.
 const STAFF_TABS = [
   { key: "all", label: "All" },
   { key: "feedback_pending", label: "Feedback pending" },
@@ -70,9 +78,12 @@ export default function LeadsPage() {
 
   const [meta] = createResource(() => crmMeta().then((r) => r.data));
   const [team] = createResource(() => (isClient ? listTeam().then((r) => r.data) : Promise.resolve([])));
-  const params = () => ({ tab: tab(), q: q(), status: status(), ai_intent: intent(), page: page() });
+  // Only staff send it: an old link with ?pre_rera= in it does nothing for a client login.
+  const preRera = () => (isClient || isRep ? undefined : preReraOf(sp));
+  const filters = () => ({ tab: tab(), q: q(), status: status(), ai_intent: intent(), pre_rera: preRera() });
+  const params = () => ({ ...filters(), page: page() });
   const [data, { refetch }] = createResource(params, (p) => listLeads(p));
-  createEffect(on([tab, q, status, intent], () => setPage(1), { defer: true }));
+  createEffect(on([tab, q, status, intent, preRera], () => setPage(1), { defer: true }));
 
   const toggle = (id) => {
     const s = new Set(picked());
@@ -95,7 +106,13 @@ export default function LeadsPage() {
     ...(isClient || isRep ? [] : [{ key: "client_name", label: "Client", render: (r) => (
       <span>{r.client_name ?? "—"}<Show when={r.client_id}><PilotBadge clientId={r.client_id} /></Show></span>
     ) }]),
-    { key: "campaign_name", label: "Campaign", class: "max-w-[260px] truncate" },
+    { key: "campaign_name", label: "Campaign", class: "max-w-[280px]", render: (r) => (
+        <div class="min-w-0">
+          <p class="truncate" title={r.campaign_name ?? undefined}>{r.campaign_name ?? "—"}</p>
+          <PreReraLabel preRera={r.pre_rera} class="mt-1" />
+          <LeadNote note={r.rera_note} compact class="mt-1" />
+        </div>
+      ) },
     { key: "status", label: "Status", render: (r) => (
         <div class="flex items-center gap-1">
           <Badge tone={r.is_good ? "green" : r.category === "junk" ? "crimson" : "navy"}>{r.display_status ?? r.status_label}</Badge>
@@ -131,7 +148,7 @@ export default function LeadsPage() {
         actions={
           <Show when={["admin", "client"].includes(currentRole())}>
             <Button kind="ghost" onClick={async () => {
-              try { await downloadLeads({ tab: tab(), q: q(), status: status(), ai_intent: intent() }); }
+              try { await downloadLeads(filters()); }
               catch (e) { toast.show(e.message, "crimson"); }
             }}>Download (logged)</Button>
           </Show>
@@ -154,6 +171,7 @@ export default function LeadsPage() {
             <For each={AI_INTENTS}>{([k, label]) => <option value={k}>{label}</option>}</For>
           </select>
         </Show>
+        <PreReraFilter />
         <Show when={isClient && picked().size > 0}>
           <select class={inputCls + " !w-52"} value={assignTo()} onChange={(e) => setAssignTo(e.currentTarget.value)}>
             <option value="">Assign to…</option>

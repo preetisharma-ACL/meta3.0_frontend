@@ -41,6 +41,10 @@ import { fetchAdAccounts } from "../services/adAccount";
 import { canWriteCampaigns } from "../../../stores/currentUser";
 import Avatar from "../../../components/common/Avatar";
 import AboutChip from "../../../components/kb/AboutChip";
+import { useSearchParams } from "@solidjs/router";
+import PreReraFilter from "../../../components/prerera/Filter";
+import PreReraLabel from "../../../components/prerera/Label";
+import { keepsRow, preReraOf } from "../../../components/prerera/preReraLogic";
 
 // ── Meta ad-account id resolution ────────────────────────────────────────────
 // A campaign's `ad_account_id` is usually the internal ad-account ROW id (a small
@@ -321,6 +325,8 @@ function NewOperation(props) {
   // Combines with statusFilter — e.g. Active + one account shows only that
   // account's active campaigns.
   const [accountFilter, setAccountFilter] = createSignal(null);
+  // Pre-RERA: ?pre_rera= in the address, the same filter as on the other campaign lists.
+  const [sp] = useSearchParams();
 
   // ── Action console state ──
   const [action, setAction] = createSignal("pause");
@@ -349,8 +355,10 @@ function NewOperation(props) {
     const q = query().trim().toLowerCase();
     const sf = statusFilter();
     const af = accountFilter();
+    const pr = preReraOf(sp);
     return (campaigns() ?? []).filter((c) => {
       if (sf !== "all" && String(c.status).toLowerCase() !== sf) return false;
+      if (!keepsRow(c.pre_rera, pr)) return false;
       if (af != null && String(c.ad_account_id) !== String(af.id)) return false;
       if (!q) return true;
       const hay = `${c.name ?? ""} ${c.client_nomen_name ?? ""} ${
@@ -725,6 +733,7 @@ function NewOperation(props) {
               active={accountFilter()}
               onPick={filterByAdAccount}
             />
+            <PreReraFilter class="h-[35px] max-w-full rounded-[9px] border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-2.5 text-[13px] font-semibold text-gray-600 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-[#141826]/10" />
           </div>
         </div>
 
@@ -1503,6 +1512,9 @@ function PickerRow(props) {
             .join(" · ") || "—"}
           <PilotBadge nomenId={c().client_nomen} />
         </div>
+        <Show when={c().pre_rera}>
+          <PreReraLabel preRera={c().pre_rera} class="mt-1" />
+        </Show>
         <Show when={fmtMetaAccountId(c().ad_account_id)}>
           <div class="text-[11px] text-gray-400 font-mono tabular-nums break-all">
             {fmtMetaAccountId(c().ad_account_id)}

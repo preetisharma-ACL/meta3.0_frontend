@@ -10,6 +10,10 @@
 //   Fix 10         one fixed banner when Meta writes are off
 //   Fix 11         the "Per chat launch" tile on AI costs
 // The contract is scratchpad/b2-contract.md; the server has the final say on every rule here.
+//
+// 24 Dec 2026: the RERA rule's own lines (preReraRules.js) come in the same lists. Nobody answers or
+// overrides one of those here, so they are left out of every "Approve" and count as blocks until done.
+import { isPreReraAction, noOverride } from "./preReraRules.js";
 
 // ─── Fix 10: the banner ───────────────────────────────────────────────────────
 export const PREVIEW_BANNER = "Preview: nothing is sent to Meta";
@@ -25,8 +29,9 @@ export const PRELAUNCH_KEYS = [
 ];
 
 // Nothing new is shown while the switch is off, the read failed, or there is nothing to say.
-export const prelaunchVisible = (data) => !!data && data.enabled !== false
-  && ((data.blockers || []).length > 0 || (data.warnings || []).length > 0 || !!data.money?.line);
+// The RERA rule's blockers are not part of that switch: the server sends them with `enabled: false` too.
+export const prelaunchVisible = (data) => !!data
+  && ((data.blockers || []).length > 0 || (data.enabled !== false && ((data.warnings || []).length > 0 || !!data.money?.line)));
 
 // Who may press which button. `admin_only` on the action itself (sent by the server) always wins.
 // add_nomen: a campaign manager's press makes a task for coordination (the server says so in `done`).
@@ -35,6 +40,7 @@ const ACTION_ROLES = {
   allow_area: ["admin"],
   add_nomen: ["admin", "coordination", "campaign_manager"],
   add_rera: ["admin", "coordination"],
+  mark_rera: ["admin", "coordination", "campaign_manager"],
 };
 export const canPressAction = (action, role) => {
   if (!action || !action.kind) return false;
@@ -51,7 +57,7 @@ export const actionAskText = (action) => {
 };
 // The actions the website answers itself (their own endpoints); the rest POST prelaunch/action/.
 export const OWN_FLOW_ACTIONS = ["ask_ideal_cpl", "create_lead_form", "request_funds", "top_up"];
-export const postsToPrelaunch = (kind) => !!kind && !OWN_FLOW_ACTIONS.includes(kind);
+export const postsToPrelaunch = (kind) => !!kind && !OWN_FLOW_ACTIONS.includes(kind) && !isPreReraAction(kind);
 export const ACTION_LABEL = {
   ask_ideal_cpl: "Ask for ideal CPL", create_lead_form: "Create lead form", add_to_pilot: "Add client to pilot",
   allow_area: "Allow area", add_nomen: "Add to sheet", add_rera: "Add RERA number", request_funds: "Request funds",
@@ -132,8 +138,10 @@ export const canCreateLeadForm = (preview) => !!preview && preview.can_create ==
 // ─── Fix 4: one approval card ─────────────────────────────────────────────────
 export const openLines = (card) => (card?.lines || []).filter((l) => !l.answered);
 // The lines this person answers with Approve: an admin takes every open line, anyone else the ones
-// that do not need an admin.
-export const myLines = (card, admin) => openLines(card).filter((l) => admin || !l.needs_admin);
+// that do not need an admin. A line of the RERA rule is nobody's to answer.
+export const myLines = (card, admin) => openLines(card).filter((l) => !noOverride(l) && (admin || !l.needs_admin));
+// The lines nobody can answer: the launch can't be approved while one of them stands.
+export const standingLines = (card) => openLines(card).filter((l) => noOverride(l) && l.level === "block");
 // The body of POST approval-card/approve/: the card's version and one reason per open line (what was
 // typed, else the draft the server wrote).
 export const approveBody = (card, reasons = {}, admin = false) => ({
@@ -150,6 +158,8 @@ export const cardBadge = (card) => {
   if (!card) return null;
   const open = openLines(card);
   if (!open.length) return { tone: "green", text: "Nothing left to answer" };
+  const stands = standingLines(card).length;
+  if (stands) return { tone: "crimson", text: `${stands} ${stands === 1 ? "thing stands" : "things stand"} in the way` };
   const blocks = open.filter((l) => l.level === "block").length;
   if (blocks) return { tone: "crimson", text: `${blocks} must be answered` };
   return { tone: "gold", text: `${open.length} to confirm` };

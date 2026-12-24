@@ -13,8 +13,15 @@ import {
   actionAskText, actionLabel, adsNote, adsTitle, approveBody, autofillText, canFill, canPressAction, cardBadge,
   creativeFor, isImageFile, isStaleError, launchTile, leadFormNeedsText, missingReasons, moneyLine, myLines,
   postsToPrelaunch, prelaunchVisible, ratioCheck, ratioName, showPreviewBanner, slotsFrom, suggestedCplText,
-  topUpLabel, topUpOff, twoVideosRequired, whyNew,
+  standingLines, topUpLabel, topUpOff, twoVideosRequired, whyNew,
 } from "../src/pages/launch/launchFixes.js";
+import {
+  adminOnly, approveStop, blockerText, checksForQuestion, createStops, EOI, foldRera, hasSource, isPreReraKey,
+  issueText, letterNeeded, letterState, mayChooseType, mayTick, noOverride, noOverrideText, ONLY_ADMIN, ownRules,
+  panelMode, partOf, PRE_RERA_ACTIONS, PRE_RERA_KEYS, PRELAUNCH, projectMatches, reraLine, sameProject, seeRera,
+  sharedRules, sourceLink, sourceNeeded, sourceProblem, splitLine, stopsText, textExample, tickWaits, tickWhose,
+  videoOf, whoApproves,
+} from "../src/pages/launch/preReraRules.js";
 
 let failures = 0;
 const check = (name, cond, extra = "") => {
@@ -182,6 +189,124 @@ check("the tiles come from options.slots", editor.includes("slotsFrom(o())") && 
 check("no static image tile at launch", !editor.includes('slot: "static"') && !editor.includes("image/jpeg,image/png"));
 check("the AI costs page has the Per chat launch tile", costs.includes("launchTile("));
 check("every new call goes through services/launch.js", ["prelaunch", "prelaunchAction", "autofill", "leadFormPreview", "leadFormCreate", "approvalCard", "approveCard"].every((n) => new RegExp(`export const ${n} = `).test(service)));
+
+// ─── Pre-RERA campaigns (24 Dec 2026) ─────────────────────────────────────────
+// The rule itself is on the server (apps/prerera/gate.py). These are the decisions of the screens.
+const same = (name, got, want) => is(name, JSON.stringify(got), JSON.stringify(want));
+const noComments = (t) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
+const T = (kind, who, done = false) => ({ kind, who, label: kind, done });
+
+console.log("\nPre-RERA: when the panel shows, and which part comes first");
+is("a project with its RERA number, or not real estate → nothing", panelMode({ applies: false, project: { id: 1, property_type: "residential" }, blockers: [] }), "off");
+is("no answer (another login, an older server) → nothing", panelMode(null), "off");
+is("no project linked → choose or create it first", panelMode({ applies: false, project: null, blockers: [{ key: "rera_project" }] }), "project");
+is("a blank project type → asked before the rest", panelMode({ applies: true, project: { id: 1, property_type: "" }, blockers: [{ key: "rera_type_of_project" }] }), "type");
+is("a real-estate project with no number → the whole panel", panelMode({ applies: true, project: { id: 1, property_type: "plot" }, blockers: [] }), "full");
+is("a type is chosen only while RERA is awaited", ["awaited", "unmarked", "number_missing"].map((s) => mayChooseType({ project: { rera_status: s } })).join(), "true,false,false");
+is("the letter: with Yes, and always for the developer's own type", [letterNeeded({ developer_asked: true, type: EOI }), letterNeeded({ developer_asked: false, type: EOI }), letterNeeded({ type: PRELAUNCH })].join(), "true,false,true");
+is("the public source: for the first type only", [sourceNeeded({ type: EOI }), sourceNeeded({ type: PRELAUNCH })].join(), "true,false");
+check("every key of the server's gate has its place in the panel", ["rera_project", "rera_type_of_project", "rera_status", "rera_number", "pre_rera_type", "pre_rera_switch", "pre_rera_asked", "pre_rera_letter", "pre_rera_developer", "pre_rera_source", "pre_rera_content", "pre_rera_ticks"].every((k) => PRE_RERA_KEYS.includes(k) && partOf({ key: k }) !== "blockers"));
+is("the older RERA number line keeps its own rules", isPreReraKey("rera"), false);
+
+console.log("\nPre-RERA: Create stays off while a blocker stands, and says why");
+const ticks = (list) => ({ blockers: [{ key: "pre_rera_ticks", message: "Tick.", ticks: list }], ticks: list });
+is("a blocker stops it", createStops({ blockers: [{ key: "pre_rera_switch" }] }).length, 1);
+is("the campaign manager's own tick stops it", createStops(ticks([T("video_cm", "cm")])).length, 1);
+is("a tick only an admin gives does not: it is given when approving", createStops(ticks([T("video_cm", "cm", true), T("video_admin", "admin")])).length, 0);
+is("the first reason, and how many more", stopsText([{ message: "Mark it first." }, {}, {}]), "Create is off. Mark it first. 2 more things stand in the way.");
+is("nothing in the way → no sentence", stopsText([]), "");
+check("the wording problems are counted, not repeated", blockerText({ key: "pre_rera_content", message: "x" }, { issues: [{}, {}] }).startsWith("2 things in the ad break"));
+
+is("a wording problem does not repeat its place", issueText({ where: "Headline", message: "Headline: this type may not show a size." }), "This type may not show a size.");
+is("…and a message without it stays whole", issueText({ where: "Headline", message: "No price here." }), "No price here.");
+
+console.log("\nPre-RERA: nobody can allow a line, an admin included");
+const reraCard = { version: "v", lines: [
+  { key: "pre_rera_letter", level: "block", needs_admin: true, needs_note: true, reason_draft: "please", answered: null },
+  { key: "rera_status", level: "block", answered: null }, { key: "any_new_one", level: "block", no_override: true, answered: null },
+  { key: "budget", level: "warn", needs_note: true, reason_draft: "Agreed.", answered: null }] };
+same("an admin's Approve leaves them out", Object.keys(approveBody(reraCard, { pre_rera_letter: "because" }, true).reasons), ["budget"]);
+same("no reason is asked for them", missingReasons({ ...reraCard, lines: reraCard.lines.slice(0, 3) }, {}, true), []);
+is("they are counted as standing in the way", cardBadge(reraCard).text, "3 things stand in the way");
+is("…until the thing itself is done", standingLines({ lines: [reraCard.lines[3]] }).length, 0);
+check("a form that asks for an ID has its own sentence, not the RERA one", !/RERA/.test(noOverrideText({ key: "lead_form", no_override: true })) && /RERA/.test(noOverrideText({ key: "pre_rera" })));
+is("the checklist's own pre-RERA line is one of them", [isPreReraKey("pre_rera"), partOf({ key: "pre_rera" })].join(), "true,words");
+is("a line of another check can still be answered", noOverride({ key: "budget" }), false);
+is("their buttons are never posted to prelaunch/action/", PRE_RERA_ACTIONS.some(postsToPrelaunch), false);
+is("the list shows them with the pre-launch switch off too", prelaunchVisible({ enabled: false, blockers: [{ key: "rera_status" }], warnings: [] }), true);
+
+console.log("\nPre-RERA: one line per list where the RERA part is on the page");
+const six = { blockers: ["pre_rera_switch", "pre_rera_letter", "pre_rera_developer", "pre_rera_source", "pre_rera_content", "pre_rera_ticks"].map((key) => ({ key, level: "block" })) };
+const listed = [...six.blockers, { key: "lead_form", level: "block", no_override: true }, { key: "rera", level: "block" }, { key: "balance", level: "warn" }];
+is("six RERA lines are one line, with the panel's number", reraLine(foldRera(listed, six).n), "RERA: 6 things stand in the way");
+same("every other line stays as it is, a form that asks for an ID too", foldRera(listed, six).lines.map((l) => l.key), ["lead_form", "rera", "balance"]);
+is("the checklist's own line says the same number as the panel", foldRera([{ key: "pre_rera", level: "block" }], six).n, 6);
+is("one thing is one thing", [reraLine(1), seeRera(1)].join(". "), "RERA: 1 thing stands in the way. See it in the RERA part");
+is("no panel on the page → every line in full", foldRera(listed, null).lines.length, listed.length);
+is("a panel with nothing in the way → an old line stays readable", foldRera([{ key: "pre_rera", level: "block" }], { blockers: [] }).lines.length, 1);
+is("a line that is fine is not counted", foldRera([{ key: "pre_rera", level: "ok" }], six).n, 0);
+is("a launch with no RERA line has no such line", foldRera([{ key: "budget", level: "block" }], six).n, 0);
+is("a line is known by its key, never by its words", foldRera([{ key: "budget", level: "block", title: "RERA status not marked" }], six).n, 0);
+
+console.log("\nPre-RERA: whose tick it is, and the rules once");
+const both = [{ who: "cm", rules: ["a", "b"] }, { who: "admin", rules: ["a", "b"] }, { who: "admin", rules: ["c"] }];
+same("each tick says who gives it", [tickWhose(both[0]), tickWhose(both[1])], ["Campaign manager's tick", "Approving admin's tick"]);
+check("a tick that is not yours says who gives it", tickWaits(both[0]).includes("campaign manager") && tickWaits(both[1]).includes("admin"));
+same("the rules they share stand once, above them", sharedRules(both), ["a", "b"]);
+same("under a tick only what is its own", both.map((t) => ownRules(t, sharedRules(both))), [[], [], ["c"]]);
+same("one tick alone keeps its rules", ownRules(both[0], sharedRules([both[0]])), ["a", "b"]);
+
+console.log("\nPre-RERA: the approval");
+const waits = { applies: true, type: EOI, needs_admin: true };
+is("with nothing in the way an admin may approve", approveStop({ state: "ready", d: { ...waits, blockers: [] }, expected: true }), "");
+is("the admin's ticks come first", approveStop({ state: "ready", d: { ...waits, ...ticks([T("video_admin", "admin")]) }, expected: true }), "Give the ticks above first.");
+check("a blocker keeps Approve off, with its reason", approveStop({ state: "ready", d: { ...waits, blockers: [{ key: "pre_rera_switch", message: "It is switched off." }] }, expected: true }).endsWith("It is switched off."));
+check("details that could not be read keep it off too", approveStop({ state: "failed", expected: true }) !== "");
+is("a normal campaign is not touched", approveStop({ state: "failed", expected: false }), "");
+is("the sentence for a Tier 1 manager", ONLY_ADMIN, "Only an admin can approve this.");
+check("who approves a normal one reads as before", whoApproves(false) === "A Tier 1 manager or an admin approves it.");
+is("only an admin approves it", [adminOnly(waits), adminOnly({ applies: false, type: "" })].join(), "true,false");
+is("an admin's tick is an admin's, and only while it waits for approval", [mayTick(T("a", "admin"), { admin: true }), mayTick(T("a", "admin"), { editable: true }), mayTick(T("a", "cm"), { editable: true }), mayTick(T("a", "admin", true), { admin: true })].join(), "true,false,true,false");
+check("a letter nobody verified says so", letterState({}).includes("no admin has verified it"));
+is("a video plays from this server or a web address only", [videoOf({ is_video: true, file_url: "/media/a.mp4" }).play, videoOf({ is_video: true, file_url: "javascript:alert(1)" }).play, videoOf({ is_video: true, file_url: "//evil.test/a.mp4" }).play].join("|"), "/media/a.mp4||");
+
+console.log("\nPre-RERA: the public source, the project and the lead form");
+is("a whole address is a link", sourceLink(" https://example.test/a "), "https://example.test/a");
+is("anything else is never one", ["example.test", "javascript:alert(1)", "https://"].map(sourceLink).join(""), "");
+check("each has its own sentence", sourceProblem("") !== "" && sourceProblem("example.test") !== "" && sourceProblem("https://example.test") === "");
+is("an empty record is no source", hasSource({ url: "", file_name: "" }), false);
+is("a project is linked by its exact name", [sameProject([{ name: "Palm" }], "Palm ")?.name, sameProject([{ name: "Palm" }], "palm")].join(), "Palm,");
+same("names that start with what was typed come first", projectMatches([{ name: "Old Palm" }, { name: "Palm" }], "pal").map((p) => p.name), ["Palm", "Old Palm"]);
+is("a refused question shows its reason beside it", checksForQuestion([{ question: "aadhaar", level: "block" }, { question: "x" }], { key: "aadhaar", label: "Aadhaar" }).length, 1);
+is("…also when the server names it only by its words", checksForQuestion([{ level: "block", message: '"Your PAN number" can\'t be asked.' }], { key: "q1", label: "Your PAN number" }).length, 1);
+same("the required line is marked where it stands", splitLine("Hello. LINE. Bye", "LINE."), ["Hello. ", "LINE.", " Bye"]);
+check("the example text of a pre-RERA launch shows no price or size", !/BHK|₹|lakh/i.test(textExample(EOI)) && /BHK/.test(textExample("")));
+
+console.log("\nPre-RERA: the screens");
+const panel = src("../src/components/prerera/LaunchPanel.jsx");
+const approvalPart = src("../src/pages/launch/PreReraApproval.jsx");
+const cardPage = src("../src/pages/launch/ApprovalCard.jsx");
+const prelaunchList = src("../src/pages/launch/Prelaunch.jsx");
+const formPreview = src("../src/pages/launch/LeadFormPreview.jsx");
+const rules = src("../src/pages/launch/preReraRules.js");
+const app = src("../src/App.jsx");
+check("one panel in Quick launch and the Classic form, the create page, the chat and an open change", [editor, create, draft, changes].every((t) => t.includes("<LaunchPanel")));
+check("Create waits for it in each", [editor, create, draft, changes].every((t) => t.includes("createStops(")));
+is("each of them tells the lists beside it what the panel says", [editor, create, draft, changes].map((t) => (t.match(/panel=\{pre\(\)\}/g) || []).length).join(), "2,2,3,1");
+check("the approvals page has no panel, so its card keeps the full lines", !/panel=\{/.test(approvals));
+check("its links go to pages that exist", ["/rera-status", "/pre-rera-settings"].every((p) => app.includes(`path="${p}"`) && panel.includes(p)));
+check("the panel asks nothing for a client login", /if \(!staff \|\| /.test(panel) && panel.includes("const staff = isStaffRole(role)"));
+check("…nor does the approval part show one anything", approvalPart.includes("(staff ? props.d : null)"));
+check("the pre-launch list has a button for these lines and no Needs admin badge", prelaunchList.includes("isPreReraAction(") && prelaunchList.includes("isPreReraKey("));
+check("the approval shows the type, status, developer, letter, source, conditions, ads and form", ["type_name", "rera_status_label", "developer_name", "openLetter", "<PublicSource", "conditions", "d().ads", "lead_form", "<Ticks"].every((w) => approvalPart.includes(w)));
+check("the approvals page keeps Approve off with the reason", approvals.includes("!!stopOf(a)") && approvals.includes("ONLY_ADMIN") && approvals.includes("<PreReraApproval"));
+check("a Tier 1 manager keeps the lines that are theirs to answer on a draft", cardPage.includes("props.oneByOne") && checklist.includes("oneByOne={oldLines()}"));
+check("the filter and the label are on the launch list and on Approvals", [list, approvals].every((t) => t.includes("<Filter") && t.includes("<Label")));
+check("a live campaign's type is set as a label only", changes.includes("<SetType") && changes.includes("changes nothing in Meta"));
+check("the lead form preview knows the type and says why it is held", formPreview.includes("preReraType") && formPreview.includes("held") && formPreview.includes("checksForQuestion("));
+const mine = { panel, approvalPart, rules, cardPage, prelaunchList, formPreview, editor, create, changes, approvals, list, checklist, draft };
+same("the types' names are never typed in", Object.keys(mine).filter((k) => /Pre-RERA EOI|Developer-?\s?Requested\s+Pre-?\s?Launch/i.test(noComments(mine[k]))), []);
+same('nothing calls a type "RERA compliant", "legal" or "safe"', Object.keys(mine).filter((k) => /RERA[- ]compliant|\blegal(ly)?\b|\bsafe to\b|\bis safe\b/i.test(noComments(mine[k]))), []);
 
 console.log(failures ? `\n${failures} check(s) FAILED.` : "\nAll launch-fix checks passed.");
 process.exit(failures ? 1 : 0);

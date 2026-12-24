@@ -16,6 +16,11 @@ import useRole, { clientRole } from "./../hooks/useRole";
 import { createResource } from "solid-js"; // add to existing solid-js import
 import { fetchAllAdminClients } from "./admin/services/fetchClients";
 import AboutChip from "../components/kb/AboutChip";
+import { useSearchParams } from "@solidjs/router";
+import PreReraFilter, { FilterNote, usePreRera } from "../components/prerera/Filter";
+import PreReraLabel from "../components/prerera/Label";
+import { currentRole } from "../components/crm/ui";
+import { TYPE_COLUMN, hasTypeColumn, typeCell } from "../components/prerera/preReraLogic";
 import {
   money,
   moneyCredit,
@@ -61,6 +66,10 @@ export default function DailyReports() {
   const [projects, setProjects] = createSignal([]);
   const [loading, setLoading] = createSignal(false);
   const [statusFilter, setStatusFilter] = createSignal("all");
+  // The pre-RERA filter (?pre_rera= in the address, AAJneeti staff only). It goes with the one request,
+  // so the table, its totals and every download below count the same campaigns.
+  const [, setSp] = useSearchParams();
+  const preRera = usePreRera();
   // No default range — the report shows nothing until the user picks a range
   // (avoids the all-time dump). Gated by ready()/the empty-state prompt below.
   const [fromDate, setFromDate] = createSignal("");
@@ -263,6 +272,7 @@ export default function DailyReports() {
       clientId: isAdmin() ? selectedAdminClientId() : null,
       from,
       to,
+      preRera: preRera(),
     };
   };
 
@@ -272,6 +282,7 @@ export default function DailyReports() {
         startDate: key.from,
         endDate: key.to,
         asClientId: key.clientId,
+        preRera: key.preRera,
       });
       return isClientViewer() ? readClientLedger(res) : readDashboardLedger(res);
     } catch (err) {
@@ -409,6 +420,12 @@ export default function DailyReports() {
   // looking at agency cost. A client login can never reach it: hasRawSpend() is
   // false for them regardless of the checkbox.
   const showRaw = () => hasRawSpend() && includeRaw();
+
+  // "Pre-RERA type" beside the project name, in every file and in the preview, which mirrors the PDF.
+  // It follows the same tick as the raw columns: off = a report for the client, and a client never
+  // sees a pre-RERA type. A client login's own files never have it. On the screen the label itself
+  // stands beside the project name, so the table there has no such column.
+  const showType = () => hasTypeColumn(currentRole(), { forClient: !showRaw() });
 
   // "Total Leads" once the Meta / Fed split is beside it — the three read as a
   // composition. Without the split there is nothing to total, so it keeps the
@@ -630,6 +647,7 @@ export default function DailyReports() {
       rows.push({
         projectId: row.projectId,
         projectName: row.projectName,
+        preRera: row.wire?.pre_rera,      // the label on the screen; in files see showType
         ...rowOf(row.wire),
       });
     }
@@ -777,6 +795,7 @@ export default function DailyReports() {
   // capture is scaled down to the page width.
   const pdfWidth = () => {
     let w = 155 + 180 + 80 + 110; // Date, Project, Leads, CPL — always present
+    if (showType()) w += 190;
     if (showReplacement()) w += 100 + 100; // Replaced + Billable / Net leads
     if (showRaw()) w += 100 + 90 + 110 + 130; // Meta + Fed + Raw CPL + Raw Spend
     if (showNet()) w += 110 + 150 + 140; // Net CPL + Replaced credit + Net cost
@@ -833,7 +852,7 @@ export default function DailyReports() {
       remaining -= pageH;
     }
 
-    pdf.save("daily-report.pdf");
+    pdf.save(`daily-report${partName()}.pdf`);
   };
 
   // ─── CSV / Excel export ────────────────────────────────────────────────────
@@ -846,6 +865,7 @@ export default function DailyReports() {
       : "All Dates";
   const exportColumns = () => {
     const cols = ["Date", "Project"];
+    if (showType()) cols.push(TYPE_COLUMN);
     if (showRaw()) cols.push("Meta Leads", "Fed Leads");
     cols.push(leadsColLabel());
     if (showReplacement()) cols.push("Replaced", billableColLabel());
@@ -890,14 +910,17 @@ export default function DailyReports() {
   const exportRow = (r) => [
     exportDateLabel(),
     r.projectName,
+    ...(showType() ? [typeCell(r.preRera)] : []),
     ...exportCells(r),
   ];
-  const exportTotalsRow = () => ["TOTAL", "", ...exportCells(totals())];
+  const exportTotalsRow = () => ["TOTAL", "", ...(showType() ? [""] : []), ...exportCells(totals())];
   // Column span for the empty-state row: the export's own column list, counted.
   // One definition, so a column added to the table can't leave the empty state
   // spanning the wrong width — it was hardcoded at 6 and already stale.
-  const colCount = () => exportColumns().length;
+  const colCount = () => exportColumns().length - (showType() ? 1 : 0);
   const exportFileDate = () => new Date().toISOString().split("T")[0];
+  // A report of some campaigns only says so in its file name.
+  const partName = () => (preRera() ? "-filtered" : "");
   const triggerDownload = (blob, filename) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -924,7 +947,7 @@ export default function DailyReports() {
       safeRow(exportTotalsRow()).map(esc).join(","),
     ];
     const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
-    triggerDownload(blob, `daily-report-${exportFileDate()}.csv`);
+    triggerDownload(blob, `daily-report-${exportFileDate()}${partName()}.csv`);
   };
 
   const downloadExcel = () => {
@@ -943,10 +966,10 @@ export default function DailyReports() {
       ...rows.map(exportRow),
       exportTotalsRow(),
     ].map(safeRow));
-    ws["!cols"] = exportColumns().map((_, i) => ({ wch: i === 1 ? 28 : 16 }));
+    ws["!cols"] = exportColumns().map((c, i) => ({ wch: i === 1 || c === TYPE_COLUMN ? 28 : 16 }));
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Daily Report");
-    XLSX.writeFile(wb, `daily-report-${exportFileDate()}.xlsx`);
+    XLSX.writeFile(wb, `daily-report-${exportFileDate()}${partName()}.xlsx`);
   };
 
   const runExport = (fmt) => {
@@ -1167,6 +1190,8 @@ export default function DailyReports() {
           </div>
         </div>
 
+        <PreReraFilter class="border px-3 py-2 rounded-lg bg-white dark:bg-gray-800 text-sm text-gray-800 dark:text-gray-200 border-gray-300 dark:border-gray-600 max-w-full" />
+
         {/* Date Range */}
         <DateRangeFilter
           fromDate={fromDate}
@@ -1183,6 +1208,7 @@ export default function DailyReports() {
             // so the prompt(s) show again with no stale rows.
             batch(() => {
               setStatusFilter("all");
+              setSp({ pre_rera: undefined });
               setFromDate("");
               setToDate("");
               setShowPreview(false);
@@ -1301,6 +1327,7 @@ export default function DailyReports() {
 
       {/* ── Report body (hidden until client + date range are selected) ── */}
       <Show when={ready()}>
+        <FilterNote on={preRera()} class="mb-4" />
         {/* ── Main Table ── */}
         <Show
           when={!loading()}
@@ -1402,8 +1429,9 @@ export default function DailyReports() {
                             No projects found
                           </p>
                           <p class="text-gray-400 dark:text-gray-500 text-xs">
-                            Try adjusting the status filter or selecting a
-                            different date range.
+                            {preRera()
+                              ? "Try another choice in the pre-RERA filter, or a different date range."
+                              : "Try adjusting the status filter or selecting a different date range."}
                           </p>
                         </div>
                       </td>
@@ -1448,6 +1476,7 @@ export default function DailyReports() {
                           <span class="font-medium text-purple-700 dark:text-purple-300">
                             {row.projectName}
                           </span>
+                          <PreReraLabel preRera={row.preRera} class="ml-2" />
                         </td>
 
                         {/* Meta / Fed split — internal */}
@@ -1971,6 +2000,11 @@ export default function DailyReports() {
                   <th class="px-4 py-3 text-center text-white text-md  uppercase font-semibold border-r border-white/10">
                     Project
                   </th>
+                  <Show when={showType()}>
+                    <th class="px-4 py-3 text-center text-white text-md  uppercase font-semibold border-r border-white/10">
+                      {TYPE_COLUMN}
+                    </th>
+                  </Show>
                   <Show when={showRaw()}>
                     <th class="px-4 py-3 text-center text-white text-md  uppercase font-semibold border-r border-white/10">
                       Meta Leads
@@ -2068,6 +2102,11 @@ export default function DailyReports() {
                       <td class="px-4 py-3 text-center text-[#333] font-medium text-md whitespace-nowrap border-r border-[rgba(123,28,28,0.1)]">
                         {row.projectName}
                       </td>
+                      <Show when={showType()}>
+                        <td class="px-4 py-3 text-center text-[#333] font-medium text-md whitespace-nowrap border-r border-[rgba(123,28,28,0.1)]">
+                          {typeCell(row.preRera)}
+                        </td>
+                      </Show>
                       {/* Leads — maroon accent */}
                       <Show when={showRaw()}>
                         <td class="px-4 py-3 text-center font-bold text-[#7B1C1C] text-md border-r border-[rgba(123,28,28,0.1)]">
@@ -2154,6 +2193,9 @@ export default function DailyReports() {
                     Total
                   </td>
                   <td class="px-4 py-3 border-r border-white/10" />
+                  <Show when={showType()}>
+                    <td class="px-4 py-3 border-r border-white/10" />
+                  </Show>
                   <Show when={showRaw()}>
                     <td class="px-4 py-3 text-center text-white font-bold text-sm border-r border-white/10">
                       {count(totals().metaLeads)}
@@ -2353,6 +2395,11 @@ export default function DailyReports() {
                     <th style="padding:11px 14px;text-align:center;color:#fff;font-size:14px;letter-spacing:1.5px;text-transform:uppercase;border-right:1px solid rgba(255,255,255,0.12);">
                       Project
                     </th>
+                    <Show when={showType()}>
+                      <th style="padding:11px 14px;text-align:center;color:#fff;font-size:14px;letter-spacing:1.5px;text-transform:uppercase;border-right:1px solid rgba(255,255,255,0.12);">
+                        {TYPE_COLUMN}
+                      </th>
+                    </Show>
                     <Show when={showRaw()}>
                       <th style="padding:11px 14px;text-align:center;color:#f5d9a0;font-size:14px;letter-spacing:1.5px;text-transform:uppercase;border-right:1px solid rgba(255,255,255,0.12);">
                         Meta Leads
@@ -2448,6 +2495,11 @@ export default function DailyReports() {
                       <td style="padding:10px 14px;text-align:center;font-size:14px;color:#333;font-weight:500;border-right:1px solid rgba(123,28,28,0.1);">
                         {row.projectName}
                       </td>
+                      <Show when={showType()}>
+                        <td style="padding:10px 14px;text-align:center;font-size:14px;color:#333;font-weight:500;border-right:1px solid rgba(123,28,28,0.1);">
+                          {typeCell(row.preRera)}
+                        </td>
+                      </Show>
                       <Show when={showRaw()}>
                         <td style="padding:10px 14px;text-align:center;font-size:14px;font-weight:700;color:#7B1C1C;border-right:1px solid rgba(123,28,28,0.1);">
                           {count(row.metaLeads)}
@@ -2529,6 +2581,9 @@ export default function DailyReports() {
                       Total
                     </td>
                     <td style="padding:11px 14px;border-right:1px solid rgba(255,255,255,0.12);" />
+                    <Show when={showType()}>
+                      <td style="padding:11px 14px;border-right:1px solid rgba(255,255,255,0.12);" />
+                    </Show>
                     <Show when={showRaw()}>
                       <td style="padding:11px 14px;text-align:center;color:#fff;font-size:14px;font-weight:700;border-right:1px solid rgba(255,255,255,0.12);">
                         {count(totals().metaLeads)}

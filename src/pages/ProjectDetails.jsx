@@ -10,6 +10,7 @@ import { DateRangeFilter } from "../components/DateRangeFilter";
 import { A, useParams } from "@solidjs/router";
 import { useLocation } from "@solidjs/router";
 import { BRAND } from "../styles/brand";
+import PreReraLabel from "../components/prerera/Label";
 import {
   Users,
   PhoneCall,
@@ -48,6 +49,7 @@ import Avatar from "../components/common/Avatar";
 import useRole, { shownClientRole, seesClientView } from "./../hooks/useRole";
 import { ensureSalesViewedClientType } from "../services/sales";
 import AboutChip from "../components/kb/AboutChip";
+import ProjectRera from "./prerera/ProjectRera";
 
 // rawSpendOf / sumInsightRows / cplFrom live in services/campaignTotals.js —
 // every number in this page's footer goes through them. They are imported, not
@@ -615,6 +617,7 @@ export default function ProjectDetails() {
           location: item.project_name || "-",
           ad_account: item.ad_account_name || "-",
           status: normalizeStatus(item.status),
+          pre_rera: item.pre_rera ?? null,
           cpl: item.cpl || 0,
           // Server-computed lead counts (scoped to the requested date range).
           // extra_leads = manually-added leads; leads_count = own + extra.
@@ -716,6 +719,7 @@ export default function ProjectDetails() {
             paused_date: formatDateTime(item.paused_at),
             stop_date: item.stop_date || "No date",
             status: normalizeStatus(item.status),
+            pre_rera: item.pre_rera ?? null,
             cpl: item.cpl || 0,
             own_leads: Number(item.own_leads ?? 0),
             extra_leads: Number(item.extra_leads ?? 0),
@@ -1211,6 +1215,10 @@ export default function ProjectDetails() {
             <Info label="Pricing & typology" value={project()?.summary} /> */}
           </div>
         </section>
+        {/* Admin, coordination and the client's campaign managers only. A client never sees it. */}
+        <Show when={!isClientLogin()}>
+          <ProjectRera projectId={projectId} projectName={project()?.name} />
+        </Show>
       </Show>
       <div class="hidden">
         <Show when={project()}>
@@ -1572,6 +1580,7 @@ export default function ProjectDetails() {
                       >
                         {row.campaign_name}
                       </A>
+                      <PreReraLabel preRera={row.pre_rera} class="whitespace-nowrap" />
 
                       <Show
                         when={

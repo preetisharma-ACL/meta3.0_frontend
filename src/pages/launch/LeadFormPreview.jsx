@@ -4,10 +4,18 @@
 // "Create form in Meta" is greyed with the reason while it can't be created: the Meta login lacks
 // pages_manage_ads, the client has no privacy policy link, or Meta writes are off on this server.
 // On success the form is attached to the draft and the page reads the draft again.
-import { For, Show, createResource, createSignal } from "solid-js";
+//
+// 24 Dec 2026, a project with no RERA number: the "RERA registration is awaited" line is marked in the
+// intro; a Pre-RERA EOI form has no budget question; the locality stands in for the project's name when
+// that name would show the builder; and a check on one question (an Aadhaar, PAN or other ID number, on
+// any campaign) is shown next to that question. `held` is what the RERA rule wants done first.
+//   preReraType    the launch's pre-RERA type ("" when it has none)
+import { For, Show, createEffect, createResource, createSignal } from "solid-js";
 import { Badge, Button, ErrorNote, Loading, Modal } from "../../components/crm/ui";
 import { leadFormCreate, leadFormPreview } from "../../services/launch";
 import { LEAD_FORM_NOTE, LEVEL_TONE, canCreateLeadForm, leadFormNeedsText } from "./launchFixes";
+import { getMeta, meta } from "../../services/preRera";
+import { EOI, checksForQuestion, splitLine } from "./preReraRules";
 
 const Screen = (p) => (
   <div class="rounded-2xl bg-[#F1F4F9] dark:bg-gray-800 p-3 mb-2">
@@ -26,6 +34,15 @@ export default function LeadFormPreview(props) {
   const d = () => (data() && !data().failed ? data() : null);
   const pv = () => d()?.preview || {};
   const needs = () => leadFormNeedsText(d()?.needs);
+  // What the RERA rule wants before this form may be made in Meta (sentences from the server).
+  const held = () => (Array.isArray(d()?.held) ? d().held : []);
+  const type = () => d()?.pre_rera_type ?? props.preReraType ?? "";
+  createEffect(() => { if (props.open && type()) getMeta().catch(() => {}); });
+  // The required line, in English or in Hindi, where it stands in the intro.
+  const line = () => (type() ? [d()?.line, meta()?.line_en, meta()?.line_hi].map((x) => splitLine(pv().intro?.body, x)).find(Boolean) ?? null : null);
+  // On a pre-RERA launch the server leaves the budget question out where its choices would show a price.
+  const noBudget = () => !!type() && !!d() && !(pv().questions || []).some((q) => q.key === "budget");
+  const locality = () => pv().locality || d()?.locality || "";
 
   const create = async () => {
     if (!canCreateLeadForm(d())) return;
@@ -59,7 +76,11 @@ export default function LeadFormPreview(props) {
             <p class="text-[11px] text-[#8f96ad] truncate mb-2" title={pv().name}>{pv().name}</p>
             <Screen label="Intro">
               <p class="text-sm font-bold text-[#141826] dark:text-gray-50">{pv().intro?.title}</p>
-              <p class="text-xs text-[#5d6478] dark:text-gray-400 mt-0.5 whitespace-pre-wrap">{pv().intro?.body}</p>
+              <p class="text-xs text-[#5d6478] dark:text-gray-400 mt-0.5 whitespace-pre-wrap">
+                <Show when={line()} fallback={pv().intro?.body}>
+                  {line()[0]}<mark class="rounded bg-[#e7f0ff] px-0.5 font-semibold text-[#0653c2] dark:bg-[#0866ff]/25 dark:text-[#cfe1ff]">{line()[1]}</mark>{line()[2]}
+                </Show>
+              </p>
             </Screen>
             <Screen label="Questions">
               <For each={pv().questions || []}>
@@ -73,6 +94,9 @@ export default function LeadFormPreview(props) {
                         <For each={q.options || []}>{(o) => <span class="rounded-full border border-[#e3e5ee] dark:border-gray-600 px-2 py-0.5 text-[11px]">{o}</span>}</For>
                       </div>
                     </Show>
+                    <For each={checksForQuestion(d().checks, q)}>
+                      {(c) => <p role="alert" class="mt-1 rounded-md bg-[#fdecea] px-2 py-1 text-[13px] font-semibold text-[#b3261e] dark:bg-[#d93025]/20 dark:text-[#f28b82]">{c.message}</p>}
+                    </For>
                   </div>
                 )}
               </For>
@@ -95,8 +119,26 @@ export default function LeadFormPreview(props) {
           {/* ── checks, the note, the button ──────────────────────── */}
           <div class="min-w-0">
             <p class="text-sm text-[#5d6478] dark:text-gray-400 mb-2">
-              {pv().form_type === "more_volume" ? "More volume" : "Higher intent"} form, built from the brief: name, phone and city filled from the profile, the budget band from the project's prices, and the best time to call.
+              {pv().form_type === "more_volume" ? "More volume" : "Higher intent"} form, built from the brief: name, phone and city filled from the profile, {noBudget() ? "" : "the budget band from the project's prices, "}and the best time to call.
             </p>
+            <Show when={noBudget() && type() !== EOI}>
+              <p class="text-[13px] text-[#5d6478] dark:text-gray-400 mb-2">There is no budget question on this form. Its choices may show only prices that the developer's letter confirms.</p>
+            </Show>
+            <Show when={noBudget() && type() === EOI}>
+              <p class="text-[13px] text-[#5d6478] dark:text-gray-400 mb-2">There is no budget question on this form: its choices would show the price, and this type may not.</p>
+            </Show>
+            <Show when={line()}>
+              <p class="text-[13px] text-[#5d6478] dark:text-gray-400 mb-2">The RERA line, marked in the intro, was put in by META and has to stay.</p>
+            </Show>
+            <Show when={locality()}>
+              <p class="text-[13px] text-[#5d6478] dark:text-gray-400 mb-2">The form says “{locality()}” and not the project's name, because that name would show the builder.</p>
+            </Show>
+            <Show when={held().length}>
+              <div class="mb-3 rounded-lg border border-[#f3c7c3] dark:border-[#6b2f2b] px-3 py-2">
+                <p class="text-[13px] font-semibold text-[#141826] dark:text-gray-100">Before this form can be made in Meta</p>
+                <ul class="mt-1 list-disc pl-5 text-[13px] text-[#b3261e] dark:text-[#f28b82] space-y-0.5"><For each={held()}>{(x) => <li>{x}</li>}</For></ul>
+              </div>
+            </Show>
             <Show when={(d().checks || []).length}>
               <p class="text-xs font-bold uppercase tracking-wide text-[#5d6478] mb-1">What the checks found</p>
               <ul class="mb-3">

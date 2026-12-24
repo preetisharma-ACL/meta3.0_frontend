@@ -11,6 +11,11 @@ import {
 import { useDialog } from "../../../utils/useDialog";
 import { loadErrorMessage } from "../../../utils/apiErrors";
 import AboutChip from "../../../components/kb/AboutChip";
+import { findReraProject, saveDeveloper } from "../../../services/preRera";
+import { aliasesOf, developerProblem, mayAddNumber, mayMark, typeClearedWarning, typeWarning } from "../../prerera/preReraLogic";
+import { INK, LINK, Labelled, MUTED, Note, Pill, STATUS_TONE, TypeSelect, WARN } from "../../prerera/bits";
+import { markHref } from "../../prerera/ProjectRera";
+import { currentRole } from "../../../components/crm/ui";
 import SuccessToast, {
   showToast,
 } from "../../../components/common/SuccessToast";
@@ -25,7 +30,7 @@ const PROPERTY_COLORS = {
   plot: "bg-emerald-100 dark:bg-emerald-900/40 dark:text-emerald-300 text-emerald-700 ring-1 ring-emerald-300",
 };
 
-// What PATCH accepts for property_type; "" = not set.
+// The Types filter. The edit form asks the server for the whole list (TypeSelect); "" = not set.
 const PROPERTY_TYPES = ["residential", "commercial", "plot", "villa", "apartment"];
 
 // The Types / City filters' "Not set" option: the list endpoint matches a blank
@@ -240,6 +245,11 @@ export default function Projects() {
   const [editError, setEditError] = createSignal("");
   const [confirmRename, setConfirmRename] = createSignal(false);
   const [confirmDelete, setConfirmDelete] = createSignal(null);
+  // Pre-RERA: the project's RERA status and who builds it. Staff only (the three roles the server
+  // answers). `rera` is null while it is read, then { row } (null = outside the RERA rule) or { error }.
+  const [rera, setRera] = createSignal(null);
+  const [dev, setDev] = createSignal({ name: "", aliases: "" });
+  const [types, setTypes] = createSignal([]);
   const [deleting, setDeleting] = createSignal(false);
 
   const toForm = (p) => {
@@ -256,10 +266,33 @@ export default function Projects() {
     // Form FIRST: setting `editing` renders the modal synchronously, and it
     // reads form() as it mounts — an empty form there crashed the render.
     setForm(toForm(p));
+    setTypes([]);
     setEditing(p);
     setEditError("");
     setConfirmRename(false);
+    loadRera(p);
   };
+  const devOf = (row) => ({ name: row?.developer_name || "", aliases: (row?.developer_aliases || []).join(", ") });
+  const loadRera = (p) => {
+    setRera(null);
+    setDev(devOf(null));
+    if (!mayMark(currentRole())) return;
+    findReraProject(p.id).then((row) => ({ row }), (error) => ({ error })).then((r) => {
+      if (editing()?.id !== p.id) return;              // another project's form was opened meanwhile
+      setDev(devOf(r.row));
+      setRera(r);
+    });
+  };
+  // What the developer boxes would save, or null when they are as they were.
+  const devChange = () => {
+    const row = rera()?.row;
+    if (!row) return null;
+    const next = { name: dev().name.trim(), aliases: aliasesOf(dev().aliases) };
+    const same = next.name === (row.developer_name || "").trim() && next.aliases.join("\n") === (row.developer_aliases || []).join("\n");
+    return same ? null : next;
+  };
+  const typeWarn = () =>
+    typeWarning(types(), editing()?.property_type, form().property_type) || typeClearedWarning(editing()?.property_type, form().property_type);
   const closeEdit = () => {
     setEditing(null);
     setConfirmRename(false);
@@ -276,6 +309,7 @@ export default function Projects() {
     for (const k of EDIT_FIELDS) {
       if (form()[k] === before[k]) continue;
       if (k === "name" && !canRenameProjects()) continue;
+      if (k === "rera_number" && !mayAddNumber(currentRole())) continue;
       let v = form()[k] ?? "";
       if (k === "budget") v = v === "" ? null : Number(v);
       else if (k === "start_date" || k === "end_date") v = v || null;
@@ -312,16 +346,23 @@ export default function Projects() {
 
   const submitEdit = async (confirmed = false) => {
     const c = changes();
-    if (Object.keys(c).length === 0) return closeEdit();
-    const problem = validate(c);
+    const d = devChange();
+    if (Object.keys(c).length === 0 && !d) return closeEdit();
+    const problem = validate(c) || (d ? developerProblem(d.name) : "");
     if (problem) return setEditError(problem);
     // Renames go through the warning first; the backend 400s without the flag.
     if ("name" in c && !confirmed) return setConfirmRename(true);
     if ("name" in c) c.confirm_rename = true;
     try {
       setSaving(true);
-      await updateProject(editing().id, c);
       const name = c.name ?? editing().name;
+      // The developer first, at its own address. If the project itself is then refused, the form stays
+      // open and Save sends only what is left.
+      if (d) {
+        const row = (await saveDeveloper(editing().id, d.name, d.aliases))?.data;
+        setRera({ row: { ...rera().row, developer_name: d.name, developer_aliases: d.aliases, ...row } });
+      }
+      if (Object.keys(c).length) await updateProject(editing().id, c);
       closeEdit();
       showToast(`Saved changes to "${name}".`, "Project updated");
       load(page());
@@ -887,27 +928,34 @@ export default function Projects() {
               </div>
 
               <div>
-                <label class={labelCls}>Property type</label>
-                <select
-                  value={form().property_type}
-                  onChange={(e) => setField("property_type", e.target.value)}
+                <label for="project-type" class={labelCls}>Property type</label>
+                <TypeSelect
+                  id="project-type"
+                  describedby="project-type-warning"
                   class={inputCls}
-                >
-                  <option value="">Not set</option>
-                  <For each={PROPERTY_TYPES}>
-                    {(t) => <option value={t}>{cap(t)}</option>}
-                  </For>
-                </select>
+                  value={form().property_type}
+                  onChange={(v, list) => {
+                    setTypes(list);
+                    setField("property_type", v);
+                  }}
+                />
+                <p id="project-type-warning" role="status" class={`mt-1 text-[13px] ${WARN}`}>{typeWarn()}</p>
               </div>
               <div>
-                <label class={labelCls}>RERA number</label>
+                <label for="project-rera-number" class={labelCls}>RERA number</label>
                 <input
+                  id="project-rera-number"
                   type="text"
                   value={form().rera_number}
                   placeholder="Not set"
+                  aria-describedby="project-rera-number-help"
+                  disabled={!mayAddNumber(currentRole())}
                   onInput={(e) => setField("rera_number", e.target.value)}
                   class={inputCls}
                 />
+                <p id="project-rera-number-help" class={`mt-1 text-[13px] ${MUTED}`}>
+                  <Show when={!mayAddNumber(currentRole())}>Only admin and coordination can change it.</Show>
+                </p>
               </div>
 
               <div>
@@ -967,6 +1015,41 @@ export default function Projects() {
                 />
               </div>
             </div>
+
+            <Show when={rera()?.error}>
+              <Note tone="gold" role="note" class="mx-5 sm:mx-6 mb-4">
+                Could not read the RERA status and the developer: {rera().error.message}. The rest of the form still saves.{" "}
+                <button type="button" class="font-semibold underline" onClick={() => loadRera(editing())}>Try again</button>
+              </Note>
+            </Show>
+            <Show when={rera()?.row}>
+              <section class="mx-5 sm:mx-6 mb-5 border-t border-gray-100 dark:border-gray-800 pt-4" aria-label="RERA status and developer">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <h3 class={`text-[15px] font-semibold ${INK}`}>RERA status</h3>
+                  <Pill tone={STATUS_TONE[rera().row.rera_status]}>{rera().row.rera_status_label}</Pill>
+                  <a href={markHref(editing().id)} target="_blank" rel="noopener" class={`text-[14px] font-semibold ${LINK}`}>
+                    {rera().row.rera_status === "unmarked" ? "Mark it" : "Change it"} (new tab)
+                  </a>
+                </div>
+                <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Labelled label="Developer or builder">
+                    {(a) => (
+                      <input id={a.id} aria-describedby={a.describedby} type="text" maxLength={200} class={inputCls} placeholder="Not set"
+                        disabled={!rera().row.can_edit_developer} value={dev().name}
+                        onInput={(e) => { setDev({ ...dev(), name: e.currentTarget.value }); setEditError(""); }} />
+                    )}
+                  </Labelled>
+                  <Labelled label="Other names it is known by" optional help="With a comma between them.">
+                    {(a) => (
+                      <input id={a.id} aria-describedby={a.describedby} type="text" maxLength={500} class={inputCls}
+                        disabled={!rera().row.can_edit_developer} value={dev().aliases}
+                        onInput={(e) => { setDev({ ...dev(), aliases: e.currentTarget.value }); setEditError(""); }} />
+                    )}
+                  </Labelled>
+                </div>
+                <p class={`mt-1 text-[13px] ${MUTED}`}>AAJneeti staff only: the client never sees these. The RERA number above registers the project.</p>
+              </section>
+            </Show>
 
             <Show when={editError()}>
               <div class="mx-6 mb-4 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 px-4 py-2.5 text-sm text-red-700 dark:text-red-300">

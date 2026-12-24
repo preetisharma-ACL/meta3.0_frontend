@@ -12,6 +12,8 @@ import {
 import { AI_TONE, brokerVerdict } from "../../services/leadGate";
 import { Badge, Button, Card, Drawer, ErrorNote, Field, Loading, ago, fmtWhen, inputCls } from "../../components/crm/ui";
 import { ScheduleVisitDialog, VisitActionDialog, VisitLine } from "../../components/crm/SiteVisitDialogs";
+import PreReraLabel from "../../components/prerera/Label";
+import LeadNote from "../../components/prerera/LeadNote";
 
 // One lead: contact (masked for AAJneeti logins), source, form answers, quality,
 // calls, follow-ups and the client's feedback trail. The client's own admin and
@@ -78,6 +80,9 @@ export default function LeadDrawer(props) {
           <Show when={lead()}>
             {(l) => (
               <div class="mt-4 space-y-5">
+                {/* A lead of a pre-RERA campaign: what may not be taken from the enquirer, and who the
+                    developer is. First, because it must be read before the call. */}
+                <LeadNote note={l().rera_note} />
                 {/* Contact */}
                 <div class="rounded-xl bg-[#F8FAFC] dark:bg-gray-800 p-4">
                   <div class="flex flex-wrap items-center gap-2 mb-2">
@@ -136,6 +141,7 @@ export default function LeadDrawer(props) {
                 <div>
                   <h3 class="text-[13px] font-bold uppercase tracking-wide text-[#8f96ad] mb-2">Source</h3>
                   <p class="text-sm">Campaign: {l().campaign_name ?? "—"}</p>
+                  <PreReraLabel preRera={l().pre_rera} class="my-1" />
                   <Show when={l().ad_name}>
                     <p class="text-sm">Ad: {l().ad_name}</p>
                   </Show>

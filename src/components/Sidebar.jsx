@@ -408,6 +408,8 @@ export default function Sidebar() {
         // Roles ACC plus the CMs the server lists in CPL_SETUP_USERS, which only
         // /auth/me can answer — hence `when` on top of `roles`.
         sub("Set ideal CPLs", "/automation/ideal-cpl", ACC, { when: canUseCplSetup, badge: n(cplSetupLeft()) }),
+        // Pre-RERA: one project at a time, like Set ideal CPLs. Staff only.
+        sub("RERA status", "/rera-status", ACC),
         sub("CPL alert rules", "/cpl-rules", ACC),
         sub("Budget Guard", "/budget-guard", ["admin"], { badge: n(budgetGuardPending()) }),
         sub("Guidance for Claude", "/automation/guidance", AC, { when: canSeeGuidance }),
@@ -450,6 +452,7 @@ export default function Sidebar() {
       section("Setup", D.setup, [
         sub("Rates & CPL promises", "/hub/rates", ACC),
         sub("Names", "/hub/names", ACC),
+        sub("Pre-RERA settings", "/pre-rera-settings", ["admin"]),
         sub("System health", "/control/health", [...ALL_STAFF, "client"], { when: isSuperuser }),
         sub("Data console", "/control/data", [...ALL_STAFF, "client"], { when: isSuperuser }),
         sub("Audit log", "/control/audit", [...ALL_STAFF, "client"], { when: isSuperuser }),
