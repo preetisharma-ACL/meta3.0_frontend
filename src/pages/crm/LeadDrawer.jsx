@@ -80,8 +80,8 @@ export default function LeadDrawer(props) {
           <Show when={lead()}>
             {(l) => (
               <div class="mt-4 space-y-5">
-                {/* A lead of a pre-RERA campaign: what may not be taken from the enquirer, and who the
-                    developer is. First, because it must be read before the call. */}
+                {/* A lead of a pre-RERA campaign, for AAJneeti staff: what may not be taken from the enquirer,
+                    and who the developer is. First, because it must be read before the call. */}
                 <LeadNote note={l().rera_note} />
                 {/* Contact */}
                 <div class="rounded-xl bg-[#F8FAFC] dark:bg-gray-800 p-4">

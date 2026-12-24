@@ -1,23 +1,24 @@
 #!/usr/bin/env node
-// verify-pre-rera.mjs: the pre-RERA screens (marking, letters, admin settings) against the brief of
-// 24 Dec 2026. Imports the real modules; nothing copied, no network.
-// Run: node scripts/verify-pre-rera.mjs (part of npm run verify).
+// verify-pre-rera.mjs: the pre-RERA screens (marking, admin settings) against the brief "Pre-RERA made
+// simple" of 24 Dec 2026. Imports the real modules; nothing copied, no network.
+// Run: node scripts/verify-pre-rera.mjs (part of npm run verify:pre-rera; the screens themselves are drawn by
+// verify-pre-rera-screens.mjs).
 //
 //  - The types' display names are never written in the website: they come from GET /pre-rera/meta/.
 //  - No help text calls a type "RERA compliant", "legal" or "safe".
 //  - Who gets the two pages: the marking roles, and admin alone. Never clients, sales or creative.
-//  - The refusal paths: what Save, Verify, the switch and an upload refuse, and what they say.
-//  - Private files are fetched with the login's token, never linked to.
+//  - "RERA awaited" is one click: nothing else has to be given, and nothing that was not given is sent.
+//  - Who may switch a type or change the list of approvers is the server's answer, never the role.
+//  - The letter, the lawyer's OK, the uploads and the ticks are gone from every screen.
 
 import "./vite-env-shim.mjs";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { registerHooks } from "node:module";
 import { fileURLToPath } from "node:url";
 import {
-  ADMIN_ROLES, FILE_TYPES, LETTER_TICKS, MARK_ROLES, NOTE_MAX, MAX_FILE_MB, NUMBER_ROLES, aliasesOf, awaitedMissing, canAnswer, confirmedOf, counterPct,
-  counterText, developerProblem, fileProblem, historyWord, lawyerNote, lawyerOkProblems, letterProblems, letterState, markBody, markProblem, mayAddNumber,
-  mayDecide, mayMark, maySetType, missingText, nextInQueue, siteLink, switchProblem, typeClearedWarning, typeWarning, verifyProblem,
+  ADMIN_ROLES, AWAITED, MARK_ROLES, NOTE_MAX, NUMBER_ROLES, aliasesOf, canAnswer, canBeSwitcher, counterPct, counterText, developerProblem, historyWord,
+  markBody, markProblem, mayAddNumber, mayMark, maySetType, namesOf, nextInQueue, siteLink, switchLocked, typeClearedWarning, typeWarning,
 } from "../src/pages/prerera/preReraLogic.js";
 
 // Vite resolves extensionless relative imports; Node does not (as in verify-access.mjs).
@@ -84,7 +85,7 @@ is("/rera-status is for the roles that may mark", guard("/rera-status"), MARK_RO
 is("/pre-rera-settings is for admin alone", guard("/pre-rera-settings"), ADMIN_ROLES);
 is("both have one menu row", ["/rera-status", "/pre-rera-settings"].map((p) => sidebar.split(`"${p}"`).length - 1), [1, 1]);
 for (const role of ["client", "client_staff", "sales", "creative", "accounts", undefined]) {
-  check(`${role ?? "no role"} may not mark, add a number or decide`, !mayMark(role) && !mayAddNumber(role) && !mayDecide(role));
+  check(`${role ?? "no role"} may not mark or add a number`, !mayMark(role) && !mayAddNumber(role));
 }
 is("the RERA number stays with admin and coordination", [NUMBER_ROLES, mayAddNumber("campaign_manager")], [["admin", "coordination"], false]);
 check("the panel on a project's page is drawn for the marking roles only",
@@ -96,21 +97,12 @@ check("the project page leaves it out of the client's view",
 console.log("\nMarking a project");
 const TODAY = "2026-12-24";
 const row = { id: 1, property_type: "residential", can_mark: true };
-const full = { tick: true, searchedOn: "2026-12-24", note: "Not on the UP RERA site" };
-is("a blank type comes first", markProblem({ ...row, property_type: "" }, "awaited", full, TODAY), "Set the project type first.");
-is("nothing picked", markProblem(row, null, full, TODAY), "Pick one of the two.");
-is('"registered" can\'t be picked by hand', markProblem(row, "registered", full, TODAY), "Pick one of the two.");
-is("number missing needs nothing more", markProblem(row, "number_missing", {}, TODAY), "");
-is("awaited with all three can be saved", markProblem(row, "awaited", full, TODAY), "");
-is("awaited with nothing says all three", markProblem(row, "awaited", {}, TODAY), "Still needed: the tick, the date you searched and a short note.");
-is("no tick", awaitedMissing({ ...full, tick: false }, TODAY), ["the tick"]);
-is('a tick that is only truthy is not a tick', awaitedMissing({ ...full, tick: "yes" }, TODAY), ["the tick"]);
-is("no date", awaitedMissing({ ...full, searchedOn: "" }, TODAY), ["the date you searched"]);
-is("a date in the future", awaitedMissing({ ...full, searchedOn: "2026-12-25" }, TODAY), ["a date that is not in the future"]);
-is("a note of spaces is no note", awaitedMissing({ ...full, note: "   " }, TODAY), ["a short note"]);
-is("nothing missing says nothing", missingText([]), "");
-is("what is sent for awaited", markBody("awaited", { ...full, note: " Not listed " }), { status: "awaited", searched_tick: true, searched_on: "2026-12-24", note: "Not listed" });
-is("number missing never sends a search", markBody("number_missing", full), { status: "number_missing", searched_tick: false, searched_on: null, note: full.note });
+is('"RERA awaited" alone is enough', [markProblem(row, {}, TODAY), markProblem(row, undefined, TODAY), markBody(AWAITED)], ["", "", { status: "awaited" }]);
+is("a blank type comes first", markProblem({ ...row, property_type: "" }, {}, TODAY), "Set the project type first.");
+is("a date in the future is refused, today is not", [markProblem(row, { searchedOn: "2026-12-25" }, TODAY), markProblem(row, { searchedOn: TODAY }, TODAY)], ["The date can't be in the future.", ""]);
+is("a date and a note go along when they were given", markBody(AWAITED, { searchedOn: "2026-12-24", note: " Not listed " }), { status: "awaited", searched_on: "2026-12-24", note: "Not listed" });
+is("what was left empty is not sent, so it can't empty what is there", markBody(AWAITED, { searchedOn: "", note: "   " }), { status: "awaited" });
+is("number missing never sends a search", markBody("number_missing", { searchedOn: "2026-12-24", note: "A" }), { status: "number_missing", note: "A" });
 
 console.log("\nThe counter and the queue");
 is("37 of 402 marked", counterText({ total: 402, marked: 37 }), "37 of 402 marked");
@@ -147,40 +139,35 @@ is("nothing to empty", typeClearedWarning("", ""), "");
 is("a developer needs a name, and it can't be emptied", [developerProblem(" "), developerProblem("A"), developerProblem("ABC Infra")], ["Type the developer's name.", "Type the developer's name.", ""]);
 is("other names: once each, no blanks", aliasesOf("ABC Infra, abc infra ,, ABC Group\n"), ["ABC Infra", "ABC Group"]);
 
-// ── the lawyer's OK and the switches ─────────────────────────────────────────
-console.log("\nThe lawyer's OK and the switches");
-const a = { key: "pre_rera_eoi", name: "Type A", is_on: false, can_turn_on: false, why_not: "", lawyer_ok: null };
-const b = { ...a, key: "developer_prelaunch", name: "Type B" };
-check("no OK: the switch is off and says why", /lawyer's written OK/.test(switchProblem(a)));
-is("the server's own reason is shown when it sends one", switchProblem({ ...a, why_not: "No lawyer's OK is on file." }), "No lawyer's OK is on file.");
-check("an answer that contradicts itself stays shut", switchProblem({ ...a, can_turn_on: true }) !== "");
-is("with an OK on file it can be turned on", switchProblem({ ...a, can_turn_on: true, lawyer_ok: { id: 1 } }), "");
-is("what is on can always be turned off", switchProblem({ ...a, is_on: true }), "");
-check("neither confirmed: said plainly", /^No lawyer has confirmed either type\./.test(lawyerNote([a, b])));
-check("one confirmed: only the other is named", /^No lawyer has confirmed Type B\./.test(lawyerNote([{ ...a, lawyer_ok: { id: 1 } }, b])));
-is("both confirmed: nothing to say", lawyerNote([{ ...a, lawyer_ok: { id: 1 } }, { ...b, lawyer_ok: { id: 2 } }]), "");
-is("an OK needs a name, a date and the file", Object.keys(lawyerOkProblems({}, null, TODAY)).sort(), ["file", "given_on", "lawyer_name"]);
-is("a date in the future is refused", lawyerOkProblems({ lawyer_name: "A", given_on: "2026-12-25" }, { name: "ok.pdf", size: 9 }, TODAY), { given_on: "The date can't be in the future." });
+// ── the switches and the list ────────────────────────────────────────────────
+console.log("\nWho may switch a type and who can approve");
+const person = (name, x = {}) => ({ name, role: "admin", is_active: true, can_switch: true, can_manage: false, ...x });
+const PEOPLE = [person("Alok", { can_manage: true }), person("Rishabh"), person("Gaurav"), person("Vinisha", { role: "coordination", can_switch: false }), person("Gone", { is_active: false })];
+is("whoever may switch sees no lock", switchLocked({ can_switch: true, people: PEOPLE }), "");
+is("anybody else reads who can: those with the right and a working login", switchLocked({ can_switch: false, people: PEOPLE }), "Only Alok, Rishabh and Gaurav can switch this.");
+is("only the server's own yes opens it", [switchLocked({ people: PEOPLE }), switchLocked({ can_switch: "yes", people: PEOPLE })], Array(2).fill("Only Alok, Rishabh and Gaurav can switch this."));
+is("nobody has the right yet", switchLocked({ can_switch: false, people: [] }), "Nobody on the list below can switch this yet.");
+is("names in one sentence", [namesOf([]), namesOf(null), namesOf(["A"]), namesOf(["A", " ", "B"]), namesOf(["A", "B", "C"], "or")], ["", "", "A", "A and B", "A, B or C"]);
+is("the right to switch is offered for an admin login only", PEOPLE.map(canBeSwitcher), [true, true, true, false, true]);
 {
   const settings = read("src/pages/prerera/PreReraSettings.jsx");
-  check("the switch is locked by that reason, and opens a box first", /disabled=\{!!why\(\) \|\| props\.busy\} onClick=\{\(\) => props\.onAsk\(/.test(settings));
-  check("only the box's Yes sends it", (settings.match(/setTypeSwitch\(/g) ?? []).length === 1 && /onClick=\{flip\}/.test(settings));
+  check("the switch is locked by that sentence, and opens a box first", /disabled=\{!!props\.locked \|\| props\.busy\} onClick=\{\(\) => props\.onAsk\(/.test(settings) && /const locked = \(\) => switchLocked\(data\(\)\);/.test(settings) && /locked=\{locked\(\)\}/.test(settings));
+  check("only the box's Yes sends it", (settings.match(/setTypeSwitch\(/g) ?? []).length === 1 && /kind="primary" disabled=\{busy\(\)\} onClick=\{flip\}/.test(settings));
+  check("adding and removing wait for the server's can_manage", /canManage=\{data\(\)\.can_manage === true\}/.test(settings) && !/currentRole|isAdmin/.test(settings));
 }
 
-// ── letters ──────────────────────────────────────────────────────────────────
-console.log("\nLetters");
-const all = Object.fromEntries(LETTER_TICKS.map((t) => [t.key, true]));
-is("the three things the letter must say", LETTER_TICKS.map((t) => t.key), ["says_asked", "says_rera_status", "says_penalty"]);
-is("verifying before opening it", verifyProblem(false, all), "Open the letter first.");
-is("one tick missing", verifyProblem(true, { ...all, says_penalty: false }), "Tick all three. 1 is left.");
-is("opened, with all three", verifyProblem(true, all), "");
-is("a withdrawn letter is never shown as verified", letterState({ verified_at: "2026-12-20", withdrawn_at: "2026-12-21" }).key, "withdrawn");
-is("waiting until an admin verifies it", letterState({}).key, "waiting");
-is("every box is needed", Object.keys(letterProblems({}, null, TODAY)).sort(), ["developer_company", "file", "signatory_designation", "signatory_name", "signed_on"]);
-is("only the details somebody typed are sent", confirmedOf({ size: " 200 sq yd ", price: "  ", amenities: "" }), { size: "200 sq yd" });
-is("the server's kinds of file", FILE_TYPES, [".pdf", ".jpg", ".jpeg", ".png", ".webp", ".heic", ".doc", ".docx"]);
-is("the size limit", [fileProblem({ name: "a.pdf", size: MAX_FILE_MB * 1024 * 1024 }, "x"), fileProblem({ name: "a.pdf", size: MAX_FILE_MB * 1024 * 1024 + 1 }, "x")], ["", "The file is larger than 20 MB."]);
-check("a web page is not a letter", fileProblem({ name: "letter.html", size: 9 }, "x") !== "" && fileProblem({ name: "x.svg", size: 9 }, "x") !== "");
+// ── what is gone ─────────────────────────────────────────────────────────────
+console.log("\nWhat is gone");
+{
+  const SCREENS = [...PRE_RERA_FILES, "src/pages/launch/PreReraApproval.jsx", "src/pages/launch/ApprovalCard.jsx", "src/pages/launch/launchFixes.js", "src/pages/automation/ApprovalsPage.jsx"];
+  const left = (re) => SCREENS.filter((f) => re.test(noComments(read(f)))).map((f) => `${f}: ${noComments(read(f)).match(re)[0]}`);
+  is("no lawyer and no letter in any pre-RERA screen", left(/lawyer|\bletters?\b|letterhead|no_letter/i), []);
+  is("no upload box and no file", left(/type="file"|FormData|FileBox|source-file|\/file\//), []);
+  // "To tick" on the approvals page is the ordinary checklist of every launch, not a pre-RERA one.
+  is("no question about the developer asking, and no ticks", left(/developer_asked|did the developer|\bticks?\b/i).filter((x) => !x.startsWith("src/pages/automation/")), []);
+  is("no right is read from the old names", filesIn("src").filter((f) => /needs_admin|admin_only/.test(noComments(read(f))) && /preReraRules|components\/prerera|PreReraApproval|pages\/prerera/.test(f)), []);
+  is("the letter's own screen is deleted", existsSync(join(root, "src/pages/prerera/LetterBox.jsx")), false);
+}
 is("history: a key becomes its word, plain words stay", [historyWord("awaited", (k) => (k === "awaited" ? "RERA awaited" : "")), historyWord("P123", () => ""), historyWord(null, () => "")], ["RERA awaited", "P123", ""]);
 
 // ── the service ──────────────────────────────────────────────────────────────
@@ -201,8 +188,24 @@ console.log("\nThe service (requests answered here, nothing sent)");
 
   await S.setTypeSwitch("pre_rera_eoi", true);
   is("the switch sends the key and the confirmation", [last().path, JSON.parse(last().body)], ["/pre-rera/settings/switch/", { type: "pre_rera_eoi", on: true, confirm: true }]);
-  await S.addLetter({ project_id: 7, confirmed_details: { size: "200 sq yd" } }, new Blob(["x"]));
-  is("a letter goes as a form, its details as JSON", [last().path, last().body.get("confirmed_details"), last().body.has("file")], ["/pre-rera/letters/", '{"size":"200 sq yd"}', true]);
+  const sent = () => [last().method, last().path, last().body ? JSON.parse(last().body) : null];
+  await S.markProject(7, markBody(AWAITED));
+  is("one click marks a project", sent(), ["POST", "/pre-rera/projects/7/mark/", { status: "awaited" }]);
+  await S.saveLaunchPreRera(5, { type: "developer_prelaunch" });
+  is("the type of a launch", sent(), ["POST", "/pre-rera/launches/5/", { type: "developer_prelaunch" }]);
+  await S.saveLaunchPreRera(5, { public_source_url: "" });
+  is("an empty link takes the link away", sent()[2], { public_source_url: "" });
+  await S.saveDeveloper(7, "ABC Infra");
+  is("the builder's name goes to the project", sent(), ["POST", "/pre-rera/projects/7/developer/", { developer_name: "ABC Infra", developer_aliases: [] }]);
+  await S.peopleCandidates("vi ni");
+  is("people who can be added are searched for", sent(), ["GET", "/pre-rera/settings/people/candidates/?q=vi+ni", null]);
+  await S.addPerson(9);
+  is("adding a person gives no right to switch", sent(), ["POST", "/pre-rera/settings/people/", { user_id: 9 }]);
+  await S.setPersonSwitch(9, true);
+  is("the right to switch", sent(), ["PATCH", "/pre-rera/settings/people/9/", { can_switch: true }]);
+  await S.removePerson(9);
+  is("removing a person", sent(), ["DELETE", "/pre-rera/settings/people/9/", null]);
+  is("nothing is left of the letters, the lawyer's OK, the files and the ticks", Object.keys(S).filter((k) => /letter|lawyer|file|tick|upload/i.test(k)), []);
 
   reply = () => answer({ success: false, error: { message: "Could not." } }, 500);
   let failed = false;
@@ -220,16 +223,6 @@ console.log("\nThe service (requests answered here, nothing sent)");
   is("no row for another industry, a row for a project with no type yet", [event, (await S.findReraProject(7))?.id], [null, 7]);
   reply = () => answer({ success: false, error: { message: "Not found." } }, 404);
   is("no row for a project of somebody else", await S.findReraProject(8), null);
-
-  reply = () => answer({ success: false, error: { message: "Only an admin can open the lawyer's OK." } }, 403);
-  let said = "";
-  await S.openLawyerOk({ id: 3, file_name: "ok.pdf" }).catch((e) => { said = e.message; });
-  is("a private file is asked for with the login's token", [last().path, last().headers?.Authorization], ["/pre-rera/lawyer-ok/3/file/", "Bearer T"]);
-  is("and a refusal is shown in the server's words", said, "Only an admin can open the lawyer's OK.");
-}
-{
-  const linked = PRE_RERA_FILES.filter((f) => /(href|src)=\{?[^\n>]*(\/file\/|source-file|file_url)/.test(noComments(read(f))));
-  is("no screen links to a private file", linked, []);
 }
 
 console.log(`\n${passes} passed, ${failures} failed.`);

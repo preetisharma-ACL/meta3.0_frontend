@@ -4,7 +4,9 @@
 // The rule itself lives in ONE place on the server (apps/prerera/gate.py) and is asked again at every
 // Create, approval and change. This file only reads its answer: what a screen shows, which button goes
 // where, and why a button is off. There is no override in here for anybody, an admin included.
+// Who can approve is a list on the server, not a role: the screens show its names and never guess it.
 // The two types are compared by key only; what they are called comes from the server.
+import { namesOf } from "../prerera/preReraLogic.js";
 
 export const EOI = "pre_rera_eoi";
 export const PRELAUNCH = "developer_prelaunch";
@@ -15,8 +17,7 @@ const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // Which part of the panel each one is sorted out in.
 export const PART_OF = {
   rera_project: "project", rera_type_of_project: "project-type", rera_status: "status", rera_number: "status",
-  pre_rera_type: "type", pre_rera_switch: "type", pre_rera_asked: "asked", pre_rera_letter: "letter",
-  pre_rera_developer: "status", pre_rera_source: "source", pre_rera_content: "words", pre_rera_ticks: "ticks",
+  pre_rera_type: "type", pre_rera_switch: "type", pre_rera_developer: "developer", pre_rera_content: "words",
   pre_rera: "words",                                         // the checklist's own line about the words
 };
 export const PRE_RERA_KEYS = Object.keys(PART_OF);
@@ -24,9 +25,8 @@ export const PRE_RERA_KEYS = Object.keys(PART_OF);
 export const isPreReraKey = (key) => PRE_RERA_KEYS.includes(key) || /^pre_rera(_|$)/.test(String(key ?? ""));
 // The buttons the server names on a line. None of them is posted to prelaunch/action/.
 export const PRE_RERA_ACTIONS = [
-  "choose_project", "set_project_type", "mark_rera", "choose_pre_rera_type", "pre_rera_settings",
-  "answer_developer_asked", "add_letter", "verify_letter", "set_developer", "add_public_source", "fix_content",
-  "give_ticks",
+  "choose_project", "set_project_type", "mark_rera", "choose_pre_rera_type", "pre_rera_settings", "set_developer",
+  "fix_content",
 ];
 export const isPreReraAction = (kind) => PRE_RERA_ACTIONS.includes(kind);
 export const partOf = (item) => PART_OF[item?.key] ?? "blockers";
@@ -64,18 +64,10 @@ export const panelMode = (d) => {
 };
 // A type can be chosen, or changed for the other one, only while RERA is awaited.
 export const mayChooseType = (d) => d?.project?.rera_status === "awaited";
-export const letterNeeded = (d) => d?.developer_asked === true || d?.type === PRELAUNCH;
-export const sourceNeeded = (d) => d?.type === EOI;
 
 // ─── Why Create is off ────────────────────────────────────────────────────────
-const undone = (d, b) => (b?.ticks?.length ? b.ticks : d?.ticks || []).filter((t) => !t.done);
-// The blockers that stop the person who is preparing the launch. A tick that only an admin gives is
-// given when approving, so on its own it never stops the launch from being sent.
-export const createStops = (d) => (d?.blockers || []).filter((b) => {
-  if (b.key !== "pre_rera_ticks") return true;
-  const left = undone(d, b);
-  return !left.length || left.some((t) => t.who !== "admin");
-});
+// Every blocker stops the person who is preparing the launch.
+export const createStops = (d) => d?.blockers || [];
 export const stopsText = (stops, lead = "Create is off.") => {
   if (!stops?.length) return "";
   const first = words(stops[0].message) || words(stops[0].title);
@@ -105,62 +97,37 @@ export const issueText = (x) => {
   return rest.charAt(0).toUpperCase() + rest.slice(1);
 };
 
-// The wording problems and the ticks are listed in full in their own parts, so the list of blockers
-// says how many there are and does not repeat them.
-export const blockerText = (b, d) => {
-  if (b?.key === "pre_rera_content" && d?.issues?.length)
-    return `${count(d.issues.length, "thing in the ad breaks", "things in the ad break")} the rules of this type. ${d.issues.length === 1 ? "It is" : "Each one is"} listed under "What to change in the words".`;
-  return words(b?.message);
-};
-
-// ─── Ticks ────────────────────────────────────────────────────────────────────
-// The campaign manager and the admin each give the same tick about a video, so a tick says whose it is.
-export const tickWhose = (tick) => (tick?.who === "admin" ? "Approving admin's tick" : "Campaign manager's tick");
-// Those two are about the same rules, which are shown once, above the ticks. Under a tick: only its own.
-const rulesIn = (tick) => (Array.isArray(tick?.rules) ? tick.rules : [tick?.rules]).filter((r) => words(r));
-export const sharedRules = (ticks) => {
-  const each = (ticks || []).map(rulesIn);
-  return [...new Set(each.flat())].filter((r) => each.filter((list) => list.includes(r)).length > 1);
-};
-export const ownRules = (tick, shared) => rulesIn(tick).filter((r) => !shared.includes(r));
-// Who may press a tick here. The server decides again, by the login.
-export const mayTick = (tick, { admin = false, editable = false } = {}) => {
-  if (!tick || tick.done) return false;
-  return tick.who === "admin" ? admin : editable;
-};
-export const tickWaits = (tick) =>
-  (tick?.who === "admin" ? "Not given yet. An admin gives it when approving." : "Not given yet. Only the campaign manager can give it.");
+// The server's sentence about the words is every problem in one line. They are listed one by one under it, so
+// only what the list does not say is left of the sentence.
+export const contentRest = (b, issues) =>
+  words((issues || []).reduce((text, x) => (words(x?.message) ? text.replace(words(x.message), "") : text), words(b?.message))).replace(/\s+/g, " ");
 
 // ─── Approval ─────────────────────────────────────────────────────────────────
-export const ONLY_ADMIN = "Only an admin can approve this.";
-export const isPreReraLaunch = (d) => !!d && d.applies === true && !!d.type;
-export const adminOnly = (d) => !!d && d.applies === true && (d.needs_admin === true || !!d.type);
-// Why the Approve button of a launch or a change is off for an admin; "" when it may be pressed.
-//   state: "loading" | "failed" | "ready"; expected: the row says it is a pre-RERA one
-export const approveStop = ({ state, d, expected }) => {
-  if (state === "loading") return expected ? "Reading the pre-RERA details…" : "";
-  if (state === "failed") return expected ? "The pre-RERA details could not be read, so this can't be approved yet." : "";
-  const blockers = d?.blockers || [];
-  if (!blockers.length) return "";
-  const ticksOnly = blockers.every((b) => b.key === "pre_rera_ticks");
-  if (ticksOnly) {
-    const left = undone(d, blockers[0]);
-    if (left.some((t) => t.who === "admin")) return "Give the ticks above first.";
-    return "The campaign manager has to tick that they watched the video first.";
-  }
-  const first = blockers.find((b) => b.key !== "pre_rera_ticks");
-  return `This can't be approved. ${blockerText(first, d)}`;
+// Names as the server sends them: a list, or its own words for one ("Alok, Rishabh or Gaurav").
+const whoText = (names) => {
+  const who = Array.isArray(names) ? namesOf(names, "or") : words(names);
+  return who.charAt(0).toUpperCase() + who.slice(1);
 };
-// How the letter stands, in one line.
+// Who can approve a pre-RERA launch, or a change to one. Said to everybody who can't.
+export const approversSay = (names, what = "this") => {
+  if (names == null) return `Only the people on the pre-RERA approval list can approve ${what}.`;
+  const who = whoText(names);
+  return who ? `${who} can approve ${what}.` : `Nobody is on the pre-RERA approval list yet, so nobody can approve ${what}.`;
+};
+export const needsApprover = (d) => !!d && d.applies === true && (d.needs_approver === true || !!d.type);
+// Said when nothing stands in the way. `editable`: it can still be sent. Else it waits, or it was decided.
+export const readyText = (d, editable) => {
+  if (d?.decision?.approved) return ["Approved", d.decision.by && `by ${d.decision.by}`, d.decision.at && `on ${saidDay(d.decision.at)}`].filter(Boolean).join(" ") + ".";
+  return `${editable ? "Ready to send. " : ""}${approversSay(d?.approvers ?? [], "it")}`;
+};
+// Why the Approve button of a launch or a change is off; "" when it may be pressed.
+export const approveStop = ({ state, d }) => {
+  if (state === "failed") return "The pre-RERA details could not be read, so this can't be approved yet. Reload the page.";
+  return stopsText(d?.blockers, "This can't be approved yet.");
+};
 export const saidDay = (iso) => {
   const x = iso ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00` : iso) : null;
   return x && !isNaN(x) ? x.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
-};
-export const letterState = (x) => {
-  if (!x) return "No letter on file.";
-  if (x.withdrawn_at) return `Withdrawn on ${saidDay(x.withdrawn_at)}${words(x.withdrawn_reason) ? `: ${words(x.withdrawn_reason)}` : ""}.`;
-  if (!x.verified_at) return "Uploaded, but no admin has verified it yet.";
-  return `Verified${x.verified_by ? ` by ${x.verified_by}` : ""} on ${saidDay(x.verified_at)}.`;
 };
 // One ad on the approval card.
 export const adName = (ad, i = 0) => words(ad?.name) || words(ad?.video?.tile_label) || `Ad ${i + 1}`;
@@ -170,9 +137,9 @@ export const videoOf = (v) => ({
   play: v?.is_video ? webFile(v.file_url) : "",
   picture: webFile(v?.thumbnail_url) || (v && !v.is_video ? webFile(v.file_url) : ""),
 });
-// Who approves a launch or a change that waits. `admin`: the server says only an admin may.
-export const whoApproves = (admin, what = "approves it") =>
-  (admin ? `An admin ${what}. For a pre-RERA campaign a Tier 1 manager is not enough.` : `A Tier 1 manager or an admin ${what}.`);
+// Who approves a launch or a change that waits. `listed`: a pre-RERA one, approved by the people in `names`.
+export const whoApproves = ({ listed, names, what = "approves it" } = {}) =>
+  (listed ? approversSay(names) : `A Tier 1 manager or an admin ${what}.`);
 
 // ─── A line of the checklist or of the approval card ──────────────────────────
 // Nobody answers, ticks or overrides it there, an admin included: it goes away when the thing is done.
@@ -184,12 +151,11 @@ export const NO_OVERRIDE_TEXT = "Nobody can allow this one, an admin included. I
 export const noOverrideText = (line) => (isPreReraKey(line?.key) ? NO_OVERRIDE_TEXT
   : "Nobody can allow this one, an admin included. Change what it names, then check again.");
 
-// ─── The public source ────────────────────────────────────────────────────────
+// ─── The public link (optional) ───────────────────────────────────────────────
 // Only a plain web address is saved, and only one is ever shown as a link.
 export const sourceLink = (url) => (/^https?:\/\/[^\s]+\.[^\s]+$/i.test(words(url)) ? words(url) : "");
 export const sourceProblem = (url) =>
   (!words(url) ? "Paste the link first." : sourceLink(url) ? "" : "Paste the whole address, starting with https://");
-export const hasSource = (s) => !!s && !!(words(s.url) || words(s.file_name));
 
 // ─── The project a launch is linked to ────────────────────────────────────────
 // The server links a launch to a project by its exact name.

@@ -3,13 +3,14 @@ import { A } from "@solidjs/router";
 import { Button, Loading, currentRole } from "../../components/crm/ui";
 import { InlineError } from "../../components/proposals/ProposalUI";
 import {
-  findReraProject, getMeta, reraHistory, rowsOf, saveDeveloper, saveProjectType, statusLabel, typeName,
+  findReraProject, getMeta, markProject, reraHistory, rowsOf, saveDeveloper, saveProjectType, statusLabel, typeName,
 } from "../../services/preRera";
-import { aliasesOf, developerProblem, historyWord, mayMark, maySetType, siteLink, typeClearedWarning, typeWarning } from "./preReraLogic";
 import {
-  BOX, Fold, INK, LINK, Labelled, MUTED, Note, PANEL, Pill, STATUS_TONE, TypeSelect, WARN, fieldErrors, fmtDay, orNone, plural,
+  AWAITED, aliasesOf, developerProblem, historyWord, markBody, mayMark, maySetType, siteLink, typeClearedWarning, typeIsBlank, typeWarning,
+} from "./preReraLogic";
+import {
+  BAD, BOX, Fold, INK, LINK, Labelled, MUTED, Note, PANEL, Pill, STATUS_TONE, TypeSelect, WARN, fieldErrors, fmtDay, orNone, plural,
 } from "./bits";
-import LetterBox from "./LetterBox";
 
 // ─── What a project's RERA status rests on: its type, its developer, its history ─────────────────
 // The pieces the marking screen and the project pages share. `big` is the marking screen's 18px.
@@ -152,6 +153,36 @@ export function DeveloperEditor(props) {
   );
 }
 
+// The one click of the marking screen, for a list or a project page. Only on a project that is not marked
+// yet and that this person may mark; what it is called comes from the server.
+export function AwaitedButton(props) {
+  getMeta().catch(() => {});
+  const [busy, setBusy] = createSignal(false);
+  const [error, setError] = createSignal("");
+  const label = () => statusLabel(AWAITED) || "RERA awaited";
+  const mark = async () => {
+    if (busy()) return;
+    setBusy(true);
+    setError("");
+    try {
+      const r = await markProject(props.row.id, markBody(AWAITED));
+      props.onMarked(r?.data, r?.message || `${props.row.name}: ${label()}.`);
+    } catch (e) {
+      setError(e?.message || "Could not save. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Show when={props.row.rera_status === "unmarked" && props.row.can_mark && !typeIsBlank(props.row)}>
+      <Button type="button" kind="primary" class="whitespace-nowrap" aria-label={`${label()}: ${props.row.name}`} disabled={busy()} onClick={mark}>
+        {busy() ? "Saving…" : label()}
+      </Button>
+      <Show when={error()}><p role="alert" class={`w-full text-[14px] ${BAD}`}>{error()}</p></Show>
+    </Show>
+  );
+}
+
 // Every change: old value, new value, who, when and the note. Read when it is opened, and again when
 // `version` moves (something was saved).
 export function ProjectHistory(props) {
@@ -277,21 +308,15 @@ export default function ProjectRera(props) {
             </Fact>
           </div>
           <Show when={row().can_mark || row().can_add_number}>
-            <p class="mt-4 text-[14px]">
+            <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px]">
+              <AwaitedButton row={row()} onMarked={took} />
               <A href={markHref(row().id)} class={`font-semibold ${LINK}`}>
-                {row().rera_status === "unmarked" ? "Mark the RERA status" : "Change the RERA status"}
+                {row().rera_status === "unmarked" ? "Other status, a date or a note" : "Change the RERA status"}
               </A>
-              <Show when={row().live_campaigns > 0}><span class={MUTED}> · {plural(row().live_campaigns, "campaign", "campaigns")} live now</span></Show>
-            </p>
+              <Show when={row().live_campaigns > 0}><span class={MUTED}>{plural(row().live_campaigns, "campaign", "campaigns")} live now</span></Show>
+            </div>
           </Show>
-          <div class="mt-4 space-y-3">
-            <Show when={row().rera_status !== "registered"}>
-              <Fold title="Developer's letters" class="text-[15px]">
-                {() => <LetterBox projectId={row().id} projectName={row().name} developer={row().developer_name} />}
-              </Fold>
-            </Show>
-            <ProjectHistory projectId={row().id} version={saves()} />
-          </div>
+          <div class="mt-4"><ProjectHistory projectId={row().id} version={saves()} /></div>
         </section>
       </Show>
     </Show>

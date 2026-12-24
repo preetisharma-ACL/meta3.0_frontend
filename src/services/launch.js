@@ -30,7 +30,7 @@ export const discardLaunch = (id) => post(`${B}/${id}/discard/`);
 // ─── The project a launch is for (24 Dec 2026) ───────────────────────────────
 // A launch needs a linked project before anything else, so that its type and RERA status are known. The
 // server links it by the project's exact name when `project_nomen` is saved. The pre-RERA answers
-// themselves (type, letter, public source, ticks) are in services/preRera.js.
+// themselves (type, public link) are in services/preRera.js.
 const projectRows = (r) => (Array.isArray(r?.data) ? r.data : r?.data?.results ?? []);
 export const findProjects = (search, size = 8) => api(`/projects/${qs({ search, page_size: size })}`).then(projectRows);
 // Admin, coordination and Tier 1 and 2 campaign managers (the server checks). `location` is the city until
@@ -77,7 +77,8 @@ export const removeChip = (id, chip) => post(`${B}/${id}/chips/`, chip);   // { 
 // Four kinds of change: add_ad, edit_audience, edit_text, add_adset. A new ad set is
 // created paused and goes live after a Tier 1 CM or an admin approves it.
 // On a project with no RERA number every new ad, text, ad set or form follows the pre-RERA rules and is
-// approved by an admin (services/preRera.js changePreRera).
+// approved by the people on the pre-RERA approval list (services/preRera.js changePreRera). structure/ says
+// so before anything is started: `switches.approver_only`, and `switches.approver_words` with their names.
 export const launchStructure = (id) => api(`${B}/${id}/structure/`);
 export const listChanges = (id) => api(`${B}/${id}/changes/`);
 export const startChange = (id, body) => post(`${B}/${id}/changes/`, body);
@@ -181,7 +182,9 @@ export const leadFormCreate = (id, preview) => post(`${B}/${id}/lead-form/create
 
 // Fix 4. GET <pk>/approval-card/ → data:
 //   { lines: [{ key, title, message, level, needs_admin, needs_note, reason_draft, answered: null |
-//     {answer, by, at, note}, source: "check"|"final_review" }], can_approve, waits_for_admin, stale, version }
+//     {answer, by, at, note}, source: "check"|"final_review" }], can_approve, waits_for_admin, stale, version,
+//     approver_only, may_allow }. approver_only: a pre-RERA launch, approved by a list and not by a role.
+//   may_allow is then whether this login may answer the lines that need an admin.
 //   404 on an older server: the screen keeps the old tick lines.
 export const approvalCard = (id) => api(`${B}/${id}/approval-card/`);
 // POST <pk>/approval-card/approve/ { version, reasons: {key: "…"} } → the same data. 409 stale → read again.

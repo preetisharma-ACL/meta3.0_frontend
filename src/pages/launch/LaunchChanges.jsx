@@ -4,7 +4,7 @@
 // the same Meta switch as a launch. A new ad set starts paused and needs approval.
 //
 // 24 Dec 2026: on a project with no RERA number a new ad, new words and a new ad set follow the pre-RERA
-// rules like a launch does, and an admin approves each one. The drawer shows the same panel as the launch
+// rules like a launch does, and somebody on the pre-RERA approval list approves each one. The drawer shows the same panel as the launch
 // (components/prerera/LaunchPanel.jsx) and keeps "send" off while anything stands. A live campaign that
 // shows "type not set" gets its type here: only a label, nothing changes in Meta.
 import { For, Show, createEffect, createResource, createSignal, on, onCleanup } from "solid-js";
@@ -20,7 +20,7 @@ import LaunchPanel from "../../components/prerera/LaunchPanel";
 import Label from "../../components/prerera/Label";
 import SetType from "../../components/prerera/SetType";
 import { UNSET } from "../../components/prerera/preReraLogic";
-import { adminOnly, createStops, stopsText, whoApproves } from "./preReraRules";
+import { approversSay, createStops, needsApprover, stopsText, whoApproves } from "./preReraRules";
 
 // Meta's status words, in plain ones.
 const META_STATUS = {
@@ -135,8 +135,9 @@ export default function CampaignInMeta(props) {
             </div>
             <p class="mt-1 text-[13px] text-[#5d6478] dark:text-gray-400">
               {label().key === UNSET
-                ? "This project has no RERA number. Setting the type only labels the campaign: it approves nothing and changes nothing in Meta. A new ad, new words or a new ad set need the type first, follow its rules, and are approved by an admin."
-                : "A new ad, new words, a new ad set or a new form on this campaign follow the rules of this type, and an admin approves each one. A Tier 1 manager is not enough."}
+                ? "This project has no RERA number. Setting the type only labels the campaign: it approves nothing and changes nothing in Meta. A new ad, new words or a new ad set need the type first, and follow its rules."
+                : "A new ad, new words, a new ad set or a new form on this campaign follow the rules of this type."}{" "}
+              <Show when={d()?.switches?.approver_only}>{approversSay(d().switches.approver_words, "each one")}</Show>
             </p>
           </div>
         </Show>
@@ -264,7 +265,7 @@ function ChangeDrawer(p) {
   // front of anybody, so it is asked about only on a campaign that has a pre-RERA type.
   const [pre, setPre] = createSignal(null);
   const stops = () => createStops(pre());
-  const byAdmin = () => adminOnly(pre());
+  const listed = () => needsApprover(pre());
   const hasAudience = () => ["edit_audience", "add_adset"].includes(kind());
   const hasText = () => ["add_ad", "edit_text", "add_adset"].includes(kind());
   const hasAds = () => ["add_ad", "add_adset"].includes(kind());
@@ -324,7 +325,7 @@ function ChangeDrawer(p) {
   const goLabel = () => {
     if (kind() === "add_adset") return "Create it paused and ask for approval";
     if (kind() === "add_ad") return c().needs_approval ? "Create it switched off and ask for approval" : "Add the ad";
-    if (c().needs_approval) return byAdmin() ? "Ask an admin to approve it" : "Ask for approval";
+    if (c().needs_approval) return "Ask for approval";
     return kind() === "edit_audience" ? "Change the audience in Meta" : "Change the text in Meta";
   };
   const slots = () => {
@@ -353,7 +354,7 @@ function ChangeDrawer(p) {
         <Show when={c().status === "waiting_approval"}>
           <p class="text-sm mb-3">
             {["add_ad", "add_adset"].includes(kind()) ? "It is in Meta, switched off, and waiting in " : "Nothing has changed in Meta yet. It is waiting in "}
-            <a class="text-[#0866ff] font-semibold hover:underline" href="/inbox/approvals">Inbox ▸ Approvals</a>. {whoApproves(byAdmin())}
+            <a class="text-[#0866ff] font-semibold hover:underline" href="/inbox/approvals">Inbox ▸ Approvals</a>. {whoApproves({ listed: listed(), names: pre()?.approvers })}
           </p>
           <Show when={c().safety_problem}>
             <p class="text-sm text-[#d93025] mb-3"><b>It could not be approved yet.</b> {c().safety_problem}</p>
@@ -382,7 +383,7 @@ function ChangeDrawer(p) {
           <p class="text-sm mb-3">Ads: <For each={Object.values(before().ads || {})}>{(a, i) => <><b class="font-mono">{a.name}</b>{i() < Object.keys(before().ads).length - 1 ? ", " : ""}</>}</For></p>
         </Show>
         <Show when={kind() === "add_adset"}>
-          <p class={noteCls}>It shares the campaign's {fmtRs(c().daily_budget)}/day budget. It starts paused and goes live after {byAdmin() ? "an admin" : "a Tier 1 manager or an admin"} approves it.</p>
+          <p class={noteCls}>It shares the campaign's {fmtRs(c().daily_budget)}/day budget. It starts paused and goes live after approval. {whoApproves({ listed: listed(), names: pre()?.approvers })}</p>
           <Field label="Name of the ad set">
             <input class={inputCls} disabled={locked("adset_name")} value={f.adset_name} onInput={(e) => set("adset_name", e.currentTarget.value)} placeholder="e.g. Noida 30-45" />
           </Field>
@@ -415,7 +416,7 @@ function ChangeDrawer(p) {
 
         {/* ── the RERA rule on this change. Nothing for a project with a RERA number. ── */}
         <Show when={["draft", "failed", "rejected", "waiting_approval"].includes(c().status)}>
-          <LaunchPanel compact id={c().launch_id} changeId={c().id} version={ver()} editable={editable()} approving={c().status === "waiting_approval"}
+          <LaunchPanel compact id={c().launch_id} changeId={c().id} version={ver()} editable={editable()}
             onlyTyped={kind() === "edit_audience"} campaign={p.campaign} onData={setPre} toast={p.toast} onChanged={() => { refresh(); p.onTyped?.(); }} />
         </Show>
 

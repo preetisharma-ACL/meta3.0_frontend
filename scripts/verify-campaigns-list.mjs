@@ -269,6 +269,8 @@ console.log("\nThe pre-RERA filter and label, the same on every list");
     "Awaited. Developer: ABC Infra.");
   is("the developer is added when the sentence leaves it out, and never twice",
     noteText({ text: "Awaited.", developer: "ABC Infra" }), "Awaited. Developer: ABC Infra.");
+  is("AAJneeti staff only: no client login counts as staff", ["admin", "campaign_manager", "coordination", "accounts", "sales", "creative", "client", "client_staff", "", undefined].map(isStaffRole),
+    [true, true, true, true, true, true, false, false, false, false]);
   is("no note, no words", [noteText(null), noteText({ text: " ", developer: "ABC" })], ["", ""]);
 }
 

@@ -207,7 +207,7 @@ export default function DraftPanel(props) {
 
       <Show when={d()?.id && ["draft", "failed", "rejected", "waiting_approval"].includes(d().status)}>
         <LaunchPanel compact class="!mb-0" id={d().id} version={`${d().updated_at}|${versionOf(d())}`} editable={!!d().can_edit}
-          approving={d().status === "waiting_approval"} projectName={d().project} onProject={linkProject}
+          projectName={d().project} onProject={linkProject}
           onData={setPre} onChanged={() => props.onChanged?.()} toast={props.toast} />
       </Show>
 

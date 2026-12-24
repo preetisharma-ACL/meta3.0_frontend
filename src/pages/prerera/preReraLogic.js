@@ -5,18 +5,17 @@
 // it says while something is still missing. Types and statuses are compared by key; what they are
 // called comes from the server (services/preRera.js).
 
-// Who marks projects and uploads letters, and who verifies, withdraws and switches (spec 1.2 and 1.3).
-// The route guards in App.jsx and the menu in Sidebar.jsx carry the same two lists.
+// Who opens the marking screen, and who opens the settings. The route guards in App.jsx and the menu in
+// Sidebar.jsx carry the same two lists. Who can APPROVE is not a role: it is a list on the settings
+// screen, and the server says it with each launch (can_approve).
 export const MARK_ROLES = ["admin", "coordination", "campaign_manager"];
 export const ADMIN_ROLES = ["admin"];
 // Adding the RERA number stays with admin and coordination.
 export const NUMBER_ROLES = ["admin", "coordination"];
 export const mayMark = (role) => MARK_ROLES.includes(role);
 export const mayAddNumber = (role) => NUMBER_ROLES.includes(role);
-export const mayDecide = (role) => ADMIN_ROLES.includes(role);
 
 const words = (v) => String(v ?? "").trim();
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 // ─── The counter ──────────────────────────────────────────────────────────────
 // "37 of 402 marked". Only the server's own count: no answer yet shows nothing, never "0 of 0".
@@ -36,31 +35,20 @@ export const canAnswer = (row) => (typeIsBlank(row) ? maySetType(row) : row?.can
 export const nextInQueue = (rows, skipped) => (rows || []).find((r) => canAnswer(r) && !skipped.has(r.id)) ?? null;
 
 // ─── Marking ──────────────────────────────────────────────────────────────────
-// What "RERA awaited" still needs before Save works: the tick, the day it was searched and a note.
-export const awaitedMissing = ({ tick, searchedOn, note }, today) => {
-  const out = [];
-  if (tick !== true) out.push("the tick");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(words(searchedOn))) out.push("the date you searched");
-  else if (today && searchedOn > today) out.push("a date that is not in the future");
-  if (!words(note)) out.push("a short note");
-  return out;
-};
-export const missingText = (list) =>
-  !list?.length ? "" : `Still needed: ${list.length === 1 ? list[0] : `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`}.`;
-
-// What stops this card's Save. "" when it may be pressed. "registered" can never be picked by hand: it
-// follows from the number.
-export const markProblem = (row, pick, answers, today) => {
+// "RERA awaited" is one click: { status: "awaited" } and nothing else. The day it was searched and a note
+// can be added, and only what was typed is sent, so that marking again never empties what is there.
+export const AWAITED = "awaited";
+export const markBody = (status, { searchedOn, note } = {}) => ({
+  status,
+  ...(status === AWAITED && words(searchedOn) ? { searched_on: words(searchedOn) } : {}),
+  ...(words(note) ? { note: words(note) } : {}),
+});
+// What stops a mark. "" when it may be sent.
+export const markProblem = (row, { searchedOn } = {}, today) => {
   if (typeIsBlank(row)) return "Set the project type first.";
-  if (pick === "number_missing") return "";
-  if (pick === "awaited") return missingText(awaitedMissing(answers || {}, today));
-  return "Pick one of the two.";
+  if (words(searchedOn) && today && words(searchedOn) > today) return "The date can't be in the future.";
+  return "";
 };
-// What goes to POST mark/. The search answers belong to "awaited" only.
-export const markBody = (pick, { tick, searchedOn, note } = {}) =>
-  pick === "awaited"
-    ? { status: pick, searched_tick: tick === true, searched_on: searchedOn, note: words(note) }
-    : { status: pick, searched_tick: false, searched_on: null, note: words(note) };
 
 // A link from the server, only when it is a plain https address.
 export const siteLink = (site) => (/^https:\/\/[^\s]+$/i.test(words(site?.url)) ? words(site.url) : "");
@@ -99,74 +87,20 @@ export const typeWarning = (types, from, to) => {
 export const typeClearedWarning = (from, to) =>
   words(from) && !words(to) ? "Without a project type this project can't be launched until somebody sets it again." : "";
 
-// ─── The lawyer's OK and the switches ─────────────────────────────────────────
-// Said on the settings screen until an OK is on file for the type.
-export const lawyerNote = (types) => {
-  const list = types || [];
-  const without = list.filter((t) => !t.lawyer_ok);
-  if (!list.length || !without.length) return "";
-  if (without.length === list.length)
-    return `No lawyer has confirmed ${list.length === 2 ? "either type" : "these types"}. They stay switched off until AAJneeti's lawyer gives a written OK for each and it is uploaded here.`;
-  return `No lawyer has confirmed ${without.map((t) => t.name).join(" or ")}. It stays switched off until AAJneeti's lawyer gives a written OK and it is uploaded here.`;
+// ─── The settings screen ──────────────────────────────────────────────────────
+// "Alok, Rishabh and Gaurav". The server sends names, never a sentence, where a screen has its own words.
+export const namesOf = (list, joiner = "and") => {
+  const who = (list || []).map(words).filter(Boolean);
+  return who.length < 2 ? who.join("") : `${who.slice(0, -1).join(", ")} ${joiner} ${who.at(-1)}`;
 };
-// Why the switch of a type cannot be turned on ("" = it can). A switch that is on can always go off.
-export const switchProblem = (type) => {
-  if (!type || type.is_on) return "";
-  if (type.can_turn_on && type.lawyer_ok) return "";
-  return type.why_not || "Switched off until the lawyer's written OK is on file.";
+// Why the switches are locked for this person ("" = they are not). `settings` is GET settings/.
+export const switchLocked = (settings) => {
+  if (!settings || settings.can_switch === true) return "";
+  const who = namesOf((settings.people || []).filter((p) => p.can_switch && p.is_active !== false).map((p) => p.name));
+  return who ? `Only ${who} can switch this.` : "Nobody on the list below can switch this yet.";
 };
-
-// ─── Letters ──────────────────────────────────────────────────────────────────
-export const LETTER_TICKS = [
-  { key: "says_asked", label: "The developer asked for this campaign" },
-  { key: "says_rera_status", label: "What the RERA status of the project is" },
-  { key: "says_penalty", label: "The developer will cover any penalty" },
-];
-// It counts only after an admin has opened it and ticked that it says all three.
-export const verifyProblem = (opened, ticks) => {
-  if (!opened) return "Open the letter first.";
-  const left = LETTER_TICKS.filter((t) => ticks?.[t.key] !== true).length;
-  return left ? `Tick all three. ${plural(left, "is", "are")} left.` : "";
-};
-export const letterState = (letter) => {
-  if (letter?.withdrawn_at) return { key: "withdrawn", label: "Withdrawn", tone: "slate" };
-  if (letter?.verified_at) return { key: "verified", label: "Verified", tone: "green" };
-  return { key: "waiting", label: "Waiting for an admin to verify", tone: "gold" };
-};
-// The details the letter confirms: only the ones somebody typed, in the letter's own words.
-export const confirmedOf = (typed) =>
-  Object.fromEntries(Object.entries(typed || {}).map(([k, v]) => [k, words(v)]).filter(([, v]) => v));
-// The server takes these and nothing larger (apps/prerera/files.py), and says so itself. Said here too,
-// before somebody waits for a large upload to be refused.
-export const FILE_TYPES = [".pdf", ".jpg", ".jpeg", ".png", ".webp", ".heic", ".doc", ".docx"];
-export const MAX_FILE_MB = 20;
-export const fileProblem = (file, whenMissing) => {
-  if (!file) return whenMissing;
-  const name = String(file.name ?? "").toLowerCase();
-  if (!FILE_TYPES.some((ext) => name.endsWith(ext))) return "Upload a PDF, a picture or a Word document.";
-  if (file.size === 0) return "This file is empty.";
-  return file.size > MAX_FILE_MB * 1024 * 1024 ? `The file is larger than ${MAX_FILE_MB} MB.` : "";
-};
-export const letterProblems = (f, file, today) => {
-  const out = {};
-  if (!words(f.developer_company)) out.developer_company = "Type the developer's company name.";
-  if (!words(f.signatory_name)) out.signatory_name = "Type who signed the letter.";
-  if (!words(f.signatory_designation)) out.signatory_designation = "Type the signatory's designation.";
-  if (!words(f.signed_on)) out.signed_on = "Pick the date it was signed.";
-  else if (today && f.signed_on > today) out.signed_on = "The date can't be in the future.";
-  const wrongFile = fileProblem(file, "Choose the signed letter.");
-  if (wrongFile) out.file = wrongFile;
-  return out;
-};
-export const lawyerOkProblems = (f, file, today) => {
-  const out = {};
-  if (!words(f.lawyer_name)) out.lawyer_name = "Type the lawyer's name.";
-  if (!words(f.given_on)) out.given_on = "Pick the date of the written OK.";
-  else if (today && f.given_on > today) out.given_on = "The date can't be in the future.";
-  const wrongFile = fileProblem(file, "Choose the lawyer's written OK.");
-  if (wrongFile) out.file = wrongFile;
-  return out;
-};
+// Only an admin login can switch a type, so the box is offered for no other login.
+export const canBeSwitcher = (person) => person?.role === "admin";
 
 // ─── History ──────────────────────────────────────────────────────────────────
 // An old or new value may be a key (a status, a type) or plain words: `label` turns a key into words.

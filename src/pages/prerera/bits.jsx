@@ -1,9 +1,8 @@
 import { For, Show, createResource, createSignal, createUniqueId, onCleanup, untrack } from "solid-js";
 import { projectTypes } from "../../services/preRera";
-import { FILE_TYPES } from "./preReraLogic";
 
-// Small pieces shared by the pre-RERA screens: the marking screen, the admin settings and the
-// letters. Nothing here is under 13px, and every box has a label a screen reader reads.
+// Small pieces shared by the pre-RERA screens: the marking screen, the project page and the admin
+// settings. Nothing here is under 13px, and every box has a label a screen reader reads.
 
 export const MUTED = "text-brand-mute dark:text-gray-400";
 export const INK = "text-brand-ink dark:text-gray-100";
@@ -73,13 +72,6 @@ export function Labelled(props) {
   );
 }
 
-// A private file to upload: a PDF, a picture or a Word document.
-export const FileBox = (props) => (
-  <input id={props.id} type="file" accept={FILE_TYPES.join(",")} aria-describedby={props.describedby} aria-invalid={props.invalid}
-    class={`${BOX} file:mr-3 file:rounded-md file:border-0 file:bg-[#F1F4F9] file:px-3 file:py-1.5 file:text-[14px] file:font-semibold file:text-brand-ink dark:file:bg-gray-700 dark:file:text-gray-100`}
-    onChange={(e) => props.onFile(e.currentTarget.files?.[0] ?? null)} />
-);
-
 // The server's list of project types, grouped by industry. Until it is here (or when it could not be
 // read) the box still shows the type that is saved.
 export function TypeSelect(props) {
@@ -117,34 +109,6 @@ export function Fold(props) {
       </summary>
       <Show when={seen()}><div class="mt-3">{untrack(() => props.children())}</div></Show>
     </details>
-  );
-}
-
-// "Open the letter": fetches the private file with the login's token. onOpened runs after it opened.
-export function OpenFile(props) {
-  const [busy, setBusy] = createSignal(false);
-  const [error, setError] = createSignal("");
-  const run = async (e) => {
-    e.stopPropagation();
-    if (busy()) return;
-    setBusy(true);
-    setError("");
-    try {
-      await props.open();
-      props.onOpened?.();
-    } catch (err) {
-      setError(err?.message || "The file could not be opened.");
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <span class="inline-flex flex-wrap items-center gap-x-2">
-      <button type="button" class={`font-semibold ${LINK} ${props.class ?? "text-[14px]"}`} disabled={busy()} onClick={run}>
-        {busy() ? "Opening…" : props.children}
-      </button>
-      <Show when={error()}><span role="alert" class={`text-[13px] ${BAD}`}>{error()}</span></Show>
-    </span>
   );
 }
 

@@ -6,7 +6,6 @@
 //   id           the launch. With `changeId` too, the panel is about that change to a live campaign
 //   version      the panel reads itself again when this moves (the server sent the draft back)
 //   editable     this person may change the launch
-//   approving    it waits for approval: an admin can give their ticks here
 //   campaign     { id, name } of the live campaign (a change): its type is set there, as a label
 //   projects     the client's projects [{ name, city }], offered first when no project is linked
 //   projectName  the project name typed so far
@@ -19,32 +18,32 @@
 // It shows only what the server says: nothing at all for a project with a RERA number or one that is not
 // real estate, and nothing (and no request) for a client login. Every blocker stands until the thing
 // itself is done. Nobody can allow one, and there is no button here that would.
-import { ErrorBoundary, For, Show, Suspense, createEffect, createMemo, createSignal, createUniqueId, lazy, on, onCleanup, onMount } from "solid-js";
+//
+// For the person who makes the launch it is one click "RERA awaited", one click on a type, and the ad. The
+// builder's name is asked once per project, for the one type whose ad must not say it.
+import { ErrorBoundary, For, Index, Show, Suspense, createEffect, createMemo, createSignal, createUniqueId, lazy, on, onCleanup, onMount } from "solid-js";
 import { currentRole } from "../crm/ui";
 import { canWriteCampaigns, isAdmin } from "../../stores/currentUser";
 import {
-  changePreRera, getMeta, launchPreRera, meta, openLaunchSource, saveLaunchPreRera, saveReraNumber, tickLaunch,
+  changePreRera, getMeta, launchPreRera, markProject, meta, saveDeveloper, saveLaunchPreRera, saveReraNumber, statusLabel,
 } from "../../services/preRera";
 import { createProject, findProjects } from "../../services/launch";
 import {
-  PRELAUNCH, blockerText, changeScope, createStops, goToPart, hasSource, launchScope, letterNeeded, mayChooseType, mayTick,
-  issueText, ownRules, panelMode, partId, partOf, projectMatches, reraLine, sameProject, seeRera, sharedRules, sourceLink, sourceNeeded, sourceProblem,
-  standsText, tickWaits, tickWhose,
+  EOI, PRELAUNCH, changeScope, contentRest, createStops, goToPart, issueText, launchScope, mayChooseType, panelMode, partId, partOf,
+  projectMatches, readyText, reraLine, sameProject, saidDay, seeRera, sourceLink, sourceProblem, standsText,
 } from "../../pages/launch/preReraRules";
 import { BTN_GHOST, BTN_PRIMARY, BTN_SECONDARY, CARD, HELP, INK, INPUT, LABEL, LINK, MUTE, SECTION_H } from "../../pages/launch/meta/metaStyle";
+import { AWAITED, developerProblem, markBody } from "../../pages/prerera/preReraLogic";
 import { isStaffRole } from "./preReraLogic";
 import SetType from "./SetType";
 
 // The admin team's own pieces (src/pages/prerera). Read when they are needed; if one can't be loaded the
 // rest of the panel still works (Part below).
-const LetterBox = lazy(() => import("../../pages/prerera/LetterBox"));
 const TypeEditor = lazy(() => import("../../pages/prerera/ProjectRera").then((m) => ({ default: m.TypeEditor })));
-const DeveloperEditor = lazy(() => import("../../pages/prerera/ProjectRera").then((m) => ({ default: m.DeveloperEditor })));
 const TypeSelect = lazy(() => import("../../pages/prerera/bits").then((m) => ({ default: m.TypeSelect })));
 
 export const markHref = (projectId) => `/rera-status?project_id=${projectId}`;
 export const SETTINGS_HREF = "/pre-rera-settings";
-const OFF_TEXT = "Switched off until the lawyer's written OK is on file.";
 
 const RED = "text-[#d93025] dark:text-[#f28b82]";
 const AMBER = "text-[#7a5410] dark:text-[#E9AE5C]";
@@ -60,11 +59,7 @@ export const Pill = (p) => (
   <span class={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[13px] font-semibold leading-5 ${PILL[p.tone ?? "grey"]} ${p.class ?? ""}`}>{p.children}</span>
 );
 const STATUS_TONE = { unmarked: "red", number_missing: "amber", awaited: "blue", registered: "green" };
-const day = (iso) => {
-  const d = iso ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00` : iso) : null;
-  return d && !isNaN(d) ? d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
-};
-const byLine = (x) => [x?.by && `by ${x.by}`, x?.at && `on ${day(x.at)}`].filter(Boolean).join(" ");
+const byLine = (x) => [x?.by && `by ${x.by}`, x?.at && `on ${saidDay(x.at)}`].filter(Boolean).join(" ");
 export const isAdminHere = () => isAdmin() || currentRole() === "admin";
 
 // A piece that is loaded on its own: a word while it comes, a plain sentence when it can't.
@@ -75,7 +70,7 @@ const Loaded = (p) => (
 );
 
 // The rules of a type, as the server words them.
-export const Rules = (p) => (
+const Rules = (p) => (
   <ul class={`list-disc pl-5 space-y-0.5 text-[14px] ${INK} ${p.class ?? ""}`}><For each={p.rules || []}>{(r) => <li>{r}</li>}</For></ul>
 );
 const rulesOf = (key) => (meta()?.types || []).find((t) => t.key === key)?.rules || [];
@@ -108,47 +103,6 @@ export const ReraLine = (p) => (
     </div>
   </li>
 );
-
-// The ticks a person gives, each with whose it is. The rules they are about stand once above them, and a rule
-// of one tick only stands under that tick. `can(tick)` says who may press it here.
-export function Ticks(p) {
-  const base = createUniqueId();
-  const shared = createMemo(() => sharedRules(p.ticks));
-  return (
-    <>
-    <Show when={shared().length}>
-      <p class={`text-[14px] ${MUTE}`}>Check these before you tick:</p>
-      <Rules class="mt-1 mb-3" rules={shared()} />
-    </Show>
-    <ul class="space-y-3">
-      <For each={p.ticks || []}>
-        {(t, i) => (
-          <li class={`rounded-md border px-3 py-2.5 ${t.done ? "border-[#b9e3cf] dark:border-green-800" : "border-[#dcdfe3] dark:border-[#3e4042]"}`}>
-            <div class="flex items-start gap-2.5">
-              <input id={`${base}-${i()}`} type="checkbox" class="mt-0.5 h-[18px] w-[18px] shrink-0 accent-[#0866ff]" checked={!!t.done}
-                disabled={!!t.done || !p.can(t) || p.busy} aria-describedby={`${base}-${i()}-more`}
-                onChange={async (e) => { const el = e.currentTarget; if (el.checked && !(await p.onTick(t))) el.checked = false; }} />
-              <div class="min-w-0">
-                <label for={`${base}-${i()}`} class={`block text-[14px] ${INK}`}>
-                  <b class="block">{tickWhose(t)}</b> {t.label}
-                </label>
-                <div id={`${base}-${i()}-more`}>
-                  <Show when={ownRules(t, shared()).length}>
-                    <Rules class="mt-1" rules={ownRules(t, shared())} />
-                  </Show>
-                  <p class={`mt-1 text-[13px] ${t.done ? GREEN : MUTE}`}>
-                    {t.done ? `Given ${byLine(t)}`.trim() : p.can(t) ? "Not given yet." : tickWaits(t)}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </li>
-        )}
-      </For>
-    </ul>
-    </>
-  );
-}
 
 export default function LaunchPanel(props) {
   const role = currentRole();
@@ -214,9 +168,14 @@ export default function LaunchPanel(props) {
     }
   };
   // The answers belong to the launch, and so does the server's reply: for a change it is read again.
-  const answer = (part, body, file) => save(part, async () => {
-    const r = await saveLaunchPreRera(props.id, body, file);
-    return forChange() ? { message: r?.message } : r;
+  const answer = (part, body, message) => save(part, async () => {
+    const r = await saveLaunchPreRera(props.id, body);
+    return forChange() ? null : r;
+  }, message);
+  // The button that was pressed is gone after some saves: the keyboard goes on in the part that comes next.
+  const focusPart = (part) => queueMicrotask(() => {
+    const el = document.getElementById(id(part));
+    (el?.querySelector("input:not([disabled])") ?? el)?.focus({ preventScroll: true });
   });
 
   const mode = () => (staff ? panelMode(d()) : "off");
@@ -227,10 +186,6 @@ export default function LaunchPanel(props) {
   const forChange = () => props.changeId != null;
   const chosen = () => (d()?.types || []).find((t) => t.key === d()?.type) || null;
   const chosenName = () => d()?.type_name || chosen()?.name || "";
-  const canTick = (t) => mayTick(t, {
-    admin: isAdminHere() && !!props.approving,
-    editable: !!props.editable || (!!props.approving && ["admin", "campaign_manager"].includes(role)),
-  });
   const Part = (p) => (
     <section id={id(p.part)} tabindex="-1" class="mt-5 first:mt-0 scroll-mt-24 focus:outline-none" aria-labelledby={`${id(p.part)}-h`}>
       <h3 id={`${id(p.part)}-h`} class={LABEL}>{p.title}</h3>
@@ -249,6 +204,10 @@ export default function LaunchPanel(props) {
     if (!n) return setSaid({ part: "status", text: "Type the RERA number first.", bad: true });
     if (await save("status", () => saveReraNumber(project().id, n), "RERA number saved. The normal rules apply to this project now.")) setNumber(null);
   };
+  const unmarked = () => project()?.rera_status === "unmarked";
+  const markAwaited = async () => {
+    if (await save("status", () => markProject(project().id, markBody(AWAITED)), "Marked.")) focusPart("type");
+  };
   const StatusPart = () => (
     <Part part="status" title="RERA status of the project">
       <div class="flex flex-wrap items-center gap-2">
@@ -257,25 +216,31 @@ export default function LaunchPanel(props) {
       </div>
       <Show when={project()?.note || project()?.searched_on}>
         <p class={HELP}>
-          <Show when={project().searched_on}>State RERA website searched on {day(project().searched_on)}. </Show>{project().note}
+          <Show when={project().searched_on}>State RERA website searched on {saidDay(project().searched_on)}. </Show>{project().note}
         </p>
       </Show>
       <div class="mt-2 flex flex-wrap items-center gap-2">
-        <Show when={project()?.can_mark} fallback={
-          <Show when={project()?.rera_status === "unmarked"}><p class={HELP}>An admin, coordination or the client's campaign manager marks it.</p></Show>
-        }>
-          <a class={BTN_SECONDARY} href={markHref(project().id)} target="_blank" rel="noopener">
-            {project().rera_status === "unmarked" ? "Mark the RERA status" : "Change the RERA status"} (new tab)
+        <Show when={project()?.can_mark && unmarked()}>
+          <button type="button" class={BTN_PRIMARY} disabled={!!busy()} onClick={markAwaited}>
+            {busy() === "status" && number() === null ? "Saving…" : statusLabel(AWAITED) || "RERA awaited"}
+          </button>
+        </Show>
+        <Show when={project()?.can_add_number && number() === null}>
+          <button type="button" class={BTN_SECONDARY} disabled={!!busy()} onClick={() => { setSaid(null); setNumber(""); }}>Add the RERA number</button>
+        </Show>
+        <Show when={project()?.can_mark}>
+          <a class={`text-[13px] ${LINK}`} href={markHref(project().id)} target="_blank" rel="noopener">
+            {unmarked() ? "Add a date or a note (optional), in a new tab" : "Change the RERA status (new tab)"}
           </a>
         </Show>
-        <Show when={project()?.can_add_number} fallback={
-          <Show when={project()?.rera_status === "number_missing"}><p class={HELP}>An admin or coordination adds the RERA number.</p></Show>
-        }>
-          <Show when={number() === null}>
-            <button type="button" class={BTN_SECONDARY} onClick={() => { setSaid(null); setNumber(""); }}>Add the RERA number</button>
-          </Show>
-        </Show>
       </div>
+      <Show when={unmarked() && !project()?.can_mark}><p class={HELP}>An admin, coordination or the client's campaign manager marks it.</p></Show>
+      <Show when={project()?.rera_status === "number_missing"}>
+        <p class={HELP}>
+          This project is registered, so it needs its RERA number and not a pre-RERA type.
+          <Show when={!project().can_add_number}> An admin or coordination adds the number.</Show>
+        </p>
+      </Show>
       <Show when={number() !== null}>
         <form class="mt-2 flex flex-wrap items-end gap-2" onSubmit={saveNumber}>
           <label class="block w-full sm:w-72">
@@ -287,14 +252,6 @@ export default function LaunchPanel(props) {
           <button type="button" class={BTN_GHOST} onClick={() => setNumber(null)}>Cancel</button>
         </form>
       </Show>
-      <div class="mt-3">
-        <p class={`text-[13px] font-semibold ${MUTE}`}>Developer</p>
-        <Loaded>
-          {/* With a name on file it is changed on the project's own page, where its other names are too. */}
-          <DeveloperEditor row={{ ...project(), developer_aliases: [] }} canEdit={!!project()?.can_mark && !project()?.developer_name}
-            onSaved={() => { read(); props.onChanged?.(); }} />
-        </Loaded>
-      </div>
     </Part>
   );
 
@@ -321,182 +278,147 @@ export default function LaunchPanel(props) {
         <fieldset disabled={!editable() || !!busy() || !mayChooseType(d())}>
           <legend class="sr-only">Pre-RERA type of this campaign</legend>
           <div class={`grid gap-2 ${props.compact ? "" : "sm:grid-cols-2"}`}>
-            <For each={d()?.types || []}>{(t) => <TypeCard t={t} />}</For>
+            <Index each={d()?.types || []}>{(t) => <TypeCard t={t()} />}</Index>
           </div>
         </fieldset>
-        <Show when={!mayChooseType(d())}>
-          <p class={HELP}>{project()?.rera_status === "number_missing"
-            ? "This project is registered, so it needs its RERA number and not a pre-RERA type."
-            : "A type can be chosen after the project is marked RERA awaited."}</p>
-        </Show>
         <Show when={busy() === "type"}><p class={HELP} role="status">Saving…</p></Show>
       </Show>
     </Part>
   );
+  // After a click or a tap the builder's name can be typed at once. After an arrow key the cursor goes back to the
+  // choice: the two are switched off while the answer is saved, and lose it.
+  let byPointer = false;
+  const choose = async (type) => {
+    const saved = await answer("type", { type });
+    if (saved && byPointer && d()?.developer_needed && project()?.can_mark) return focusPart("developer");
+    queueMicrotask(() => document.getElementById(id("type"))?.querySelector("input:checked")?.focus({ preventScroll: true }));
+  };
   const TypeCard = (p) => {
     const words = () => (meta()?.types || []).find((x) => x.key === p.t.key);
     const on = () => d()?.type === p.t.key;
     return (
       <label class={`flex items-start gap-2.5 rounded-md border px-3 py-2.5 ${on() ? "border-[#0866ff] bg-[#e7f0ff]/50 dark:bg-[#0866ff]/10" : "border-[#c9cfd6] dark:border-[#3e4042]"} ${p.shown || !editable() ? "" : "cursor-pointer"}`}>
         <Show when={!p.shown}>
-          <input type="radio" name={group} class="mt-1 accent-[#0866ff]" checked={on()} onChange={() => answer("type", { type: p.t.key })} />
+          <input type="radio" name={group} class="mt-1 accent-[#0866ff]" checked={on()}
+            onClick={(e) => { byPointer = e.detail > 0; }} onChange={() => choose(p.t.key)} />
         </Show>
         <span class="min-w-0">
           <span class={`block text-[14px] font-semibold ${INK}`}>{p.t.name || words()?.name}</span>
           <Show when={words()?.what_for}><span class={`block text-[13px] ${MUTE}`}>{words().what_for}</span></Show>
-          <Show when={!p.t.is_on}><span class={`block mt-1 text-[13px] font-semibold ${AMBER}`}>{p.t.why_not || OFF_TEXT}</span></Show>
+          <Show when={!p.t.is_on}><span class={`block mt-1 text-[13px] font-semibold ${AMBER}`}>{p.t.why_not || "Switched off."}</span></Show>
         </span>
       </label>
     );
   };
 
-  const askGroup = createUniqueId();
-  const AskedPart = () => (
-    <Part part="asked" title="Did the developer ask for this campaign?">
-      <fieldset disabled={!editable() || !!busy()} class="flex flex-wrap gap-2">
-        <legend class="sr-only">Did the developer ask for this campaign?</legend>
-        <For each={[[true, "Yes"], [false, "No"]]}>
-          {([value, label]) => (
-            <label class={`inline-flex items-center gap-2 rounded-md border px-4 min-h-[40px] text-[14px] font-semibold ${INK} ${editable() ? "cursor-pointer" : ""} ${d()?.developer_asked === value ? "border-[#0866ff] bg-[#e7f0ff]/50 dark:bg-[#0866ff]/10" : "border-[#c9cfd6] dark:border-[#3e4042]"}`}>
-              <input type="radio" name={askGroup} class="accent-[#0866ff]" checked={d()?.developer_asked === value}
-                onChange={() => answer("asked", { developer_asked: value })} />
-              {label}
-            </label>
-          )}
-        </For>
-      </fieldset>
-      <p class={HELP}>{d()?.type === PRELAUNCH
-        ? `${chosenName() || "This type"} is only for a campaign the developer asked for, so only Yes will do.`
-        : "With Yes, the developer's letter is needed too."}</p>
-    </Part>
-  );
-
-  const LetterPart = () => (
-    <Part part="letter" title="The developer's letter">
-      <Loaded>
-        <LetterBox projectId={project()?.id} projectName={project()?.name} developer={project()?.developer_name}
-          onChanged={() => { read(); props.onChanged?.(); }} />
-      </Loaded>
-    </Part>
-  );
-
-  // Type 1: where the information is already public.
-  const [url, setUrl] = createSignal("");
-  const [file, setFile] = createSignal(null);
-  const [other, setOther] = createSignal(false);            // "Change it" was pressed
-  const linkId = createUniqueId();
-  const fileId = createUniqueId();
-  const [opening, setOpening] = createSignal(false);
-  const openSource = async () => {
-    setOpening(true);
-    try { await openLaunchSource(props.id, d().public_source.file_name); } catch (e) { setSaid({ part: "source", text: e.message, bad: true }); } finally { setOpening(false); }
+  // Only for the type whose ad must not name the builder, and only until the project has the name.
+  const [builder, setBuilder] = createSignal("");
+  const builderId = createUniqueId();
+  const saveBuilder = async (e) => {
+    e.preventDefault();
+    const wrong = developerProblem(builder());
+    if (wrong) return setSaid({ part: "developer", text: wrong, bad: true });
+    if (await save("developer", () => saveDeveloper(project().id, builder().trim()), "Saved.")) focusPart("blockers");
   };
-  const saved = async (ok) => { if (await ok) { setUrl(""); setFile(null); setOther(false); } };
+  const DeveloperPart = () => (
+    <section id={id("developer")} tabindex="-1" class="mt-3 scroll-mt-24 focus:outline-none">
+      <Show when={project()?.can_mark} fallback={
+        <p class={`text-[14px] ${INK}`}>The project has no builder's name yet. An admin, coordination or the client's campaign manager adds it.</p>
+      }>
+        <form onSubmit={saveBuilder} noValidate>
+          <label for={builderId} class={`block ${LABEL}`}>Builder's name (the app keeps it out of the ad)</label>
+          <div class="flex flex-wrap gap-2 max-w-xl">
+            <input id={builderId} class={`${INPUT} !w-auto flex-1 min-w-[180px]`} maxLength={200} autocomplete="off" value={builder()}
+              onInput={(e) => setBuilder(e.currentTarget.value)} />
+            <button type="submit" class={BTN_PRIMARY} disabled={!!busy()}>{busy() === "developer" ? "Saving…" : "Save"}</button>
+          </div>
+        </form>
+      </Show>
+      <Show when={said()?.part === "developer" && said().bad}><p role="alert" class={`mt-2 text-[14px] font-semibold ${RED}`}>{said().text}</p></Show>
+    </section>
+  );
+
+  // Where the information is already public: one optional link.
+  const link = () => d()?.public_source?.url || "";
+  const [url, setUrl] = createSignal("");
+  const [other, setOther] = createSignal(false);            // "Change it" was pressed
+  const linkSaved = async (ok) => { if (await ok) { setUrl(""); setOther(false); } };
   const saveLink = (e) => {
     e.preventDefault();
     const wrong = sourceProblem(url());
     if (wrong) return setSaid({ part: "source", text: wrong, bad: true });
-    saved(answer("source", { public_source_url: url().trim() }));
-  };
-  const saveFile = (e) => {
-    e.preventDefault();
-    if (!file()) return setSaid({ part: "source", text: "Choose a file first.", bad: true });
-    saved(answer("source", {}, file()));
+    linkSaved(answer("source", { public_source_url: url().trim() }, "Link saved."));
   };
   const SourcePart = () => (
-    <Part part="source" title="Where is this information already public?">
-      <Show when={hasSource(d()?.public_source)}>
-        <div class={`rounded-md border border-[#dcdfe3] dark:border-[#3e4042] px-3 py-2 text-[14px] ${INK}`}>
-          <PublicSource source={d().public_source} onOpen={openSource} opening={opening()} />
+    <Part part="source" title="Link that shows this is already public (optional)">
+      <Show when={link()}>
+        <div class={`text-[14px] ${INK}`}>
+          <PublicSource source={d().public_source} />
           <Show when={editable() && !other()}>
-            <button type="button" class={`mt-1 text-[13px] ${LINK}`} onClick={() => setOther(true)}>Change it</button>
+            <div class="mt-1 flex flex-wrap gap-x-4 text-[13px]">
+              <button type="button" class={LINK} onClick={() => setOther(true)}>Change it</button>
+              <button type="button" class={LINK} disabled={!!busy()} onClick={() => linkSaved(answer("source", { public_source_url: "" }, "Link removed."))}>Remove it</button>
+            </div>
           </Show>
         </div>
       </Show>
-      <Show when={editable() && (!hasSource(d()?.public_source) || other())}>
-        <p class={`${HELP} !mt-0 mb-2`}>Paste a link, or upload a file, that shows where the land or the project is already public. The ad may only use what is there.</p>
-        <form onSubmit={saveLink} noValidate>
-          <label for={linkId} class={`block text-[13px] font-semibold ${INK}`}>Link</label>
-          <div class="mt-1 flex flex-wrap gap-2">
-            <input id={linkId} type="url" class={`${INPUT} !w-auto flex-1 min-w-[180px]`} placeholder="https://" value={url()} maxLength={1000}
-              onInput={(e) => setUrl(e.currentTarget.value)} />
-            <button type="submit" class={BTN_SECONDARY} disabled={!!busy()}>{busy() === "source" ? "Saving…" : "Save the link"}</button>
-          </div>
+      <Show when={editable() && (!link() || other())}>
+        <form onSubmit={saveLink} noValidate class="flex flex-wrap gap-2 max-w-xl">
+          <input aria-labelledby={`${id("source")}-h`} type="url" class={`${INPUT} !w-auto flex-1 min-w-[180px]`} placeholder="https://" value={url()} maxLength={1000}
+            onInput={(e) => setUrl(e.currentTarget.value)} />
+          <button type="submit" class={BTN_SECONDARY} disabled={!!busy() || !url().trim()}>{busy() === "source" ? "Saving…" : "Save"}</button>
+          <Show when={other()}><button type="button" class={BTN_GHOST} onClick={() => { setOther(false); setUrl(""); }}>Cancel</button></Show>
         </form>
-        <form onSubmit={saveFile} class="mt-3">
-          <label for={fileId} class={`block text-[13px] font-semibold ${INK}`}>Or a file (PDF, picture or Word document)</label>
-          <div class="mt-1 flex flex-wrap gap-2">
-            <input id={fileId} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx" class={`${INPUT} !w-auto flex-1 min-w-[180px]`}
-              onChange={(e) => setFile(e.currentTarget.files?.[0] ?? null)} />
-            <button type="submit" class={BTN_SECONDARY} disabled={!!busy() || !file()}>{busy() === "source" ? "Saving…" : "Upload the file"}</button>
-          </div>
-        </form>
-        <Show when={other()}><button type="button" class={`mt-2 text-[13px] ${LINK}`} onClick={() => { setOther(false); setUrl(""); setFile(null); }}>Keep the one on file</button></Show>
       </Show>
-      <Show when={!editable() && !hasSource(d()?.public_source)}><p class={`text-[14px] ${MUTE}`}>None recorded.</p></Show>
     </Part>
   );
 
-  const LinePart = () => (
-    <Part part="line" title="The line that will be added">
-      <blockquote class={`rounded-md border-l-4 border-[#0866ff] bg-[#f0f2f5] dark:bg-[#3a3b3c] px-3 py-2 text-[14px] ${INK}`} dir="auto">{d().line}</blockquote>
-      <p class={HELP}>It is put in by itself, once in the ad text and once in the lead form.</p>
-    </Part>
-  );
   const RulesPart = () => (
-    <Part part="rules" title={chosenName() ? `Rules for ${chosenName()}` : "Rules of this type"}>
-      <Show when={rulesOf(d()?.type).length} fallback={<p class={`text-[14px] ${MUTE}`}>Reading the rules…</p>}>
-        <Rules rules={rulesOf(d().type)} />
+    <details class="mt-5">
+      <summary class={`cursor-pointer rounded text-[14px] font-semibold ${INK} focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0866ff]/50`}>
+        The line the app adds, and the rules of this type
+      </summary>
+      <Show when={d()?.line}>
+        <blockquote class={`mt-2 rounded-md border-l-4 border-[#0866ff] bg-[#f0f2f5] dark:bg-[#3a3b3c] px-3 py-2 text-[14px] ${INK}`} dir="auto">{d().line}</blockquote>
+        <p class={HELP}>The app puts it in once in the ad text and once in the lead form.</p>
       </Show>
-      <Show when={d()?.conditions}>
-        <p class={`mt-3 text-[13px] font-semibold ${MUTE}`}>The lawyer's conditions</p>
-        <p class={`text-[14px] whitespace-pre-wrap break-words ${INK}`}>{d().conditions}</p>
+      <Show when={rulesOf(d()?.type).length} fallback={<p class={`mt-2 text-[14px] ${MUTE}`}>Reading the rules…</p>}>
+        <Rules class="mt-2" rules={rulesOf(d().type)} />
       </Show>
-    </Part>
+    </details>
   );
 
-  // The button that takes you to the place where one blocker is sorted out.
+  // The button that takes you to the place where one blocker is sorted out. The settings page is an admin's.
   const Fix = (p) => {
-    const a = () => p.b.action;
-    const label = () => a()?.label || "";
     const cls = `text-[14px] ${LINK} text-left`;
     return (
-      <Show when={a()}>
-        <Show when={a().kind === "mark_rera"} fallback={
-          <Show when={a().kind === "pre_rera_settings"} fallback={
-            <Show when={!a().admin_only || isAdminHere()} fallback={<span class={`text-[13px] ${MUTE}`}>Only an admin can do this.</span>}>
-              <button type="button" class={cls} onClick={() => goToPart(scope(), partOf(p.b))}>{label() || "Show me where"}</button>
-            </Show>
-          }>
-            <Show when={isAdminHere()} fallback={<span class={`text-[13px] ${MUTE}`}>Only an admin can switch it on.</span>}>
-              <a class={cls} href={SETTINGS_HREF} target="_blank" rel="noopener">{label() || "Open the pre-RERA settings"} (new tab)</a>
-            </Show>
-          </Show>
-        }>
-          <Show when={project()?.can_mark !== false} fallback={<span class={`text-[13px] ${MUTE}`}>An admin, coordination or the client's campaign manager marks it.</span>}>
-            <a class={cls} href={markHref(a().payload?.project_id ?? project()?.id)} target="_blank" rel="noopener">{label() || "Mark RERA status"} (new tab)</a>
-          </Show>
-        </Show>
+      <Show when={p.b.action} keyed>
+        {(a) => (a.kind === "pre_rera_settings"
+          ? <Show when={isAdminHere()}><a class={cls} href={SETTINGS_HREF} target="_blank" rel="noopener">{a.label} (new tab)</a></Show>
+          : <button type="button" class={cls} onClick={() => goToPart(scope(), partOf(p.b))}>{a.label || "Show me where"}</button>)}
       </Show>
     );
   };
+  const wordsOf = (b) => (b.key === "pre_rera_content" ? d()?.issues || [] : []);
   const BlockersPart = () => (
-    <Part part="blockers" title={blockers().length ? "What stands in the way" : "Nothing in the way"}>
-      <Show when={blockers().length} fallback={
-        <p class={`text-[14px] ${GREEN}`}>{d()?.needs_admin ? "Everything the RERA rule asks for is there. An admin approves the campaign." : "Everything the RERA rule asks for is there."}</p>
-      }>
+    <Part part="blockers" title={blockers().length ? "What stands in the way" : "Approval"}>
+      <Show when={blockers().length} fallback={<p class={`text-[14px] font-semibold ${GREEN}`}>{readyText(d(), editable())}</p>}>
         <ul class="rounded-md border border-[#f3c7c3] dark:border-[#6b2f2b] divide-y divide-[#f3c7c3] dark:divide-[#6b2f2b]">
           <For each={blockers()}>
             {(b) => (
               <li class="px-3 py-2.5">
                 <p class={`text-[14px] font-semibold ${INK}`}>{b.title}</p>
-                <p class={`text-[14px] ${RED}`}>{blockerText(b, d())}</p>
-                <Fix b={b} />
+                <Show when={wordsOf(b).length} fallback={<><p class={`text-[14px] ${RED}`}>{b.message}</p><Fix b={b} /></>}>
+                  <Show when={contentRest(b, wordsOf(b))}><p class={`text-[14px] ${RED}`}>{contentRest(b, wordsOf(b))}</p></Show>
+                  <div id={id("words")} tabindex="-1" class="mt-1.5 focus:outline-none"><Issues issues={wordsOf(b)} /></div>
+                </Show>
               </li>
             )}
           </For>
         </ul>
-        <p class={HELP}>Nobody can allow these, an admin included. Each one goes away when it is done.</p>
+        <p class={HELP}>
+          {blockers().length > 1 ? "Nobody can allow these, an admin included. Each one goes away when it is done." : "Nobody can allow this, an admin included. It goes away when it is done."}
+        </p>
       </Show>
     </Part>
   );
@@ -516,7 +438,7 @@ export default function LaunchPanel(props) {
             <h2 id={`${id("panel")}-h`} class={SECTION_H}>
               {mode() === "project" ? "Choose the project first" : mode() === "type" ? "Set the project type first" : "This project has no RERA number"}
             </h2>
-            <Pill tone={blockers().length ? "red" : "green"}>{standsText(blockers().length)}</Pill>
+            <Pill tone={blockers().length ? "red" : "green"}>{blockers().length || !editable() ? standsText(blockers().length) : "Ready to send"}</Pill>
             <Show when={mode() === "full" && blockers().length > 1}>
               <button type="button" class={`text-[13px] ${LINK}`} onClick={() => goToPart(scope(), "blockers")}>See them all</button>
             </Show>
@@ -545,29 +467,21 @@ export default function LaunchPanel(props) {
           <Show when={mode() === "full"}>
             <p class={`mb-4 text-[14px] ${MUTE}`}>
               {forChange()
-                ? "A new ad, new words, a new ad set or a new form on this campaign follows the same rules as a launch, and an admin approves it."
-                : "A normal launch needs the number. Until it is there, only a pre-RERA type can be used, and an admin approves each one."}
+                ? "A new ad, new words, a new ad set or a new form on this campaign follows the same rules as a launch."
+                : "A normal launch needs the number. While RERA is awaited, this can run as one of the two pre-RERA types."}
             </p>
             <StatusPart />
-            <Show when={d()?.types?.length || d()?.type}><TypePart /></Show>
             <Show when={mayChooseType(d()) || d()?.type}>
-              <AskedPart />
-              <Show when={letterNeeded(d()) && project()?.id}><LetterPart /></Show>
-              <Show when={sourceNeeded(d())}><SourcePart /></Show>
+              <TypePart />
+              <Show when={d()?.developer_needed} fallback={
+                <Show when={d()?.type === PRELAUNCH && project()?.developer_name}>
+                  <p class={HELP}>Builder: <b class={INK}>{project().developer_name}</b>. The app keeps it out of the ad.</p>
+                </Show>
+              }><DeveloperPart /></Show>
             </Show>
-            <Show when={d()?.type}>
-              <Show when={d()?.line}><LinePart /></Show>
-              <RulesPart />
-            </Show>
+            <Show when={d()?.type === EOI && (editable() || link())}><SourcePart /></Show>
+            <Show when={d()?.type}><RulesPart /></Show>
             <BlockersPart />
-            <Show when={d()?.issues?.length}>
-              <Part part="words" title="What to change in the words"><Issues issues={d().issues} /></Part>
-            </Show>
-            <Show when={d()?.ticks?.length}>
-              <Part part="ticks" title="Ticks">
-                <Ticks ticks={d().ticks} busy={!!busy()} can={canTick} onTick={(t) => save("ticks", () => tickLaunch(props.id, t.kind, props.changeId), "Ticked. Your name is kept with it.")} />
-              </Part>
-            </Show>
           </Show>
         </Show>
       </section>
@@ -575,21 +489,14 @@ export default function LaunchPanel(props) {
   );
 }
 
-// The public source of a type 1 campaign, as a link or a private file. Also on the approval card.
+// The public link of a launch, with who gave it. Also on the approver's card.
 export function PublicSource(p) {
   return (
     <>
-      <Show when={p.source?.url}>
-        <Show when={sourceLink(p.source.url)} fallback={<p class="break-all">{p.source.url}</p>}>
-          <a class={`${LINK} break-all`} href={sourceLink(p.source.url)} target="_blank" rel="noopener noreferrer">{p.source.url}</a>
-        </Show>
+      <Show when={sourceLink(p.source?.url)} fallback={<p class="break-all">{p.source?.url}</p>}>
+        <a class={`${LINK} break-all`} href={sourceLink(p.source.url)} target="_blank" rel="noopener noreferrer">{p.source.url}</a>
       </Show>
-      <Show when={p.source?.file_name}>
-        <button type="button" class={`block text-left ${LINK} break-all`} disabled={p.opening} onClick={() => p.onOpen()}>
-          {p.opening ? "Opening…" : `Open the file (${p.source.file_name})`}
-        </button>
-      </Show>
-      <Show when={byLine(p.source)}><p class={`text-[13px] ${MUTE}`}>Recorded {byLine(p.source)}</p></Show>
+      <Show when={byLine(p.source)}><p class={`text-[13px] ${MUTE}`}>Added {byLine(p.source)}</p></Show>
     </>
   );
 }

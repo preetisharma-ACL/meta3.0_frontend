@@ -29,7 +29,7 @@ import { AdSlot } from "./LaunchEditor";
 import PrelaunchList, { PreviewBanner } from "./Prelaunch";
 import LeadFormPreview from "./LeadFormPreview";
 import { AUTOFILL_CHANGE, AUTOFILL_TARGET, autofillText, canFill, slotsFrom, suggestedCplText } from "./launchFixes";
-import { createStops, stopsText, textExample } from "./preReraRules";
+import { createStops, stopsText, textExample, whoApproves } from "./preReraRules";
 import LaunchPanel from "../../components/prerera/LaunchPanel";
 import { Audience } from "./parts";
 import AboutChip from "../../components/kb/AboutChip";
@@ -502,7 +502,7 @@ export default function CreatePage(props) {
         <div class="min-w-0">
             {/* The RERA rule: the project first, then its type, then what a project with no RERA number needs */}
             <Show when={["draft", "failed", "rejected", "waiting_approval"].includes(l().status)}>
-              <LaunchPanel id={props.id} version={ver()} editable={editable()} approving={l().status === "waiting_approval"}
+              <LaunchPanel id={props.id} version={ver()} editable={editable()}
                 projects={o().projects} projectName={f.project_nomen} onProject={linkProject} onData={setPre} toast={toast}
                 onChanged={() => { load(); told(); }} />
             </Show>
@@ -689,7 +689,7 @@ export default function CreatePage(props) {
               <Show when={plan()} fallback={
                 <p class="text-sm text-[#5d6478] dark:text-gray-400">
                   Talk it through with Claude on the right. When you have agreed, Claude posts the “Plan we agreed” card and then
-                  offers “Create paused in Meta” in the chat. It goes live only after {l().needs_admin ? "an admin approves it, because it is a pre-RERA campaign" : "a Tier 1 manager or an admin approves it"}.
+                  offers “Create paused in Meta” in the chat. It goes live only after it is approved. {whoApproves({ listed: l().needs_approver, names: pre()?.approvers })}
                 </p>
               }>
                 <div class="rounded-lg border border-[#e3e5ee] dark:border-gray-600 p-3">
@@ -724,7 +724,7 @@ export default function CreatePage(props) {
             </Card>
             <Show when={["draft", "failed", "rejected", "waiting_approval"].includes(l().status)}>
               <Checklist id={props.id} toast={toast} canEdit={editable()} version={ver()} source="form" panel={pre()}
-                canAnswer={l().status === "waiting_approval" && ["admin", "campaign_manager"].includes(currentRole())}
+                canAnswer={l().status === "waiting_approval" && (["admin", "campaign_manager"].includes(currentRole()) || l().can_approve === true)}
                 onAnswered={(probs) => {
                   if (l().status === "waiting_approval") return load();
                   if (probs) setL({ ...l(), problems: probs });

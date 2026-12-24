@@ -138,7 +138,9 @@ export const canCreateLeadForm = (preview) => !!preview && preview.can_create ==
 // ─── Fix 4: one approval card ─────────────────────────────────────────────────
 export const openLines = (card) => (card?.lines || []).filter((l) => !l.answered);
 // The lines this person answers with Approve: an admin takes every open line, anyone else the ones
-// that do not need an admin. A line of the RERA rule is nobody's to answer.
+// that do not need an admin. On a pre-RERA launch the server says who takes them all (mayAllow). A line of
+// the RERA rule is nobody's to answer.
+export const mayAllow = (card, admin) => (card?.approver_only ? card.may_allow === true : !!admin);
 export const myLines = (card, admin) => openLines(card).filter((l) => !noOverride(l) && (admin || !l.needs_admin));
 // The lines nobody can answer: the launch can't be approved while one of them stands.
 export const standingLines = (card) => openLines(card).filter((l) => noOverride(l) && l.level === "block");
@@ -153,7 +155,9 @@ export const missingReasons = (card, reasons = {}, admin = false) =>
   myLines(card, admin).filter((l) => l.needs_note && !(reasons[l.key] ?? l.reason_draft ?? "").trim()).map((l) => l.key);
 export const isStaleError = (e) => !!e && e.status === 409 && e.code === "stale";
 export const NEEDS_ADMIN = "Needs admin";
+export const NEEDS_APPROVER = "Needs approver";
 export const WAITS_FOR_ADMIN = "Lines marked “Needs admin” wait for an admin. Your reasons are kept with the launch.";
+export const WAITS_FOR_APPROVER = "Lines marked “Needs approver” wait for the person who approves it. Your reasons are kept with the launch.";
 export const cardBadge = (card) => {
   if (!card) return null;
   const open = openLines(card);

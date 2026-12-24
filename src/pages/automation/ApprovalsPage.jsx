@@ -8,37 +8,30 @@ import { KindBadge, MetricsLine } from "./shared";
 import { CHANGE_BADGE, CPL_SOURCE_LABEL, confirmCpl, launchApprovals } from "../../services/launch";
 import ApprovalCard from "../launch/ApprovalCard";
 import PreReraApproval from "../launch/PreReraApproval";
-import { ONLY_ADMIN, approveStop, noOverride, noOverrideText } from "../launch/preReraRules";
-import { tickLaunch } from "../../services/preRera";
-import { isAdmin } from "../../stores/currentUser";
+import { approveStop, approversSay, noOverride, noOverrideText } from "../launch/preReraRules";
 import Label from "../../components/prerera/Label";
 import Filter from "../../components/prerera/Filter";
 import { preReraOf } from "../../components/prerera/preReraLogic";
 
 // Inbox ▸ Approvals ▸ AI actions. What the system wants to do and is waiting on a
 // person for. Admin: all. Tier 1: whole team. Tier 2: own and juniors' clients.
-// A pre-RERA launch, or a change to a live pre-RERA campaign (24 Dec 2026), is approved by an admin only:
-// the row then carries what the admin reads and ticks first (`pre_rera_card`), and Approve stays off,
-// saying why, until nothing stands in the way. There is no way round it here.
+// A pre-RERA launch, or a change to a live pre-RERA campaign (24 Dec 2026), is approved by the people on a
+// list and by nobody else: another admin or a Tier 1 manager reads who can. `can_decide` is the server's
+// answer for this login. The row carries what the approver reads first (`pre_rera_card`), and Approve is off,
+// saying why, while something stands in the way. There is no way round it here.
+//
+// A coordination login on that list sees the pre-RERA rows here and no others.
 export default function ApprovalsPage() {
   const [sp] = useSearchParams();
-  const [data, { refetch: read }] = createResource(() => preReraOf(sp) ?? "all", (f) => launchApprovals(f === "all" ? undefined : f));
-  const admin = () => isAdmin() || currentRole() === "admin";
-  // What the server said after a tick, by action id, over what came with the list: the page is not read
-  // again for a tick, so a video that is open stays where it is.
-  const [ticked, setTicked] = createSignal({});
-  const cardOf = (a) => (a.pre_rera_card ? { ...a.pre_rera_card, ...ticked()[a.id] } : null);
-  const refetch = async () => { await read(); setTicked({}); };
+  const onlyPreRera = currentRole() === "coordination";
+  const [data, { refetch }] = createResource(
+    () => (onlyPreRera ? "any" : preReraOf(sp) ?? "all"),
+    (f) => launchApprovals(f === "all" ? undefined : f),
+  );
+  const rows = () => (data()?.data ?? []).filter((a) => !onlyPreRera || a.pre_rera_card);
   const stopOf = (a) => {
-    const d = cardOf(a);
-    return d ? approveStop({ state: d.error || !d.blockers ? "failed" : "ready", d, expected: true }) : "";
-  };
-  const giveTick = async (a, t) => {
-    const d = cardOf(a);
-    const r = await tickLaunch(d.launch_id, t.kind, d.change_id);
-    if (r?.data?.blockers) setTicked({ ...ticked(), [a.id]: r.data }); else await refetch();
-    toast.show("Ticked. Your name is kept with it.");
-    return true;
+    const d = a.pre_rera_card;
+    return d ? approveStop({ state: d.error || !d.blockers ? "failed" : "ready", d }) : "";
   };
   const [notes, setNotes] = createSignal({});
   const [busy, setBusy] = createSignal(null);
@@ -106,13 +99,15 @@ export default function ApprovalsPage() {
   );
   return (
     <div class="px-4 sm:px-6 lg:px-8 py-6">
-      <PageHeader title="AI actions waiting" sub="Approve to send the change to Meta now. Reject with a short reason: the system learns from it. Requests expire after 12 hours, except new campaigns, which wait until someone decides." />
-      <div class="mb-3 empty:hidden"><Filter /></div>
+      <Show when={!onlyPreRera} fallback={<PageHeader title="Pre-RERA campaigns waiting" sub="Approve to send it to Meta now, or reject it with a short reason." />}>
+        <PageHeader title="AI actions waiting" sub="Approve to send the change to Meta now. Reject with a short reason: the system learns from it. Requests expire after 12 hours, except new campaigns, which wait until someone decides." />
+        <div class="mb-3 empty:hidden"><Filter /></div>
+      </Show>
       <ErrorNote error={data.error} />
       <Show when={!data.error && (!data.loading || data())} fallback={<Show when={!data.error}><Loading /></Show>}>
-        <Show when={data()?.data?.length} fallback={<Card><Empty>{preReraOf(sp) ? "Nothing waiting that matches the pre-RERA filter." : "Nothing waiting. 🎉"}</Empty></Card>}>
+        <Show when={rows().length} fallback={<Card><Empty>{preReraOf(sp) ? "Nothing waiting that matches the pre-RERA filter." : "Nothing waiting. 🎉"}</Empty></Card>}>
           <div class="space-y-3">
-            <For each={data().data}>
+            <For each={rows()}>
               {(a) => (
                 <Card class="p-4">
                   <div class="flex flex-wrap items-start justify-between gap-3">
@@ -138,7 +133,7 @@ export default function ApprovalsPage() {
                         <a class="text-sm font-semibold text-brand-crimson dark:text-brand-crimson-light" href={`/campaigns/launch?launch=${a.launch_id}`}>{a.change_id ? "Open the campaign and its changes →" : "Review the campaign: audience, ads and text →"}</a>
                       </Show>
                       <Show when={a.pre_rera_card}>
-                        <PreReraApproval d={cardOf(a)} admin={admin()} onTick={(t) => giveTick(a, t)} />
+                        <PreReraApproval d={a.pre_rera_card} />
                       </Show>
                       {/* B14.2: the plan the campaign manager and Claude agreed before it was created, with the
                           points they disagreed on; and B14.3, whether Meta was asked for a cost cap. */}
@@ -169,7 +164,7 @@ export default function ApprovalsPage() {
                           here by the approver; for a change, or on an older server, the plain lines. */}
                       <Show when={a.launch_checks}>
                         <Show when={!a.launch_checks.change_id && a.launch_checks.launch_id} fallback={<ChecksBlock a={a} />}>
-                          <ApprovalCard id={a.launch_checks.launch_id} title="Checked before launch" toast={toast} version={ticked()[a.id]}
+                          <ApprovalCard id={a.launch_checks.launch_id} title="Checked before launch" toast={toast}
                             canAnswer={!!a.can_decide} onAnswered={() => refetch()}
                             class="mt-2 rounded-lg border border-brand-line dark:border-gray-600 p-2.5"
                             fallback={<ChecksBlock a={a} />} />
@@ -185,9 +180,9 @@ export default function ApprovalsPage() {
                       </Show>
                     </div>
                     <Show when={a.can_decide} fallback={
-                      <Show when={a.pre_rera_card && !admin()} fallback={<Badge>View only</Badge>}>
+                      <Show when={a.pre_rera_card} fallback={<Badge>View only</Badge>}>
                         <p class="w-full sm:w-64 rounded-lg border border-brand-line dark:border-gray-600 p-2.5 text-sm font-semibold text-brand-ink dark:text-gray-100">
-                          {ONLY_ADMIN} <span class="block mt-0.5 font-normal text-[13px] text-brand-mute dark:text-gray-400">It is a pre-RERA campaign.</span>
+                          {approversSay(a.pre_rera_card.approvers)}
                         </p>
                       </Show>
                     }>
