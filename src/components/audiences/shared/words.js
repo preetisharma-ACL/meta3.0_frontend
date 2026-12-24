@@ -6,6 +6,7 @@
 //   * under the limits an audience is "Too early", never good or bad;
 //   * a name the server masked ("Another client") is shown as it came, with no link and nothing to guess from.
 import { cpqlText, costPerVisitText, count, percent, rupees } from "../../../utils/scorecard.js";
+import { NO_PLACE, alsoGroups, blankAudience, groupNames, hasPlace } from "../../../utils/audienceForm.js";
 
 export { cpqlText, costPerVisitText };
 export const NOT_AVAILABLE = "Not available";
@@ -102,12 +103,12 @@ export const whyNotPickable = (a) => {
   return "It can't be picked in a launch.";
 };
 
-// ── The form (cities, pins, ages, gender, interests, Advantage+) ─────────────
-export const emptyForm = () => ({ cities: [], pins: [], interests: [], genders: [], age_min: 25, age_max: 60, advantage_audience: false });
+// ── The form (cities, places, pins, ages, gender, interests, behaviours, the groups they must also match, Advantage+) ──
+export { hasPlace };
+export const emptyForm = blankAudience;
 export const fullForm = (form) => ({ ...emptyForm(), ...(form || {}) });
-export const hasPlace = (form) => !!(form?.cities?.length || form?.pins?.length);
 export const formProblem = (form) => {
-  if (!hasPlace(form)) return "Add at least one city.";
+  if (!hasPlace(form)) return NO_PLACE;
   const { age_min: from, age_max: to } = fullForm(form);
   return !(from >= 18 && to <= 65 && from <= to) ? "Ages must be between 18 and 65, youngest first." : "";
 };
@@ -117,10 +118,12 @@ const pinsText = (pins) => (pins?.length ? [`${plural(pins.length, "map pin")}${
 export const settingsOf = (form) => {
   const f = fullForm(form);
   return [
-    { label: "Places", items: [...(f.cities || []).map((c) => `${c.name || "A city"} +${c.radius} km`), ...pinsText(f.pins)] },
+    { label: "Places", items: [...(f.cities || []).map((c) => `${c.name || "A city"} +${c.radius} km`), ...(f.places || []).map((c) => `${c.name || "A place"} +${c.radius} km`), ...pinsText(f.pins)] },
     { label: "Age", items: [`${f.age_min} to ${f.age_max}`] },
     { label: "Gender", items: [genderText(f)] },
-    { label: "Interests", items: f.interests?.length ? f.interests.map((i) => i.name) : ["None"] },
+    ...(f.interests?.length || !f.behaviors?.length ? [{ label: "Interests", items: f.interests?.length ? f.interests.map((i) => i.name) : ["None"] }] : []),
+    ...(f.behaviors?.length ? [{ label: f.interests?.length ? "or Behaviours" : "Behaviours", items: f.behaviors.map((i) => i.name) }] : []),
+    ...alsoGroups(f).map((g) => ({ label: "Must also match", items: groupNames(g) })),
     { label: "Advantage+ audience", items: [f.advantage_audience ? "On. Meta may go wider than these settings" : "Off"] },
   ];
 };

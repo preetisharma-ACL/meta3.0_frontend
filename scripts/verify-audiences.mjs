@@ -145,7 +145,12 @@ is("chosen or removed: it may go on", ["chosen", "removed"].map((done) => L.unse
 const chosen = L.withOption(W.emptyForm(), lines[1], lines[1].options[0]);
 is("the match goes in, once", [chosen.interests, L.withOption(chosen, lines[1], lines[1].options[0]).interests.length], [[{ id: "12", name: "99acres" }], 1]);
 is("another place of that name takes its place", L.withOption({ ...W.emptyForm(), cities: [{ key: "1", radius: 25 }] }, { kind: "place", status: "found", radius: 25, options: [{ key: "1" }, { key: "2" }] }, { key: "2", name: "B" }).cities.map((c) => [c.key, c.radius]), [["2", 25]]);
-is("no city, wrong ages", [W.formProblem(W.emptyForm()), W.formProblem({ ...W.emptyForm(), cities: [{}], age_min: 60, age_max: 30 })], ["Add at least one city.", "Ages must be between 18 and 65, youngest first."]);
+is("no city, wrong ages", [W.formProblem(W.emptyForm()), W.formProblem({ ...W.emptyForm(), cities: [{}], age_min: 60, age_max: 30 })], ["Add at least one city, place or map pin.", "Ages must be between 18 and 65, youngest first."]);
+
+const back = { ...W.emptyForm(), also: [{}] };
+is("a behaviour, and one of a list they must also match", [L.withOption(back, { kind: "behaviour", status: "not_found" }, { id: "9", name: "Frequent travellers", path: "x" }).behaviors, L.withOption(back, { kind: "interest", status: "not_found", also: 0 }, { id: "3", name: "Investment" }).also], [[{ id: "9", name: "Frequent travellers" }], [{ interests: [{ id: "3", name: "Investment" }] }]]);
+const spot = { key: "77", name: "Sector 62", region: "Uttar Pradesh", radius: 3 };
+is("a place on the map goes in whole, once", L.withOption(L.withOption(W.emptyForm(), { kind: "place", status: "not_found" }, { key: "77", spot }), { kind: "place", status: "not_found" }, { key: "77", spot }).places, [spot]);
 
 console.log("\nWith Claude");
 is("a project is enough", L.askBody({ project: { id: 12, city: "Gurugram" }, city: "", price: " ", notes: "" }), { project_id: 12 });

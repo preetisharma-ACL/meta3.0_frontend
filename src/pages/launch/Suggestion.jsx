@@ -4,6 +4,7 @@
 // ideal CPL" fill the normal fields, which stay editable. The budget is never filled in.
 import { For, Show, createSignal } from "solid-js";
 import { CPL_SOURCE_LABEL } from "../../services/launch";
+import { alsoGroups, groupNames } from "../../utils/audienceForm";
 import { Badge, Button, Field, fmtInt, fmtRs, fmtWhen, inputCls } from "../../components/crm/ui";
 
 const SOURCE = {
@@ -30,7 +31,10 @@ export default function SuggestionPanel(p) {
   const ptype = () => typeIn() ?? (p.project?.property_type || s()?.inputs?.property_type || p.l.project_property_type || "");
 
   const cities = () => (t()?.cities || []).filter((c) => !gone()["c:" + c.key]);
+  const places = () => (t()?.places || []).filter((c) => !gone()["p:" + c.key]);
   const interests = () => (t()?.interests || []).filter((i) => !gone()["i:" + i.id]);
+  const behaviors = () => (t()?.behaviors || []).filter((i) => !gone()["b:" + i.id]);
+  const also = () => alsoGroups(t()).filter((_, n) => !gone()["a:" + n]);
   const tag = (kind, k) => SOURCE[why()[kind]?.[k]?.source] || SOURCE.history;
   const fieldTag = (k) => SOURCE[why()[k]?.source] || SOURCE.history;
   const drop = (k) => setGone({ ...gone(), [k]: true });
@@ -44,8 +48,9 @@ export default function SuggestionPanel(p) {
     const next = {
       cities: cities().map((c) => ({ key: c.key, name: c.name, region: c.region, radius: c.radius })),
       interests: interests().map((i) => ({ id: i.id, name: i.name })),
+      behaviors: behaviors().map((i) => ({ id: i.id, name: i.name })),
+      places: places(), also: also(), pins: x.pins || [],          // said also when empty: what the form had before must go
     };
-    if (x.pins?.length) next.pins = x.pins;
     ["age_min", "age_max", "genders", "advantage_audience"].forEach((k) => x[k] != null && (next[k] = x[k]));
     p.onUseAudience(next);
   };
@@ -101,6 +106,14 @@ export default function SuggestionPanel(p) {
                   </span>
                 )}
               </For>
+              <For each={places()}>
+                {(c) => (
+                  <span class="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F7] dark:bg-[#1A2B45] px-2.5 py-1 text-sm">
+                    {c.name} · {c.radius} km <Badge tone="navy">from past campaigns</Badge>
+                    <button type="button" aria-label={`Leave out ${c.name}`} class="text-[#8f96ad] hover:text-[#990010]" title="Leave this out" onClick={() => drop("p:" + c.key)}>×</button>
+                  </span>
+                )}
+              </For>
               <Show when={t().pins?.length}>
                 <span class="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F7] dark:bg-[#1A2B45] px-2.5 py-1 text-sm">
                   {t().pins.length} map pin{t().pins.length > 1 ? "s" : ""} <Badge tone="navy">from past campaigns</Badge>
@@ -115,7 +128,25 @@ export default function SuggestionPanel(p) {
               </p>
             </Show>
             <div class="flex flex-wrap gap-2 mb-3">
-              <For each={interests()} fallback={<span class="text-sm text-[#8f96ad]">No interests suggested.</span>}>
+              <For each={behaviors()}>
+                {(i) => (
+                  <span class="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F7] dark:bg-[#1A2B45] px-2.5 py-1 text-sm">
+                    {i.name} <Badge tone="navy">behaviour, from past campaigns</Badge>
+                    <button type="button" aria-label={`Leave out ${i.name}`} class="text-[#8f96ad] hover:text-[#990010]" title="Leave this out" onClick={() => drop("b:" + i.id)}>×</button>
+                  </span>
+                )}
+              </For>
+              <For each={alsoGroups(t())}>
+                {(g, n) => (
+                  <Show when={!gone()["a:" + n()]}>
+                    <span class="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F7] dark:bg-[#1A2B45] px-2.5 py-1 text-sm">
+                      Must also match: {groupNames(g).join(" or ")}
+                      <button type="button" aria-label="Leave this group out" class="text-[#8f96ad] hover:text-[#990010]" title="Leave this out" onClick={() => drop("a:" + n())}>×</button>
+                    </span>
+                  </Show>
+                )}
+              </For>
+              <For each={interests()} fallback={<Show when={!behaviors().length}><span class="text-sm text-[#8f96ad]">No interests suggested.</span></Show>}>
                 {(i) => (
                   <span class="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F7] dark:bg-[#1A2B45] px-2.5 py-1 text-sm">
                     {i.name} <Badge tone={tag("interests", i.id)[1]}>{tag("interests", i.id)[0]}</Badge>
@@ -125,7 +156,7 @@ export default function SuggestionPanel(p) {
               </For>
             </div>
             <Show when={p.editable && !p.audienceLocked}>
-              <Button disabled={!!p.busy || !(cities().length || t().pins?.length)} onClick={useAudience}>Use this audience</Button>
+              <Button disabled={!!p.busy || !(cities().length || places().length || t().pins?.length)} onClick={useAudience}>Use this audience</Button>
               <span class="ml-2 text-xs text-[#8f96ad]">Fills the audience {p.audienceAbove ? "above" : "below"}. You can still change it there.</span>
             </Show>
           </Show>

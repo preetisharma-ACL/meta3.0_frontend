@@ -14,6 +14,7 @@
 // 24 Dec 2026: the RERA rule's own lines (preReraRules.js) come in the same lists. Nobody answers or
 // overrides one of those here, so they are left out of every "Approve" and count as blocks until done.
 import { isPreReraAction, noOverride } from "./preReraRules.js";
+import { hasPlace, placesText } from "../../utils/audienceForm.js";
 
 // ─── Fix 10: the banner ───────────────────────────────────────────────────────
 export const PREVIEW_BANNER = "Preview: nothing is sent to Meta";
@@ -92,7 +93,7 @@ const empty = (v) => v == null || v === "" || (Array.isArray(v) && v.length === 
 // Does this key get filled? Only when the server sent a value and the form has nothing there yet.
 export const canFill = (key, field, form) => {
   if (!field || field.value == null || field.value === "") return false;
-  if (key === "geo") return empty(form?.targeting?.cities) && empty(form?.targeting?.pins);
+  if (key === "geo") return !hasPlace(form?.targeting);
   if (key === "age") return form?.targeting?.age_min == null && form?.targeting?.age_max == null;
   if (key === "ideal_cpl") return false;          // never filled; shown as a line (and a suggestion) only
   const target = AUTOFILL_TARGET[key]?.[0];
@@ -111,13 +112,7 @@ export const AUTOFILL_CHANGE = "Change?";
 // A label for a value that has none (geo and age are shapes, not names).
 export const describeValue = (key, v) => {
   if (v == null) return "";
-  if (key === "geo") {
-    const cities = (v.cities || []).map((c) => c.name || c.key).filter(Boolean);
-    const pins = (v.pins || []).length;
-    const parts = [...cities];
-    if (pins) parts.push(`${pins} map pin${pins > 1 ? "s" : ""}`);
-    return parts.join(", ");
-  }
+  if (key === "geo") return placesText(v, false);
   if (key === "age") return v.age_min != null && v.age_max != null ? `ages ${v.age_min} to ${v.age_max}` : "";
   if (key === "ideal_cpl") return inr(v);
   return String(v);

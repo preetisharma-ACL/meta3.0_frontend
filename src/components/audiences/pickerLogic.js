@@ -22,11 +22,13 @@ export const arrivedCode = (v) => {
 
 // ─── The settings in the form ────────────────────────────────────────────────
 const num = (v, d) => (Number.isFinite(Number(v)) && v !== "" && v != null ? Math.round(Number(v)) : d);
+const ids = (g) => ["interests", "behaviors"].map((k) => [...new Set((g?.[k] || []).map((i) => String(i.id)))].sort());
+const groups = (t) => [...new Set([t, ...(t?.also || [])].map(ids).filter((g) => g[0].length || g[1].length).map((g) => JSON.stringify(g)))].sort();
 const key = (t) => JSON.stringify([
   (t?.cities || []).map((c) => `${c.key}:${num(c.radius, 17)}`).sort(),
   (t?.pins || []).map((p) => `${Number(p.lat).toFixed(4)},${Number(p.lng).toFixed(4)}:${num(p.radius, 10)}`).sort(),
   num(t?.age_min, 25), num(t?.age_max, 65), t?.genders?.[0] || 0,
-  [...new Set((t?.interests || []).map((i) => String(i.id)))].sort(), !!t?.advantage_audience,
+  (t?.places || []).map((p) => `${p.key}:${num(p.radius, 5)}`).sort(), groups(t), !!t?.advantage_audience,
 ]);
 // The same audience, whatever the order and the names. It only bridges the time between typing and saving.
 export const sameSettings = (a, b) => key(a) === key(b);

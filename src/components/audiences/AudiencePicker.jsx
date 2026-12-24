@@ -4,7 +4,7 @@ import { Button } from "../crm/ui";
 import { BAD, INK, LINK, MUTED, WARN } from "../../pages/prerera/bits";
 import AudienceList from "./AudienceList";
 import { audienceAnswered, audienceInfo, loadAudienceFeature, setAudienceInfo } from "./shared/feature";
-import { audiencePath, errorFields, errorWords } from "./shared/words";
+import { audiencePath, errorFields, errorWords, hasPlace } from "./shared/words";
 import {
   MUST_PICK_WORDS, audienceNow, cityWords, formInOtherCity, lineOf, offeredCodes, pickParams, sectionView, suggestions,
 } from "./pickerLogic";
@@ -71,7 +71,7 @@ export default function AudiencePicker(props) {
   const form = () => props.value ?? props.saved;
   const now = createMemo(() => audienceNow(props.audience, props.saved, form()));
   const view = createMemo(() => sectionView({
-    state: now().state, places: !!(form()?.cities?.length || form()?.pins?.length), canPick: !!props.canPick, canType: canTypeAudience(),
+    state: now().state, places: hasPlace(form()), canPick: !!props.canPick, canType: canTypeAudience(),
     choosing: choosing(), editing: editing(), closed: !!props.closed, replacing: !!props.replacing,
   }));
   const params = () => ({ project: props.project, projectName: props.projectName, client: props.client, launch: props.launch, propertyType: props.propertyType, city: props.city });

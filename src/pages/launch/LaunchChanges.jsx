@@ -19,6 +19,7 @@ import { Audience, LibraryPicker } from "./parts";
 import AudiencePicker, { useAudience } from "../../components/audiences/AudiencePicker";
 import { AudienceTag } from "../../components/audiences/AudienceTag";
 import { adsetNameNote, audienceNow } from "../../components/audiences/pickerLogic";
+import { blankAudience } from "../../utils/audienceForm";
 import LaunchPanel from "../../components/prerera/LaunchPanel";
 import Label from "../../components/prerera/Label";
 import SetType from "../../components/prerera/SetType";
@@ -243,7 +244,7 @@ export default function CampaignInMeta(props) {
 
 function ChangeDrawer(p) {
   const c = () => p.ch() || {};
-  const blank = { cities: [], pins: [], interests: [], genders: [], age_min: 25, age_max: 60, advantage_audience: false };
+  const blank = blankAudience();
   const pick = (x) => ({
     targeting: { ...blank, ...(x.targeting || {}) }, primary_text: x.primary_text || "", headline: x.headline || "",
     description: x.description || "", adset_name: x.adset_name || "", ad_category: x.ad_category || "NONE",

@@ -1,6 +1,7 @@
 // The library's own rules, as plain functions so scripts/verify-audiences.mjs can check them: what is asked for, what
 // a check before saving means, and what a pasted text still needs. Words about numbers: components/audiences/shared/words.js.
 import { count } from "../../utils/scorecard.js";
+import { addAlso } from "../../utils/audienceForm.js";
 import { emptyForm, errorFields, fullForm, money, plural } from "../../components/audiences/shared/words.js";
 
 // ── The list ─────────────────────────────────────────────────────────────────
@@ -103,9 +104,15 @@ export const withOption = (form, line, option) => {
     const others = new Set((line.options ?? []).map((o) => String(o.key ?? o.id)));
     f = { ...f, cities: line.kind === "place" ? f.cities.filter((c) => !others.has(String(c.key))) : f.cities, interests: line.kind === "interest" ? f.interests.filter((i) => !others.has(String(i.id))) : f.interests };
   }
+  const list = { interest: "interests", behaviour: "behaviors" }[line.kind];
+  if (list && line.also != null) return { ...f, also: addAlso(f.also, line.also, list, option) };
+  if (line.kind === "behaviour") {
+    return f.behaviors.some((i) => String(i.id) === String(option.id)) ? f : { ...f, behaviors: [...f.behaviors, { id: option.id, name: option.name }] };
+  }
   if (line.kind === "interest") {
     return f.interests.some((i) => String(i.id) === String(option.id)) ? f : { ...f, interests: [...f.interests, { id: option.id, name: option.name }] };
   }
+  if (option.spot) return f.places.some((c) => c.key === option.spot.key) ? f : { ...f, places: [...f.places, option.spot] };
   if (line.kind === "place") {
     const key = option.key ?? option.id;
     if (f.cities.some((c) => String(c.key) === String(key))) return f;
@@ -113,7 +120,7 @@ export const withOption = (form, line, option) => {
   }
   return f;
 };
-export const kindWord = (k) => ({ place: "Place", interest: "Interest", age: "Age", gender: "Gender", advantage: "Advantage+" }[k] ?? "Other");
+export const kindWord = (k) => ({ place: "Place", interest: "Interest", behaviour: "Behaviour", age: "Age", gender: "Gender", advantage: "Advantage+" }[k] ?? "Other");
 export const settledWord = (n) => (n === 1 ? "1 line was not found. Choose one of the matches or remove it." : `${n} lines were not found. Choose a match for each, or remove it.`);
 
 // ── Claude ───────────────────────────────────────────────────────────────────

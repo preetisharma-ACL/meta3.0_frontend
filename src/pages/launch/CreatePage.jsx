@@ -35,6 +35,7 @@ import LaunchPanel from "../../components/prerera/LaunchPanel";
 import { Audience } from "./parts";
 import AudiencePicker, { useArrivingAudience, useAudience } from "../../components/audiences/AudiencePicker";
 import { MUST_PICK_MODE } from "../../components/audiences/pickerLogic";
+import { blankAudience, hasPlace } from "../../utils/audienceForm";
 import AboutChip from "../../components/kb/AboutChip";
 import MetaShell, { AajneetiMark } from "./meta/MetaShell";
 import MetaAdPreview from "./meta/MetaAdPreview";
@@ -50,7 +51,7 @@ const FIELDS = [
   "headline", "description", "cta_type",
 ];
 const NULLABLE = ["daily_budget", "ideal_cpl", "ad_account_id", "start_date", "end_date"];
-const TARGETING = { cities: [], pins: [], interests: [], genders: [], age_min: 25, age_max: 60, advantage_audience: false };
+const TARGETING = blankAudience();
 
 export default function CreatePage(props) {
   const toast = useToast();
@@ -379,6 +380,7 @@ export default function CreatePage(props) {
     if (canFill("geo", fields.geo, f) && !locked("targeting")) {
       setF("targeting", "cities", fields.geo.value.cities || []);
       setF("targeting", "pins", fields.geo.value.pins || []);
+      setF("targeting", "places", fields.geo.value.places || []);
       next.geo = fields.geo;
       keys.push("targeting");
     }
@@ -445,7 +447,7 @@ export default function CreatePage(props) {
     if (f.daily_budget !== "" && f.ideal_cpl !== "" && f.start_date) d.add("budget");
     if (f.page_id && f.lead_form_id) d.add("page");
     const t = f.targeting || {};
-    if ((t.cities && t.cities.length) || (t.pins && t.pins.length)) d.add("audience");
+    if (hasPlace(t)) d.add("audience");
     if ((l()?.creatives || []).length) d.add("ads");
     if (f.primary_text && f.headline && f.cta_type) d.add("text");
     return d;
@@ -682,7 +684,7 @@ export default function CreatePage(props) {
             </Section>
 
             {/* Audience tracking on: choose one of the library first, and the three ways below it. Off: as before. */}
-            <Section s="audience" ownBody switchBelow={audiencesOn()} needed={!(f.targeting?.cities?.length || f.targeting?.pins?.length)}>
+            <Section s="audience" ownBody switchBelow={audiencesOn()} needed={!hasPlace(f.targeting)}>
               <AudiencePicker on={audiencesOn()} audience={l().audience} saved={l().targeting} value={f.targeting} canPick={audienceOpen()}
                 project={l().project_id} projectName={f.project_nomen} client={l().client_id} launch={props.id} city={l().project_city}
                 waitingFor={props.audience && !l().project_id ? props.audience : ""} onPick={pickAudience}>

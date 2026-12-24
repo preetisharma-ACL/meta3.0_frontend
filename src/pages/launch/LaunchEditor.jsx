@@ -22,6 +22,7 @@ import MetaAdPreview from "./meta/MetaAdPreview";
 import useActiveSection from "./meta/useActiveSection";
 import { CARD_PAD, SECTION_H, MUTE, INK, BTN_GHOST, BTN_SECONDARY } from "./meta/metaStyle";
 import { MonitorCard, SplitCard } from "./SafetyCards";
+import { blankAudience, hasPlace, peopleText, placesText } from "../../utils/audienceForm";
 import GrowthOptions from "./GrowthOptions";
 import SuggestionPanel from "./Suggestion";
 import AskIdealCpl from "../../components/cpl/AskIdealCpl";
@@ -33,7 +34,7 @@ const FIELDS = [
   "page_id", "page_name", "instagram_user_id", "lead_form_id", "lead_form_name", "targeting", "primary_text",
   "headline", "description", "cta_type", "ticket_size_lakh",
 ];
-const NO_AUDIENCE = { cities: [], pins: [], interests: [], genders: [], age_min: 25, age_max: 60, advantage_audience: false };
+const NO_AUDIENCE = blankAudience();
 // The four video tiles (Fix 5, Batch 2 item 2): founder and project, each for Feed (4:5 or 1:1) and
 // Stories/Reels (9:16). The server's `options.slots` wins when it sends them (slotsFrom); this is the
 // default. Shared with the Create new campaign page (CreatePage.jsx). No static image at launch.
@@ -191,6 +192,7 @@ export default function LaunchEditor(props) {
     if (canFill("geo", fields.geo, f) && !locked("targeting")) {
       setT("cities", fields.geo.value.cities || []);
       setT("pins", fields.geo.value.pins || []);
+      setT("places", fields.geo.value.places || []);
       next.geo = fields.geo;
     }
     // Ages: the form shows 25–60 by default, so "empty" is read from the saved draft, not the form.
@@ -416,10 +418,9 @@ export default function LaunchEditor(props) {
   };
   const audienceLine = () => {
     const t = f.targeting || {};
-    const n = (t.cities || []).length + (t.pins || []).length;
-    if (!n) return "No cities yet";
+    if (!hasPlace(t)) return "No cities yet";
     const who = t.genders?.[0] === 1 ? "men" : t.genders?.[0] === 2 ? "women" : "all genders";
-    return `${(t.cities || []).map((c) => c.name).join(", ") || `${n} map pins`} · ages ${t.age_min} to ${t.age_max} · ${who} · ${(t.interests || []).length} interests`;
+    return `${placesText(t, false)} · ages ${t.age_min} to ${t.age_max} · ${who} · ${peopleText(t) || "0 interests"}`;
   };
   const suggestion = () => (
     <SuggestionPanel l={l()} f={f} set={set} opts={o()} project={project()} acct={acct()} busy={busy()}
@@ -705,7 +706,7 @@ export default function LaunchEditor(props) {
     if (f.daily_budget !== "" && f.start_date) d.add("budget");
     if (f.page_id && f.lead_form_id) d.add("page");
     const t = f.targeting || {};
-    if ((t.cities && t.cities.length) || (t.pins && t.pins.length)) d.add("audience");
+    if (hasPlace(t)) d.add("audience");
     if ((l()?.creatives || []).some((c) => c.in_meta || c.meta_video_id || c.thumbnail_url)) d.add("ads");
     if (f.primary_text && f.headline) d.add("text");
     return d;

@@ -90,7 +90,7 @@ export default function GrowthOptions(p) {
               <span class="font-semibold">Also add a buyer lookalike test ad set</span>
               <span class="block text-xs text-[#8f96ad] mt-0.5">
                 A second ad set in the same campaign: the same cities, ages and ads, aimed at people like
-                this client's own buyers, with no interests. It is created paused with the rest of the
+                this client's own buyers, with no interests or behaviours. It is created paused with the rest of the
                 launch and goes live with it when the launch is approved.
               </span>
             </span>

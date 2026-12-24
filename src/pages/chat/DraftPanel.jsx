@@ -14,6 +14,7 @@ import { For, Show, createEffect, createMemo, createSignal, onMount } from "soli
 import { Badge, Card, currentRole, fmtRs } from "../../components/crm/ui";
 import { STATUS_TONE, saveLaunch } from "../../services/launch";
 import { mediaUrl } from "../../services/chat";
+import { alsoGroups, groupNames, hasPlace } from "../../utils/audienceForm";
 import Checklist from "../launch/Checklist";
 import PrelaunchList, { PreviewBanner } from "../launch/Prelaunch";
 import LeadFormPreview from "../launch/LeadFormPreview";
@@ -146,9 +147,9 @@ export default function DraftPanel(props) {
                 project={d().project_id} projectName={d().project} client={d().client_id} launch={d().id} onPick={pickAudience} />
             </div>
           </Show>
-          <Show when={(t().cities || []).length || (t().pins || []).length} fallback={<p class="text-sm text-[#8f96ad]">No city chosen yet.</p>}>
+          <Show when={hasPlace(t())} fallback={<p class="text-sm text-[#8f96ad]">No city chosen yet.</p>}>
             <div class="flex flex-wrap gap-1.5">
-              <For each={t().cities || []}>
+              <For each={[...(t().cities || []), ...(t().places || [])]}>
                 {(c) => <span class="rounded-full bg-[#e7f0ff] dark:bg-[#0866ff]/20 px-2.5 py-0.5 text-xs">{c.name || c.key} · {c.radius} km</span>}
               </For>
               <Show when={(t().pins || []).length}>
@@ -159,13 +160,16 @@ export default function DraftPanel(props) {
               Ages {t().age_min ?? 25} to {t().age_max ?? 65} · {GENDER(t().genders)}
               <Show when={t().advantage_audience}> · Advantage+ audience on</Show>
             </p>
-            <Show when={(t().interests || []).length}>
+            <Show when={groupNames(t()).length}>
               <div class="mt-1.5 flex flex-wrap gap-1.5">
-                <For each={t().interests}>
-                  {(i) => <span class="rounded-full bg-[#F1F4F9] dark:bg-gray-800 px-2.5 py-0.5 text-xs">{i.name || i.id}</span>}
+                <For each={groupNames(t())}>
+                  {(name) => <span class="rounded-full bg-[#F1F4F9] dark:bg-gray-800 px-2.5 py-0.5 text-xs">{name}</span>}
                 </For>
               </div>
             </Show>
+            <For each={alsoGroups(t())}>
+              {(g) => <p class="mt-1.5 text-xs">Must also match: {groupNames(g).join(" or ")}</p>}
+            </For>
           </Show>
 
           <p class="mt-3 mb-1 text-[13px] font-semibold text-[#606770] dark:text-[#b0b3b8] uppercase tracking-wide">Ads</p>

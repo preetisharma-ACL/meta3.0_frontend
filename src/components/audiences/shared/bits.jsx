@@ -106,7 +106,7 @@ export function AudienceForm(props) {
     <div>
       <Show when={!props.acct && accounts() && !rows().length}>
         <p role="alert" class="mb-3 text-[14px] font-semibold text-brand-crimson dark:text-red-300">
-          {accounts().error ? errorWords(accounts().error) : "There is no ad account to search Meta's places and interests with."}{" "}
+          {accounts().error ? errorWords(accounts().error) : "There is no ad account to search Meta's places, interests and behaviours with."}{" "}
           <button type="button" class={LINK} onClick={() => refetch()}>Try again</button>
         </p>
       </Show>

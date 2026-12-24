@@ -60,8 +60,12 @@ is("no city yet says nothing", audienceNow(null, empty, { ...empty, age_min: 30 
 is("the server's own words win", audienceNow({ ...picked, words: "It needs attention." }, form, form).words, "It needs attention.");
 is("a row without an audience", audienceNow(undefined, undefined, undefined).state, "none");
 check("order and names make no difference", sameSettings(form, { ...form, interests: [...form.interests].reverse().map((i) => ({ id: i.id })), cities: [{ ...gurugram, name: "Gurgaon" }] }));
-for (const [what, y] of [["the radius", { cities: [{ ...gurugram, radius: 25 }] }], ["the age", { age_min: 30 }], ["men or women", { genders: [] }], ["an interest", { interests: [] }], ["Advantage+", { advantage_audience: true }], ["a map pin", { pins: [{ lat: 28.4, lng: 77.1, radius: 5 }] }]])
+for (const [what, y] of [["the radius", { cities: [{ ...gurugram, radius: 25 }] }], ["the age", { age_min: 30 }], ["men or women", { genders: [] }], ["an interest", { interests: [] }], ["Advantage+", { advantage_audience: true }], ["a behaviour", { behaviors: [{ id: "9" }] }], ["a second group", { also: [{ interests: [{ id: "3" }] }] }], ["a place on the map", { places: [{ key: "77", radius: 3 }] }], ["a map pin", { pins: [{ lat: 28.4, lng: 77.1, radius: 5 }] }]])
   check(`${what} makes another audience`, !sameSettings(form, { ...form, ...y }));
+
+const groups = (a, b) => ({ ...form, interests: a.map((id) => ({ id })), also: [{ behaviors: [], interests: b.map((id) => ({ id })) }] });
+check("which group comes first makes no difference", sameSettings(groups(["1", "2"], ["3"]), groups(["3"], ["2", "1"])) && !sameSettings(groups(["1", "2"], ["3"]), groups(["1"], ["2", "3"])));
+check("an empty second group is no change", sameSettings(form, { ...form, also: [{}], behaviors: [], places: [] }));
 
 console.log("\n\"Campaign managers must pick\"");
 const must = sectionView({ state: "none", canPick: true, canType: false });
