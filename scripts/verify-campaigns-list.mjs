@@ -6,6 +6,9 @@
 // because the page still built. These checks pin down what the URL asks the server for, what
 // "Clear filters" clears, when a Premium header may be clicked, what each summary box does in
 // each view, and the lines the drill-down's table prints.
+// The pre-RERA label, filter and lead note that the lists share are here too, with the words on
+// Lead downloads: who is shown a label (never a client login), what the filter sends and keeps,
+// and that an old download is never given a client nobody wrote down.
 //
 // Imports the real modules; no copied logic.
 
@@ -17,6 +20,10 @@ import {
 import {
   BOXES, boxOn, boxPatch, campaignLine, countsAfter, plural, tableTitle,
 } from "../src/pages/admin/campaigns/overviewLogic.js";
+import {
+  FILTER_KEYS, TYPE_COLUMN, hasTypeColumn, isStaffRole, keepsRow, labelOf, launchedLine, mayChangeType, maySetType, noteText, preReraOf, typeCell,
+} from "../src/components/prerera/preReraLogic.js";
+import { BY, byOf, clientsOf, filterWords } from "../src/pages/crm/leadDownloadsLogic.js";
 
 let failures = 0;
 const check = (name, cond, extra = "") => {
@@ -211,6 +218,77 @@ is("a campaign that moved away says where it went",
   is("a campaign that moved away is not in the counts",
     countsAfter(counts, rows, { 9: { status: "paused" } }), counts);
   is("no counts → none", countsAfter(undefined, rows, {}), null);
+}
+
+console.log("\nThe pre-RERA filter and label, the same on every list");
+{
+  is("off and \"all\" send nothing", [preReraOf({}), preReraOf({ pre_rera: "all" })], [undefined, undefined]);
+  is("each of the other five choices is sent by its key",
+    FILTER_KEYS.map((k) => listParams({ pre_rera: k }).pre_rera),
+    ["pre_rera_eoi", "developer_prelaunch", "any", "unset", "hide"]);
+  is("a type's display name or a mistyped value is dropped, not sent (the server would refuse it)",
+    [preReraOf({ pre_rera: "Pre-RERA EOI" }), preReraOf({ pre_rera: "legacy" })], [undefined, undefined]);
+  is("it counts as a filter that is on", activeFilters({ pre_rera: "hide" }), ["pre_rera"]);
+  is("\"Clear filters\" clears it", "pre_rera" in CLEARED && CLEARED.pre_rera === undefined, true);
+
+  const eoi = { key: "pre_rera_eoi", label: "Name from the server" };
+  const pre = { key: "developer_prelaunch", label: "Another name" };
+  const unset = { key: "unset", label: "Not set" };
+  const several = { key: "any", label: "One, two" };                // a project with campaigns of both kinds
+  const past = { key: null, label: null, launched_as: "Name from the server", launched_on: "2026-12-24" };
+  const rows = { eoi, pre, unset, several, past, none: null };
+  const kept = (f) => Object.keys(rows).filter((k) => keepsRow(rows[k], f));
+  is("filter off keeps every row", kept(undefined).length, 6);
+  is("one type keeps that type", [kept("pre_rera_eoi"), kept("developer_prelaunch")], [["eoi"], ["pre"]]);
+  is("\"All pre-RERA\" and \"Hide pre-RERA\" split the list in two, with nothing in both or in neither",
+    [kept("any"), kept("hide")], [["eoi", "pre", "unset", "several"], ["past", "none"]]);
+  is("\"type not set\" keeps those alone", kept("unset"), ["unset"]);
+
+  is("staff see the label", ["admin", "campaign_manager", "coordination"].map((r) => labelOf(eoi, r)?.label), Array(3).fill("Name from the server"));
+  is("a client login never does, whatever it was sent", ["client", "client_staff"].map((r) => labelOf(eoi, r)), [null, null]);
+  is("nor the filter", ["client", "client_staff", "", undefined].map(isStaffRole), [false, false, false, false]);
+  is("no label on a campaign that left pre-RERA", labelOf(past, "admin"), null);
+  is("but it keeps what it was launched as", launchedLine(past), "Launched as Name from the server on 24 Dec 2026");
+  is("nothing is said of a campaign that was not launched as one", [launchedLine(eoi), launchedLine(null)], ["", ""]);
+
+  const asked = (fn, v) => ["admin", "campaign_manager", "coordination", "accounts", "client"].filter((r) => fn(v, r));
+  is("Set type: admin and campaign managers, only while it is not set",
+    [asked(maySetType, unset), asked(maySetType, eoi), asked(maySetType, null)], [["admin", "campaign_manager"], [], []]);
+  is("Change type: the same two, never on a campaign that was launched as its type",
+    [asked(mayChangeType, eoi), asked(mayChangeType, { ...eoi, launched_as: "x" }), asked(mayChangeType, unset)],
+    [["admin", "campaign_manager"], [], []]);
+
+  is("the report files have a \"Pre-RERA type\" column for staff", [TYPE_COLUMN, ["admin", "campaign_manager", "coordination"].map((r) => hasTypeColumn(r))],
+    ["Pre-RERA type", [true, true, true]]);
+  is("a client login's file never has it", ["client", "client_staff", "", undefined].map((r) => hasTypeColumn(r)), [false, false, false, false]);
+  is("nor a report staff make for a client", ["admin", "campaign_manager"].map((r) => hasTypeColumn(r, { forClient: true })), [false, false]);
+  is("the cell is the type's name, and empty when there is none",
+    [eoi, several, unset, past, null, undefined].map(typeCell), ["Name from the server", "One, two", "Not set", "", "", ""]);
+
+  is("the note on a lead is the server's sentence", noteText({ text: "Awaited. Developer: ABC Infra.", developer: "ABC Infra" }),
+    "Awaited. Developer: ABC Infra.");
+  is("the developer is added when the sentence leaves it out, and never twice",
+    noteText({ text: "Awaited.", developer: "ABC Infra" }), "Awaited. Developer: ABC Infra.");
+  is("no note, no words", [noteText(null), noteText({ text: " ", developer: "ABC" })], ["", ""]);
+}
+
+console.log("\nLead downloads");
+{
+  is("the three choices", BY.map((b) => b.label), ["All", "AAJneeti staff", "Client's team"]);
+  is("anything else in the address means all", [byOf({ by: "staff" }), byOf({ by: "me" }), byOf({})], ["staff", "all", "all"]);
+  is("no filter: nothing to say", [filterWords({}), filterWords(null), filterWords({ tab: "all", pre_rera: "all", page: 2 })], [[], [], []]);
+  const names = {
+    statuses: [{ value: "site_visit", label: "Site visit scheduled" }],
+    preRera: [{ key: "hide", label: "Hide pre-RERA" }], clients: [{ id: 7, name: "Alpha Homes" }],
+  };
+  is("the filters are said in words, with the names of today",
+    filterWords({ tab: "not_called", q: "ravi", status: "site_visit", pre_rera: "hide", client_id: 7, start: "2026-12-01", end: "2026-12-24" }, names),
+    ["Tab: Not called", "Search: \"ravi\"", "Status: Site visit scheduled", "Pre-RERA: Hide pre-RERA", "Client: Alpha Homes", "Received 1 Dec 2026 to 24 Dec 2026"]);
+  is("without the names it still says which filter was on",
+    filterWords({ status: "site_visit", pre_rera: "hide", client_id: 7 }), ["Status: Site visit", "Pre-RERA: filter on", "Client: number 7"]);
+  is("a filter this page does not know is shown, not dropped", filterWords({ city_name: "Patna" }), ["City name: Patna"]);
+  is("a file with its clients recorded names them", clientsOf({ clients: [{ id: 7, name: "Alpha Homes" }] }).names.length, 1);
+  is("an old row says \"Client not recorded\" and guesses nothing", clientsOf({ clients: [], clients_recorded: false }).text, "Client not recorded");
 }
 
 console.log(failures ? `\n${failures} check(s) FAILED` : "\nAll checks passed.");

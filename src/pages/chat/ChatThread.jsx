@@ -244,11 +244,18 @@ export default function ChatThread(props) {
     && (isCampaign() || isGroup() ? !!thread().can_press : (thread().mine || isAdmin()));
   // How many lines of the checklist still wait for a person before this button can work. The server
   // decides when it is pressed; this only says so beforehand.
+  const toAnswer = (x) => x?.checks_to_answer ?? x?.checks_left ?? 0;
   const ticksLeft = (p) => {
-    if (p.kind === "create_launch") return draft()?.id === p.launch_id ? draft().checks_left || 0 : 0;
-    if (p.kind === "launch_change") return changes().find((c) => c.id === p.change_id)?.checks_left || 0;
+    if (p.kind === "create_launch") return draft()?.id === p.launch_id ? toAnswer(draft()) : 0;
+    if (p.kind === "launch_change") return toAnswer(changes().find((c) => c.id === p.change_id));
     return 0;
   };
+  // The RERA rule (24 Dec 2026): what stands in the way of a draft or a change, as its panel on this page
+  // reads it. While something does, "Do it" is off and says why. The server refuses the press as well.
+  const [stops, setStops] = createSignal({});
+  const onStops = (key, words) => setStops((s) => ((s[key] || "") === (words || "") ? s : { ...s, [key]: words || "" }));
+  const stopsFor = (p) => (p.kind === "create_launch" ? stops()[`launch:${p.launch_id}`]
+    : p.kind === "launch_change" ? stops()[`change:${p.change_id}`] : "") || "";
   // The checklists as they stand. A refusal is shown only for as long as this has not moved.
   const gateKey = () => JSON.stringify([
     draft()?.id, draft()?.checks_key, draft()?.checks_left, draft()?.missing?.length,
@@ -292,16 +299,19 @@ export default function ChatThread(props) {
         <Show when={p().status === "open"}>
           <Show when={mayPress()} fallback={<p class="mt-1 text-xs text-[#8f96ad]">{isCampaign() ? "Waiting for a person who manages this client to decide." : `Waiting for ${thread()?.user_name || "the campaign manager"} to decide.`}</p>}>
             <div class="mt-2 flex flex-wrap items-center gap-2">
-              <Button kind="green" disabled={!!pressing() || busy()} onClick={() => decide(p(), true)}>
+              <Button kind="green" disabled={!!pressing() || busy() || !!stopsFor(p())} onClick={() => decide(p(), true)}>
                 {pressing() === p().id ? "Working…" : "Do it"}
               </Button>
               <Button disabled={!!pressing() || busy()} onClick={() => decide(p(), false)}>No</Button>
               <Show when={busy()}><span class="text-xs text-[#8f96ad]">Wait for Claude to finish first.</span></Show>
             </div>
-            <Show when={heldFor(p())}>
+            <Show when={stopsFor(p())}>
+              <p class="mt-2 rounded-lg border border-[#F3CBD1] bg-[#fbe9ea] px-3 py-2 text-sm text-[#990010] break-words">{stopsFor(p())}</p>
+            </Show>
+            <Show when={heldFor(p()) && !stopsFor(p())}>
               <p class="mt-2 rounded-lg border border-[#F3CBD1] bg-[#fbe9ea] px-3 py-2 text-sm text-[#990010] break-words">{heldFor(p())}</p>
             </Show>
-            <Show when={!heldFor(p()) && ticksLeft(p()) > 0}>
+            <Show when={!heldFor(p()) && !stopsFor(p()) && ticksLeft(p()) > 0}>
               <p class="mt-2 rounded-lg border border-[#F2DFB6] bg-[#FBF3E2] px-3 py-2 text-sm text-[#7a5410]">
                 {ticksLeft(p()) === 1 ? "1 line" : `${ticksLeft(p())} lines`} on the
                 {p().kind === "launch_change" ? " “Before this change goes to Meta” " : " “Before launch” "}checklist {props.embedded ? "below the chat" : "on this page"}
@@ -552,11 +562,11 @@ export default function ChatThread(props) {
           <Show when={side()}>
             <div ref={sideEl} class={`space-y-4 ${props.embedded ? "" : "lg:h-[calc(100vh-230px)] lg:min-h-[420px] lg:overflow-y-auto"}`}>
               <Show when={thread().kind === "launch"}>
-                <DraftPanel draft={draft()} toast={toast} onChanged={ask} />
+                <DraftPanel draft={draft()} toast={toast} onChanged={ask} onStops={onStops} />
               </Show>
               {/* By position, not by object: a refresh must not rebuild a card somebody is typing a note in. */}
               <Index each={changes()}>
-                {(c) => <ChangePanel change={c()} toast={toast} onChanged={ask} />}
+                {(c) => <ChangePanel change={c()} toast={toast} onChanged={ask} onStops={onStops} />}
               </Index>
             </div>
           </Show>

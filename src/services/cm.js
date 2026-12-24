@@ -121,10 +121,12 @@ export const fetchTeamMembers = async () => {
 
 // L1 — clients sorted most-active-first (by raw spend).
 // Dead clients are hidden by default; `dead: true` returns ONLY dead ones.
-export const fetchHierarchyClients = async ({ startDate, endDate, dead } = {}) => {
+// `preRera` (all three levels): count and list only the campaigns the pre-RERA filter keeps.
+export const fetchHierarchyClients = async ({ startDate, endDate, dead, preRera } = {}) => {
   let url = `/cm/hierarchy/clients/?1=1`;
   if (startDate) url += `&start_date=${startDate}`;
   if (endDate) url += `&end_date=${endDate}`;
+  if (preRera) url += `&pre_rera=${encodeURIComponent(preRera)}`;
   if (dead === true) url += `&dead=only`;
   url += scopeQuery({ supportsOwn: true });
 
@@ -136,11 +138,12 @@ export const fetchHierarchyClients = async ({ startDate, endDate, dead } = {}) =
 // L2 — projects under one client.
 export const fetchHierarchyProjects = async (
   clientNomenId,
-  { startDate, endDate } = {},
+  { startDate, endDate, preRera } = {},
 ) => {
   let url = `/cm/hierarchy/clients/${clientNomenId}/projects/?1=1`;
   if (startDate) url += `&start_date=${startDate}`;
   if (endDate) url += `&end_date=${endDate}`;
+  if (preRera) url += `&pre_rera=${encodeURIComponent(preRera)}`;
   // NOTE: no scope=own here. The clients list (above) is already narrowed by
   // scope=own; this sub-call is keyed by the client id, so its projects are
   // inherently in scope. Sending scope=own to the sub-endpoint errors it out
@@ -157,11 +160,12 @@ export const fetchHierarchyProjects = async (
 export const fetchHierarchyCampaigns = async (
   projectId,
   clientNomenId,
-  { startDate, endDate } = {},
+  { startDate, endDate, preRera } = {},
 ) => {
   let url = `/cm/hierarchy/projects/${projectId}/campaigns/?client_nomen_id=${clientNomenId}`;
   if (startDate) url += `&start_date=${startDate}`;
   if (endDate) url += `&end_date=${endDate}`;
+  if (preRera) url += `&pre_rera=${encodeURIComponent(preRera)}`;
   // No scope=own here either — keyed by project + client_nomen_id, already in
   // scope. (Same reasoning as the projects sub-call above.)
   url += scopeQuery();

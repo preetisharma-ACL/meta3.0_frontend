@@ -6,13 +6,23 @@
 //
 // GET <pk>/approval-card/ answers 404 on a server without it: the card then renders `props.fallback`
 // (the old tick lines) and nothing else changes.
-import { For, Show, createEffect, createResource, createSignal, on } from "solid-js";
+//
+// 24 Dec 2026: a line of the RERA rule has no reason box and is in nobody's Approve, an admin's included.
+// While one stands the button is off and says so; it goes when the thing itself is done. A pre-RERA launch is
+// an admin's to approve: a Tier 1 manager reads "Only an admin can approve this" and, on a draft, still
+// answers their own lines one by one (`oneByOne`, the older tick lines). `showAd` adds the ad as it will run.
+// `panel` is the answer of the RERA part when it is on the same page (the checklist of a launch): its lines
+// are one line here, and the checklist's own heading has the count. In Inbox ▸ Approvals they stay in full.
+import { For, Show, createEffect, createMemo, createResource, createSignal, on } from "solid-js";
 import { Badge, Button, ErrorNote, Loading, currentRole, fmtWhen, inputCls } from "../../components/crm/ui";
 import { approvalCard, approveCard } from "../../services/launch";
 import { isAdmin } from "../../stores/currentUser";
 import {
-  NEEDS_ADMIN, WAITS_FOR_ADMIN, approveBody, cardBadge, isStaleError, missingReasons, myLines, openLines,
+  NEEDS_ADMIN, WAITS_FOR_ADMIN, approveBody, cardBadge, isStaleError, missingReasons, myLines, openLines, standingLines,
 } from "./launchFixes";
+import { ONLY_ADMIN, STANDING_TEXT, foldRera, launchScope, noOverride } from "./preReraRules";
+import { Issues, ReraLine } from "../../components/prerera/LaunchPanel";
+import PreReraApproval from "./PreReraApproval";
 
 const TONE = { block: "crimson", warn: "gold", unknown: "slate" };
 const DOT = { crimson: "bg-[#990010]", gold: "bg-[#B07A14]", slate: "bg-[#8f96ad]" };
@@ -31,8 +41,12 @@ export default function ApprovalCard(props) {
   createEffect(on(() => props.version, () => props.id != null && refetch(), { defer: true }));
   const available = () => !!card() && !card().failed && Array.isArray(card().lines);
   const c = () => (available() ? card() : null);
+  const fold = createMemo(() => foldRera(c()?.lines, props.panel));
   const reasonOf = (l) => reasons()[l.key] ?? l.reason_draft ?? "";
-  const mine = (l) => !l.answered && (admin() || !l.needs_admin);
+  const mine = (l) => !l.answered && !noOverride(l) && (admin() || !l.needs_admin);
+  // The server refuses this person's one Approve on a launch that only an admin approves.
+  const onlyAdmin = () => !!c()?.admin_only && !admin();
+  const refused = () => onlyAdmin() && c().can_approve === false && !c().stale;
   const canPress = () => !!props.canAnswer && !!c() && c().can_approve !== false && myLines(c(), admin()).length > 0 && !c().stale;
 
   const approve = async () => {
@@ -67,16 +81,24 @@ export default function ApprovalCard(props) {
       <div class={props.class ?? ""}>
         <div class="flex items-center gap-2 flex-wrap mb-2">
           <Show when={props.title}><h3 class="text-sm font-bold text-[#141826] dark:text-gray-50">{props.title}</h3></Show>
-          <Show when={cardBadge(c())}>{(b) => <Badge tone={b().tone}>{b().text}</Badge>}</Show>
+          <Show when={!fold().n && cardBadge(c())}>{(b) => <Badge tone={b().tone}>{b().text}</Badge>}</Show>
           <Show when={c().stale}><Badge tone="crimson">This changed. Read again.</Badge></Show>
           <Show when={c().stale}>
             <button type="button" class="text-xs font-semibold text-[#990010] underline" onClick={() => refetch()}>Reload</button>
           </Show>
         </div>
         <Show when={err()}><ErrorNote error={err()} /></Show>
+        <Show when={onlyAdmin() && props.canAnswer}>
+          <p class="mb-2 text-[14px] font-semibold text-[#141826] dark:text-gray-100">
+            {ONLY_ADMIN} <span class="font-normal">It is a pre-RERA campaign, so a Tier 1 manager is not enough.</span>
+          </p>
+        </Show>
+        <Show when={props.showAd && c().pre_rera}><PreReraApproval onlyAd class="mb-3" d={c().pre_rera} admin={admin()} /></Show>
+        <Show when={!(refused() && props.canAnswer && props.hasOneByOne && myLines(c(), false).length)} fallback={props.oneByOne}>
         <Show when={(c().lines || []).length} fallback={<p class="text-sm text-[#8f96ad]">Nothing came up. The launch can be approved as it is.</p>}>
           <ul>
-            <For each={c().lines}>
+            <Show when={fold().n}><ReraLine n={fold().n} scope={launchScope(props.id)} /></Show>
+            <For each={fold().lines}>
               {(l) => {
                 const tone = () => TONE[l.level] || "slate";
                 return (
@@ -86,15 +108,16 @@ export default function ApprovalCard(props) {
                       <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-2 flex-wrap">
                           <span class="text-sm font-semibold text-[#141826] dark:text-gray-100">{l.title}</span>
-                          <Badge tone={tone()}>{LEVEL_WORD[l.level] || l.level}</Badge>
-                          <Show when={l.needs_admin}><Badge tone="navy">{NEEDS_ADMIN}</Badge></Show>
+                          <Badge tone={tone()}>{noOverride(l) && l.level === "block" ? "Blocks it" : LEVEL_WORD[l.level] || l.level}</Badge>
+                          <Show when={l.needs_admin && !noOverride(l)}><Badge tone="navy">{NEEDS_ADMIN}</Badge></Show>
                           <Show when={l.source === "final_review"}><Badge tone="slate">Final review</Badge></Show>
                           <Show when={l.answered}><Badge tone="green">{l.answered.answer === "overridden" ? "Allowed" : "Confirmed"}</Badge></Show>
                         </div>
-                        <p class={`text-sm mt-0.5 ${TEXT[tone()]}`}>{l.message}</p>
+                        <p class={`text-sm mt-0.5 ${TEXT[tone()]} ${noOverride(l) ? "dark:text-red-300" : ""}`}>{l.message}</p>
+                        <Show when={noOverride(l) && l.issues?.length}><div class="mt-2"><Issues issues={l.issues} /></div></Show>
                         <Show when={l.answered} fallback={
                           <Show when={props.canAnswer && mine(l)} fallback={
-                            <Show when={!l.answered && l.needs_admin && !admin()}>
+                            <Show when={!noOverride(l) && !l.answered && l.needs_admin && !admin()}>
                               <Show when={reasonOf(l)}><p class="mt-1 text-xs text-[#5d6478] dark:text-gray-400">Reason so far: “{reasonOf(l)}”</p></Show>
                               <p class="mt-1 text-xs text-[#8f96ad]">Only an admin can allow this line.</p>
                             </Show>
@@ -117,7 +140,10 @@ export default function ApprovalCard(props) {
             </For>
           </ul>
         </Show>
-        <Show when={openLines(c()).length && props.canAnswer}>
+        <Show when={standingLines({ lines: fold().lines }).length}>
+          <p class="mt-3 text-[13px] text-[#990010] dark:text-red-300">{STANDING_TEXT}</p>
+        </Show>
+        <Show when={openLines(c()).some((l) => !noOverride(l)) && props.canAnswer && !refused()}>
           <div class="flex items-center gap-3 flex-wrap mt-3">
             <Button kind="primary" class="!min-h-[36px]" disabled={!canPress() || busy()} onClick={approve}>
               {busy() ? "Saving…" : "Approve"}
@@ -126,6 +152,7 @@ export default function ApprovalCard(props) {
               <span class="text-xs text-[#B07A14]">{WAITS_FOR_ADMIN}</span>
             </Show>
           </div>
+        </Show>
         </Show>
       </div>
     </Show>

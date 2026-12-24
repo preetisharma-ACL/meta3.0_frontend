@@ -8,6 +8,10 @@ import RowsPerPageSelect from "../../../components/common/RowsPerPageSelect";
 import CampaignStatusControl from "../../../components/CampaignStatusControl";
 import CampaignOwnershipControl from "../../../components/campaignOwnership/CampaignOwnershipControl";
 import AboutChip from "../../../components/kb/AboutChip";
+import PreReraFilter from "../../../components/prerera/Filter";
+import PreReraLabel from "../../../components/prerera/Label";
+import SetType from "../../../components/prerera/SetType";
+import { keepsRow, preReraOf } from "../../../components/prerera/preReraLogic";
 import {
   canWriteCampaigns,
   canReassignCampaigns,
@@ -366,6 +370,10 @@ export default function Campaigns() {
       ),
     );
 
+  // The pre-RERA type just set on a "type not set" row: its label shows at once.
+  const applyPreRera = (id, value) =>
+    setAllCampaigns((rows) => rows.map((c) => (c.id === id ? { ...c, pre_rera: value } : c)));
+
   // Reflect a confirmed reassignment on the row without a full refetch — the
   // load here is a multi-page sweep, so re-running it to change one cell would
   // blank a table the operator is reading.
@@ -406,6 +414,7 @@ export default function Campaigns() {
     setStartDatePreset("all");
     setAdAccountFilter("all");
     setClientNomenFilter("all");
+    if (preReraOf(sp)) setSp({ pre_rera: undefined });
     setPage(1);
   };
 
@@ -417,6 +426,7 @@ export default function Campaigns() {
         startDatePreset() !== "all" ? startDatePreset() : "",
         adAccountFilter() !== "all" ? adAccountFilter() : "",
         clientNomenFilter() !== "all" ? clientNomenFilter() : "",
+        preReraOf(sp),
       ].filter(Boolean).length,
   );
 
@@ -476,6 +486,7 @@ export default function Campaigns() {
     const adId = adAccountFilter();
     const nomen = clientNomenFilter();
     const only = onlyIds();
+    const preRera = preReraOf(sp);
 
     let rows = allCampaigns().filter((c) => {
       if (only && ![c.id, c.meta_campaign_id, c.campaign_id].some((v) => v != null && only.has(String(v)))) return false;
@@ -490,6 +501,7 @@ export default function Campaigns() {
       }
       if (adId && adId !== "all" && c.ad_account_id !== adId) return false;
       if (nomen && nomen !== "all" && c.client_nomen !== nomen) return false;
+      if (!keepsRow(c.pre_rera, preRera)) return false;
       return true;
     });
 
@@ -660,6 +672,13 @@ export default function Campaigns() {
           onChange={(v) =>
             applyFilter(setClientNomenFilter, v, "clientNomenId")
           }
+        />
+
+        <PreReraFilter
+          onChange={() => setPage(1)}
+          class="px-3 py-2 text-sm rounded-lg border border-gray-200 dark:border-gray-700
+                 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300
+                 focus:outline-none focus:ring-2 focus:ring-purple-400 cursor-pointer max-w-full"
         />
 
         <span class="ml-auto text-sm text-gray-400 dark:text-gray-500 whitespace-nowrap">
@@ -852,6 +871,7 @@ export default function Campaigns() {
                           <div class="flex-shrink-0">
                             <Avatar name={c.name} />
                           </div>
+                          <div class="min-w-0">
                           <A
                             href={`/campaign/${c.id}`}
                             class="text-purple-700 dark:text-gray-300 font-medium line-clamp-2 hover:underline"
@@ -859,6 +879,14 @@ export default function Campaigns() {
                           >
                             {c.name}
                           </A>
+                          <Show when={c.pre_rera}>
+                            <div class="mt-1 flex flex-wrap items-center gap-1">
+                              <PreReraLabel preRera={c.pre_rera} />
+                              <SetType campaignId={c.id} name={c.name} preRera={c.pre_rera}
+                                       onSet={(v) => applyPreRera(c.id, v)} />
+                            </div>
+                          </Show>
+                          </div>
                         </div>
                       </td>
                       <td class="p-3 text-gray-600 dark:text-gray-400 whitespace-nowrap">

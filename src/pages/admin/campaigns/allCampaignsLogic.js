@@ -1,11 +1,13 @@
 // The decisions of Campaigns ▸ All campaigns that can be checked without a browser: which
 // request a URL stands for, which filters are on, what a click on a column header does, and
 // whether the two Premium headers may be clicked. scripts/verify-campaigns-list.mjs runs
-// against this file, so it imports nothing.
+// against this file, so it imports nothing but the pre-RERA filter's own rules.
 //
 // The tab keeps everything in the URL, under its own names so they never collide with the other
 // tabs': lq (search), lstatus, lstart (start date), ad_account, client_nomen_id, lsort, lpage,
-// lsize. The server filters, sorts and pages; nothing here downloads a list to work on it.
+// lsize. The pre-RERA filter is ?pre_rera=, the same name on every screen (components/prerera).
+// The server filters, sorts and pages; nothing here downloads a list to work on it.
+import { preReraOf } from "../../../components/prerera/preReraLogic.js";
 
 export const SIZES = [50, 100, 200];
 export const DEFAULT_SORT = "spend";
@@ -66,6 +68,7 @@ export function listParams(sp = {}, choices = STARTED) {
     started: startedOf(sp, choices),
     ad_account: idOf(sp.ad_account),
     client_nomen_id: idOf(sp.client_nomen_id),
+    pre_rera: preReraOf(sp),
     sort: sortOf(sp),
     top: sp.top === "1" ? 1 : undefined,
     attention: sp.attention === "1" ? 1 : undefined,
@@ -83,7 +86,8 @@ export function activeFilters(sp = {}, choices = STARTED) {
   const p = listParams(sp, choices);
   return [
     p.q && "lq", p.status && "lstatus", p.started && "lstart", p.ad_account && "ad_account",
-    p.client_nomen_id && "client_nomen_id", p.top && "top", p.attention && "attention",
+    p.client_nomen_id && "client_nomen_id", p.pre_rera && "pre_rera", p.top && "top",
+    p.attention && "attention",
   ].filter(Boolean);
 }
 
@@ -91,7 +95,8 @@ export function activeFilters(sp = {}, choices = STARTED) {
 // size are not filters and stay as they are.
 export const CLEARED = {
   lq: undefined, lstatus: undefined, lstart: undefined, ad_account: undefined,
-  client_nomen_id: undefined, top: undefined, attention: undefined, lpage: undefined,
+  client_nomen_id: undefined, pre_rera: undefined, top: undefined, attention: undefined,
+  lpage: undefined,
 };
 
 // A click on a column header. The first click sorts the column its usual way (biggest spend

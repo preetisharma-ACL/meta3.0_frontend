@@ -12,12 +12,14 @@ import { scopeQuery, applyMeta } from "../stores/cmScope";
 // rows at ≥125% of target. meta.cms feeds the CM dropdown.
 // Window: days (2|4|7, today inclusive) or since+until (YYYY-MM-DD, ≤92 days);
 // nothing → last 7 days. Bad input → 422. Echoed back as meta.window.
-export const fetchCplCampaigns = async ({ cmId, only, days, since, until } = {}) => {
+// preRera → only the campaigns the pre-RERA filter keeps; the summary and the CM counts follow it.
+export const fetchCplCampaigns = async ({ cmId, only, days, since, until, preRera } = {}) => {
   let q = `?1=1${scopeQuery({ supportsOwn: true })}`;
   if (since && until) q += `&since=${encodeURIComponent(since)}&until=${encodeURIComponent(until)}`;
   else if (days) q += `&days=${encodeURIComponent(days)}`;
   if (cmId != null && cmId !== "") q += `&cm_id=${encodeURIComponent(cmId)}`;
   if (only) q += `&only=${encodeURIComponent(only)}`;
+  if (preRera) q += `&pre_rera=${encodeURIComponent(preRera)}`;
   const res = await api(`/cm/cpl-rules/campaigns/${q}`, { method: "GET" });
   applyMeta(res?.meta);
   return res;

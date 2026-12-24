@@ -127,10 +127,12 @@ export const fetchDashboardLedger = async ({
   endDate,
   asClientId = null,
   clientNomenId = null,
+  preRera = null, // staff only: count only the campaigns the pre-RERA filter keeps
 } = {}) => {
   let url = `/dashboard/ledger/?1=1`;
   if (startDate) url += `&start_date=${encodeURIComponent(startDate)}`;
   if (endDate) url += `&end_date=${encodeURIComponent(endDate)}`;
+  if (preRera) url += `&pre_rera=${encodeURIComponent(preRera)}`;
 
   if (asClientId != null && asClientId !== "") {
     url += `&as_client_id=${encodeURIComponent(asClientId)}`;

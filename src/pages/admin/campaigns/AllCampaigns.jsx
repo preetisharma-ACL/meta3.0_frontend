@@ -7,6 +7,8 @@ import {
   dayLabel, fetchCampaignPage, markStale, overviewFilterOptions,
 } from "../../../services/campaignsOverview";
 import { SearchableSelect } from "../../../components/campaigns/bits";
+import PreReraLabel from "../../../components/prerera/Label";
+import SetType from "../../../components/prerera/SetType";
 import BulkBar, { canTickCampaigns } from "../../../components/campaigns/BulkBar";
 import CampaignStatusControl from "../../../components/CampaignStatusControl";
 import CampaignOwnershipControl from "../../../components/campaignOwnership/CampaignOwnershipControl";
@@ -29,7 +31,8 @@ import {
 // CPL are the range's figures, so "30 days" means the same thirty dates here as in By client.
 //
 // The filters — search, status, start date, ad account, client — and the sort live in the URL
-// (allCampaignsLogic.js turns the URL into the request), so a link or Back keeps them. The
+// (allCampaignsLogic.js turns the URL into the request), so a link or Back keeps them. So does the
+// pre-RERA filter, which the dashboard draws beside the dates: its totals follow it too. The
 // Client and Ad account drop-downs offer what this login can see: a campaign manager gets their
 // own clients and those clients' ad accounts.
 //
@@ -272,6 +275,13 @@ export default function AllCampaigns(props) {
                             {" "}<A class="ml-1 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold text-purple-700 dark:text-purple-300 ring-1 ring-purple-200 dark:ring-purple-700 hover:bg-purple-50 dark:hover:bg-purple-900/20 whitespace-nowrap"
                                    href={`/campaign/${c.id}?chat=1`} title="Chat with Claude about this campaign">Chat</A>
                           </Show>
+                          <Show when={c.pre_rera}>
+                            <div class="mt-1 flex flex-col items-start gap-1 sm:flex-row sm:flex-wrap sm:items-center">
+                              <PreReraLabel preRera={c.pre_rera} />
+                              <SetType campaignId={c.id} name={c.name} preRera={c.pre_rera}
+                                       onSet={(v) => setPatches({ ...patches(), [c.id]: { ...patches()[c.id], pre_rera: v } })} />
+                            </div>
+                          </Show>
                         </td>
                         <td class={`${cell} whitespace-nowrap`}>
                           {c.client_nomen_name ?? "—"}
@@ -297,7 +307,7 @@ export default function AllCampaigns(props) {
                             <div class="flex flex-wrap items-center gap-1.5">
                               <CampaignStatusControl
                                 campaignId={c.id} campaignName={c.name} status={c.status} size="sm"
-                                onChanged={(s) => { markStale(); setPatches({ ...patches(), [c.id]: { status: s } }); }}
+                                onChanged={(s) => { markStale(); setPatches({ ...patches(), [c.id]: { ...patches()[c.id], status: s } }); }}
                               />
                               <CampaignOwnershipControl
                                 size="sm"

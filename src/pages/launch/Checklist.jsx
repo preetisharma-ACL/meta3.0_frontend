@@ -1,4 +1,4 @@
-import { For, Show, createEffect, createResource, createSignal, on } from "solid-js";
+import { For, Show, createEffect, createMemo, createResource, createSignal, on } from "solid-js";
 import {
   CHECK_LABEL, CHECK_TONE, answerChangeCheck, answerCheck, changeChecks, launchChecks, launchHistory,
   runChangeChecks, runChangeCreativeCheck, runChecks, runCreativeCheck,
@@ -6,6 +6,8 @@ import {
 import { Badge, Button, Card, ErrorNote, Loading, fmtWhen, inputCls } from "../../components/crm/ui";
 import RequestBudgetModal from "../../components/budget/RequestBudgetModal";
 import ApprovalCard from "./ApprovalCard";
+import { Issues, ReraLine } from "../../components/prerera/LaunchPanel";
+import { EOI, PRELAUNCH, changeScope, foldRera, goToPart, isPreReraKey, launchScope, noOverride, noOverrideText, partOf, standsText } from "./preReraRules";
 
 // ─── The safety checklist, as the campaign manager sees it ────────────────────
 // The checks read the draft before it can be created in Meta. Every line that is
@@ -28,6 +30,11 @@ import ApprovalCard from "./ApprovalCard";
 // badges). The lines below are kept for a change to a live campaign, and as the fallback
 // while the server has no approval-card endpoint. "Check again", History and the AI read of
 // the videos stay as they were.
+//
+// 24 Dec 2026: a line of the RERA rule (preReraRules.noOverride) is never ticked or allowed here by
+// anybody, an admin included. It says where it is sorted out, and goes away when that is done.
+// `panel` is the answer of the RERA part when it is on the same page: it lists what stands in the way
+// already, so here that is one line with a button to it (foldRera).
 
 const TONE_CLS = {
   green: "text-[#15966A]", gold: "text-[#B07A14]", crimson: "text-[#990010]", slate: "text-[#5d6478]",
@@ -60,6 +67,8 @@ const evidenceLines = (ev) => {
     return String(v);
   };
   Object.entries(ev).forEach(([k, v]) => {
+    // The wording problems are listed in full under the line; the type's key and the flag are not words for a person.
+    if (["issues", "no_override"].includes(k) || v === EOI || v === PRELAUNCH) return;
     if (k === "staff_only" || v == null || v === "" || (Array.isArray(v) && !v.length)) return;
     out.push(`${k.replace(/_/g, " ")} — ${say(v)}`);
   });
@@ -74,6 +83,7 @@ function Line(p) {
   const tone = () => CHECK_TONE[r().level] || "slate";
   // A line a CM may tick themselves, versus one only a Tier 1 manager or an admin can allow.
   const mine = () => !r().needs_admin || p.canOverride;
+  const fixed = () => noOverride(r());              // the RERA rule: nobody answers it here
   const send = async () => {
     if (r().needs_note && !note().trim()) {
       p.toast?.show(r().needs_admin ? "Write the reason first." : "Write a line saying what you checked.", "crimson");
@@ -98,7 +108,7 @@ function Line(p) {
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-sm font-semibold text-[#141826] dark:text-gray-100">{r().title}</span>
             <Show when={r().level !== "ok"}>
-              <Badge tone={tone()}>{CHECK_LABEL[r().level] || r().level_label}</Badge>
+              <Badge tone={tone()}>{fixed() && r().level === "block" ? "Blocks it" : CHECK_LABEL[r().level] || r().level_label}</Badge>
             </Show>
             <Show when={r().answered}><Badge tone="green">Answered</Badge></Show>
             <Show when={r().answer?.stale}><Badge tone="slate">This changed. Answer again.</Badge></Show>
@@ -121,8 +131,17 @@ function Line(p) {
             </p>
           </Show>
 
+          <Show when={fixed() && r().level !== "ok"}>
+            <p class="mt-1.5 text-[13px] text-[#5d6478] dark:text-gray-400">
+              {noOverrideText(r())}{" "}
+              <Show when={isPreReraKey(r().key)}>
+                <button type="button" class="font-semibold underline text-[#990010] dark:text-red-300" onClick={() => p.onGo?.(r())}>Take me there</button>
+              </Show>
+            </p>
+            <Show when={r().evidence?.issues?.length}><div class="mt-2"><Issues issues={r().evidence.issues} /></div></Show>
+          </Show>
           {/* Every line that is not fine asks for an answer, until somebody gives one. */}
-          <Show when={r().needs_answer && p.canAnswer}>
+          <Show when={r().needs_answer && p.canAnswer && !fixed()}>
             <Show when={mine()} fallback={
               <p class="mt-1.5 text-xs text-[#990010]">Only a Tier 1 manager or an admin can allow this one. Ask them to open this launch.</p>
             }>
@@ -175,7 +194,12 @@ export default function Checklist(props) {
 
   const checks = () => data()?.checks || [];
   const waiting = () => checks().filter((c) => c.needs_answer);
-  const count = (level) => waiting().filter((c) => c.level === level).length;
+  const fold = createMemo(() => foldRera(checks(), props.panel));
+  const scope = () => (forChange() ? changeScope(props.changeId) : launchScope(props.id));
+  // Beside the RERA part a line that nobody can answer counts as standing in the way, not as one to answer.
+  const nobodys = (c) => fold().n > 0 && c.level === "block" && noOverride(c);
+  const standing = () => fold().n + fold().lines.filter(nobodys).length;
+  const count = (level) => fold().lines.filter((c) => c.needs_answer && c.level === level && !nobodys(c)).length;
   const stale = () => !!data()?.stale;
   // The CM while it is a draft; the CM and the person who approves while it waits for approval
   // (`canAnswer`). The server checks who it is either way.
@@ -228,9 +252,11 @@ export default function Checklist(props) {
       <p class="text-sm text-[#8f96ad]">Nothing has been checked yet. Press “Check again” once it is filled in.</p>
     }>
       <ul>
-        <For each={checks()}>{(row) => (
+        <Show when={fold().n}><ReraLine n={fold().n} scope={scope()} /></Show>
+        <For each={fold().lines}>{(row) => (
           <Line row={row} canOverride={!!data().can_override} canAnswer={!stale() && (!!props.canEdit || !!props.canAnswer || !!data().can_override)}
-            toast={props.toast} onAnswer={answer} onRequestBudget={setRequestFor} />
+            toast={props.toast} onAnswer={answer} onRequestBudget={setRequestFor}
+            onGo={(r) => goToPart(scope(), partOf(r))} />
         )}</For>
       </ul>
     </Show>
@@ -243,6 +269,7 @@ export default function Checklist(props) {
           <h2 class="text-base font-bold text-[#141826] dark:text-gray-50">{props.title || "Before launch"}</h2>
           <Show when={data()}>
             <Show when={waiting().length || stale()} fallback={<Badge tone="green">Nothing left to answer</Badge>}>
+              <Show when={standing()}><Badge tone="crimson">{standsText(standing())}</Badge></Show>
               <Show when={count("block")}><Badge tone="crimson">{count("block")} must be answered</Badge></Show>
               <Show when={count("warn")}><Badge tone="gold">{count("warn")} to tick</Badge></Show>
               <Show when={count("unknown")}><Badge tone="slate">{count("unknown")} can't tell, to tick</Badge></Show>
@@ -312,10 +339,10 @@ export default function Checklist(props) {
           </Show>
           {/* The old tick lines: for a change, and as the fallback when the server has no approval card. */}
           <Show when={forChange()} fallback={
-            <ApprovalCard id={props.id} version={`${props.version}|${cardVer()}`} toast={props.toast}
+            <ApprovalCard id={props.id} version={`${props.version}|${cardVer()}`} toast={props.toast} panel={props.panel}
               canAnswer={!stale() && (!!props.canEdit || !!props.canAnswer || !!data().can_override)}
               onAnswered={(d) => { refetch(); props.onAnswered?.(d?.problems); }}
-              fallback={oldLines()} />
+              showAd={!!props.canAnswer} hasOneByOne oneByOne={oldLines()} fallback={oldLines()} />
           }>
             {oldLines()}
           </Show>

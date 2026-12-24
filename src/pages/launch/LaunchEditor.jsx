@@ -24,6 +24,8 @@ import { MonitorCard, SplitCard } from "./SafetyCards";
 import GrowthOptions from "./GrowthOptions";
 import SuggestionPanel from "./Suggestion";
 import AskIdealCpl from "../../components/cpl/AskIdealCpl";
+import LaunchPanel from "../../components/prerera/LaunchPanel";
+import { createStops, stopsText, textExample, whoApproves } from "./preReraRules";
 
 const FIELDS = [
   "project_nomen", "ad_account_id", "name_owner", "daily_budget", "start_date", "end_date", "ad_category", "ideal_cpl",
@@ -130,6 +132,26 @@ export default function LaunchEditor(props) {
     }
   };
   const [leadForm, setLeadForm] = createSignal(false);     // the lead-form preview (Fix 3)
+
+  // ---------------------------------------------------------------- the RERA rule (24 Dec 2026)
+  // What the server says about this launch's project (components/prerera/LaunchPanel.jsx reads it). Null for
+  // a project with a RERA number, or one that is not real estate: nothing on this page changes then.
+  const [pre, setPre] = createSignal(null);
+  const stops = () => createStops(pre());
+  // The rules are read on what is saved, so with something typed and not saved it says that too.
+  const whyOff = (lead) => (stops().length ? `${stopsText(stops(), lead)}${dirty() ? " Save to check it again." : ""}` : "");
+  // The launch is linked to a project by its name when the name is saved. So a new name is saved as soon as
+  // it is chosen, on its own (what is being typed elsewhere is kept): its RERA status shows at once.
+  const linkProject = async (name) => {
+    const r = await saveLaunch(props.id, { project_nomen: name, _source: source() });
+    setF("project_nomen", name);
+    took(r.data);
+    return true;
+  };
+  const projectChosen = () => {
+    if (locked("project_nomen") || (f.project_nomen || "").trim() === (l().project_nomen || "")) return;
+    linkProject((f.project_nomen || "").trim()).catch((e) => toast.show(e.message, "crimson"));
+  };
 
   // ---------------------------------------------------------------- Fix 2: auto-fill
   // Once, when the client and the project are both set: the server's last-used ad account, Page,
@@ -387,7 +409,7 @@ export default function LaunchEditor(props) {
     <>
       <Field label="Project (2nd part of the name, as in the Nomenclature sheet)">
         <input class={inputCls} list="launch-projects" disabled={locked("project_nomen")} value={f.project_nomen}
-          onInput={(e) => set("project_nomen", e.currentTarget.value)} placeholder="e.g. DurgaResidency" />
+          onInput={(e) => set("project_nomen", e.currentTarget.value)} onChange={projectChosen} placeholder="e.g. DurgaResidency" />
         <datalist id="launch-projects"><For each={o().projects || []}>{(p) => <option value={p.name} />}</For></datalist>
         {/* The chosen project has no ideal CPL: say so and offer to ask (GET status/ confirms it;
             nothing shows when the project has one). The launch is never blocked by it. */}
@@ -619,7 +641,7 @@ export default function LaunchEditor(props) {
     <>
       <Field label="Primary text">
         <textarea class={inputCls + " min-h-[110px]"} disabled={!editable()} value={f.primary_text} onInput={(e) => set("primary_text", e.currentTarget.value)}
-          placeholder="e.g. 3 BHK homes in Ghaziabad from ₹85 L. Possession 2027. Book your site visit." />
+          placeholder={textExample(l().pre_rera_type)} />
       </Field>
       <div class="grid sm:grid-cols-3 gap-x-4">
         <Field label="Headline">
@@ -658,7 +680,8 @@ export default function LaunchEditor(props) {
     if (editable() && l().status === "draft") return {
       label: busy() === "create" ? "Sending…" : writesOn ? "Publish" : "Create paused in Meta",
       title: writesOn ? "Creates the campaign in Meta, paused, and sends it for approval." : "Meta writes are off: it is created in META 3.0 and waits, nothing reaches Meta.",
-      disabled: !!busy(),
+      disabled: !!busy() || stops().length > 0,
+      why: whyOff(writesOn ? "Publish is off." : "Create is off."),
       onClick: () => run("create"),
       secondary: busy() === "save" ? "Saving…" : dirty() ? "Save" : "Saved",
       secondaryDisabled: !!busy() || !dirty(),
@@ -675,7 +698,8 @@ export default function LaunchEditor(props) {
     };
     if (editable() && ["failed", "rejected"].includes(l().status)) return {
       label: busy() ? "Sending…" : l().status === "rejected" ? "Ask for approval again" : "Try again",
-      disabled: !!busy(),
+      disabled: !!busy() || stops().length > 0,
+      why: whyOff("It can't be sent again yet."),
       onClick: () => run("retry"),
       secondary: busy() === "save" ? "Saving…" : dirty() ? "Save" : "Saved",
       secondaryDisabled: !!busy() || !dirty(),
@@ -758,7 +782,7 @@ export default function LaunchEditor(props) {
             <p class="mt-3 text-sm text-[#141826]">Creating it in Meta now (paused). Videos can take a few minutes to process. This page updates by itself.</p>
           </Show>
           <Show when={l().status === "waiting_approval"}>
-            <p class="mt-3 text-sm">It is in Meta, paused, and waiting in <a class="text-[#0866ff] font-semibold hover:underline" href="/inbox/approvals">Inbox ▸ Approvals</a>. A Tier 1 manager or an admin approves it to start spending.<Show when={l().cpl_confirm_needed}> They confirm the ideal CPL ({fmtRs(l().ideal_cpl)}) first.</Show></p>
+            <p class="mt-3 text-sm">It is in Meta, paused, and waiting in <a class="text-[#0866ff] font-semibold hover:underline" href="/inbox/approvals">Inbox ▸ Approvals</a>. {whoApproves(l().needs_admin, "approves it to start spending")}<Show when={l().cpl_confirm_needed}> They confirm the ideal CPL ({fmtRs(l().ideal_cpl)}) first.</Show></p>
             <Show when={l().go_live_problem}>
               <p class="mt-2 text-sm text-[#d93025]"><b>It could not be approved yet.</b> {l().go_live_problem}</p>
             </Show>
@@ -788,15 +812,22 @@ export default function LaunchEditor(props) {
           </Show>
         </section>
 
+        {/* ── The RERA rule: the project first, then its type, then everything a project with no RERA
+               number needs. Shows nothing for any other project. ─────────────────────────────── */}
+        <Show when={["draft", "failed", "rejected", "waiting_approval"].includes(l().status)}>
+          <LaunchPanel id={props.id} version={ver()} editable={editable()} approving={l().status === "waiting_approval"}
+            projects={o().projects} projectName={f.project_nomen} onProject={linkProject} onData={setPre} onChanged={reload} toast={toast} />
+        </Show>
+
         {/* ── Fix 1: every blocker and warning at once, with the button that fixes each ──────────── */}
         <Show when={editable() && l().project_id}>
-          <PrelaunchList clientId={l().client_id} projectId={l().project_id} launchId={props.id} version={ver()} toast={toast}
+          <PrelaunchList clientId={l().client_id} projectId={l().project_id} launchId={props.id} version={ver()} toast={toast} panel={pre()}
             adAccountId={f.ad_account_id} onLeadForm={() => setLeadForm(true)} onChanged={reload} />
         </Show>
 
         {/* ── What META checked before it can be created ───────────────────── */}
         <Show when={["draft", "failed", "rejected", "waiting_approval"].includes(l().status)}>
-          <Checklist id={props.id} toast={toast} canEdit={editable()} version={ver()} source={source()}
+          <Checklist id={props.id} toast={toast} canEdit={editable()} version={ver()} source={source()} panel={pre()}
             canAnswer={l().status === "waiting_approval" && ["admin", "campaign_manager"].includes(currentRole())}
             onAnswered={(probs) => {
               if (l().status === "waiting_approval") return load();      // what stopped the approval may be gone
@@ -817,7 +848,7 @@ export default function LaunchEditor(props) {
 
         {/* ── The campaign as Meta has it, and changes to it (once it is in Meta) ── */}
         <Show when={["live", "waiting_approval"].includes(l().status)}>
-          <CampaignInMeta launch={l()} opts={o()} toast={toast} />
+          <CampaignInMeta launch={l()} opts={o()} toast={toast} onChanged={reload} />
         </Show>
 
         <Show when={quickMode()} fallback={
@@ -938,7 +969,7 @@ export default function LaunchEditor(props) {
           <Button kind="primary" disabled={ask.busy} onClick={askForPage}>{ask.busy ? "Sending…" : "Ask"}</Button>
         </div>
       </Modal>
-      <LeadFormPreview open={leadForm()} launchId={props.id} toast={toast} onClose={() => setLeadForm(false)}
+      <LeadFormPreview open={leadForm()} launchId={props.id} preReraType={l()?.pre_rera_type || ""} toast={toast} onClose={() => setLeadForm(false)}
         onAttached={(d) => { if (d?.form_id) { set("lead_form_id", String(d.form_id)); set("lead_form_name", d.name || ""); } refetchForms(); reload(); }} />
       <toast.View />
     </MetaShell>

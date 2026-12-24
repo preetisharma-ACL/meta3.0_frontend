@@ -16,6 +16,11 @@ import CampaignOwnershipControl from "../../../components/campaignOwnership/Camp
 import { scopeKey } from "../../../stores/cmScope";
 import { campaignLine, countsAfter, tableTitle } from "./overviewLogic";
 import AboutChip from "../../../components/kb/AboutChip";
+import PreReraFilter from "../../../components/prerera/Filter";
+import PreReraLabel from "../../../components/prerera/Label";
+import SetType from "../../../components/prerera/SetType";
+import { preReraOf } from "../../../components/prerera/preReraLogic";
+import ProjectRera from "../../prerera/ProjectRera";
 
 // Campaigns ▸ one client, or one project. Mock-up 2: a client header, a card per project, and
 // the picked project's campaigns underneath with tick boxes, Pause/Resume, Move and History.
@@ -204,6 +209,12 @@ function CampaignsTable(props) {
                      title={r.meta_campaign_id ? `Meta ID ${r.meta_campaign_id}` : undefined}>
                     {campaignLine(r, dayLabel)}
                   </p>
+                  <Show when={r.pre_rera && !r.moved_away}>
+                    <div class="mt-1 flex flex-col items-start gap-1 sm:flex-row sm:flex-wrap sm:items-center">
+                      <PreReraLabel preRera={r.pre_rera} />
+                      <SetType campaignId={r.id} name={r.name} preRera={r.pre_rera} onSet={(v) => props.onType(r.id, v)} />
+                    </div>
+                  </Show>
                   <Show when={r.attention}>
                     <p class="text-[12px] font-semibold text-[#990010]">⚠️ {r.attention}</p>
                   </Show>
@@ -294,7 +305,7 @@ export default function CampaignDrilldown(props) {
   };
 
   const [client] = createResource(
-    () => (nomenId() ? { id: nomenId(), ...range(), _k: `${scopeKey()}|${nonce()}` } : null),
+    () => (nomenId() ? { id: nomenId(), ...range(), pre_rera: preReraOf(sp), _k: `${scopeKey()}|${nonce()}` } : null),
     guard(({ id, _k, ...p }) => overviewClient(id, p)));
 
   // The first card is picked by default, and the cards arrive sorted by spend.
@@ -305,7 +316,7 @@ export default function CampaignDrilldown(props) {
   });
 
   const tableKey = () => (picked() == null ? null
-    : { id: picked(), client: nomenId(), ...range(), _k: `${scopeKey()}|${nonce()}` });
+    : { id: picked(), client: nomenId(), ...range(), pre_rera: preReraOf(sp), _k: `${scopeKey()}|${nonce()}` });
   const [campaigns] = createResource(tableKey,
     guard(({ id, _k, ...p }) => overviewProjectCampaigns(id, { ...p, page_size: PAGE })));
   createEffect(on(tableKey, () => { setMore([]); setPatches({}); setTicked(new Set()); }));
@@ -329,6 +340,9 @@ export default function CampaignDrilldown(props) {
   const projects = () => client()?.data?.projects ?? [];
   const projectInfo = () => campaigns()?.meta?.project
     ?? projects().find((p) => p.project_id === picked());
+  // What the RERA panel looks the project up by. Kept as a plain text, and kept while the list is
+  // read again, so a filter, a date or a pause does not make the panel ask the server a second time.
+  const reraName = createMemo((was) => projectInfo()?.name ?? was);
   const sharedBy = () => campaigns()?.meta?.project?.clients ?? [];
   const tickedRows = () => rows().filter((r) => ticked().has(r.id)).map((r) => ({
     id: r.id, name: r.name, status: r.status,
@@ -374,8 +388,17 @@ export default function CampaignDrilldown(props) {
               </p>
             </Show>
           </div>
-          <RangeChips sp={sp} onRange={(patch) => setSp({ ...sp, ...patch })} />
+          <div class="flex flex-wrap items-start justify-end gap-2">
+            <PreReraFilter />
+            <RangeChips sp={sp} onRange={(patch) => setSp({ ...sp, ...patch })} />
+          </div>
         </div>
+
+        {/* The project's RERA status, developer and letters (AAJneeti staff only; the panel checks the
+            role itself). Nothing for a project that is not real estate. */}
+        <Show when={isProjectRoute() && reraName()}>
+          <div class="mb-5 empty:hidden"><ProjectRera projectId={picked()} projectName={reraName()} /></div>
+        </Show>
 
         <ErrorNote error={client.error || campaigns.error} />
 
@@ -399,7 +422,11 @@ export default function CampaignDrilldown(props) {
                 </button>
               </div>
               <Show when={!projects().length}>
-                <Empty>No campaigns ran for this client in this period. Try 90 days or All time.</Empty>
+                <Empty>
+                  {preReraOf(sp)
+                    ? "No campaign of this client matches the pre-RERA filter. Set it to All to see the rest."
+                    : "No campaigns ran for this client in this period. Try 90 days or All time."}
+                </Empty>
               </Show>
             </Show>
           </Show>
@@ -424,13 +451,18 @@ export default function CampaignDrilldown(props) {
             </Show>
             <Show when={campaigns()} fallback={<Show when={!campaigns.error}><Loading /></Show>}>
               <Show when={rows().length} fallback={
-                <Empty>No campaigns ran for this project in this period. Try 90 days or All time.</Empty>
+                <Empty>
+                  {preReraOf(sp)
+                    ? "No campaign of this project matches the pre-RERA filter. Set it to All to see the rest."
+                    : "No campaigns ran for this project in this period. Try 90 days or All time."}
+                </Empty>
               }>
                 <CampaignsTable
                   rows={rows()} canTick={canTickCampaigns()} ticked={ticked} projectId={picked()}
                   showClient={!nomenId() && sharedBy().length > 1}
                   onTick={onTick} onTickAll={onTickAll}
-                  onStatus={(id, status) => { markStale(); setPatches({ ...patches(), [id]: { status } }); }}
+                  onStatus={(id, status) => { markStale(); setPatches({ ...patches(), [id]: { ...patches()[id], status } }); }}
+                  onType={(id, pre_rera) => setPatches({ ...patches(), [id]: { ...patches()[id], pre_rera } })}
                   onMoved={reload}
                 />
                 <p class="px-3 pt-3 text-[12.5px] text-[#8f96ad] tabular-nums">

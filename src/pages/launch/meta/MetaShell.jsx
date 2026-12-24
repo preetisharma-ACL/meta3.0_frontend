@@ -1,4 +1,4 @@
-import { Show } from "solid-js";
+import { Show, createUniqueId } from "solid-js";
 import MetaStepRail from "./MetaStepRail";
 import { SURFACE, BTN_PRIMARY, BTN_GHOST, BTN_SECONDARY, MUTE, INK } from "./metaStyle";
 
@@ -16,6 +16,7 @@ import { SURFACE, BTN_PRIMARY, BTN_GHOST, BTN_SECONDARY, MUTE, INK } from "./met
 //   publish:   { label, onClick, disabled?, left?, right? } — the floating button
 //              and any explain text. Left is what to show on the left (status
 //              sentences, problems summary), right is extra buttons (Discard).
+//              `why` is why the button is off: its own line, never cut short.
 //   compact?:  remove the max-width (the chat side panel uses this)
 export default function MetaShell(props) {
   return (
@@ -44,10 +45,15 @@ export default function MetaShell(props) {
 
 function PublishBar(props) {
   const b = () => props.bar;
+  const whyId = createUniqueId();
   return (
     <div class="sticky bottom-0 z-30 border-t border-[#dcdfe3] dark:border-[#3e4042] bg-white/95 dark:bg-[#242526]/95 backdrop-blur">
       <div class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div class={`flex-1 min-w-0 text-[13px] truncate ${MUTE}`}>{b().left}</div>
+        <div class={b().why ? "min-w-0 basis-full sm:basis-0 sm:flex-1" : "flex-1 min-w-0"}>
+          <Show when={b().why} fallback={<div class={`text-[13px] truncate ${MUTE}`}>{b().left}</div>}>
+            <p id={whyId} role="status" class="text-[13px] font-semibold text-[#d93025] dark:text-[#f28b82]">{b().why}</p>
+          </Show>
+        </div>
         <div class="flex items-center gap-2">
           {b().right}
           <Show when={b().secondary}>
@@ -57,7 +63,7 @@ function PublishBar(props) {
           </Show>
           <Show when={b().onClick}>
             <button type="button" class={BTN_PRIMARY} onClick={() => b().onClick?.()} disabled={b().disabled}
-              title={b().title} aria-label={b().label}>
+              title={b().why || b().title} aria-label={b().label} aria-describedby={b().why ? whyId : undefined}>
               {b().label}
             </button>
           </Show>

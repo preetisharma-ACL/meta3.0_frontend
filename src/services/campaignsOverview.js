@@ -1,4 +1,5 @@
 import { api } from "../api/api";
+import { preReraOf } from "../components/prerera/preReraLogic.js";
 
 // ─── Campaigns dashboard (backend apps/campaigns, /api/campaigns/overview/) ──
 // Alok, 14 Dec 2026: show campaigns client-wise and project-wise with the last 30 days loaded,
@@ -72,10 +73,11 @@ export const overviewFilterOptions = (params) => get("filters/", params);
 // is a real "not found" and must not send the whole page back to the old list.
 export const isSwitchedOff = (err) => err?.code === "feature_off";
 
-// The range part of the URL, so a link into or out of a drill-down keeps the dates.
+// The range part of the URL, so a link into or out of a drill-down keeps the dates (and, with
+// rangeQuery, the pre-RERA filter: the drill-down's own list has the same one).
 export const rangeOf = (sp) =>
   sp.from || sp.to ? { from: sp.from, to: sp.to } : { range: sp.range || undefined };
-export const rangeQuery = (sp, extra = {}) => qs({ ...rangeOf(sp), ...extra });
+export const rangeQuery = (sp, extra = {}) => qs({ ...rangeOf(sp), pre_rera: preReraOf(sp), ...extra });
 
 const DAY = { day: "numeric", month: "short" };
 export const dayLabel = (iso) => {

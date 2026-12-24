@@ -6,6 +6,7 @@ import { fetchBulkCampaignInsights } from "../../../services/campaigns";
 import Avatar from "../../../components/common/Avatar";
 import { DateRangeFilter } from "../../../components/DateRangeFilter";
 import AboutChip from "../../../components/kb/AboutChip";
+import PreReraLabel from "../../../components/prerera/Label";
 
 const fmtSpend = (n) => `₹${(Number(n) || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
@@ -314,13 +315,16 @@ export default function AdAccountCampaigns() {
                     <td class="p-3 max-w-[420px]">
                       <div class="flex items-center gap-3">
                         <Avatar name={c.name} />
-                        <A
-                          href={`/campaign/${c.id}`}
-                          class="text-purple-700 dark:text-purple-300 hover:underline font-medium line-clamp-2"
-                          title={c.name}
-                        >
-                          {c.name}
-                        </A>
+                        <div class="min-w-0">
+                          <A
+                            href={`/campaign/${c.id}`}
+                            class="text-purple-700 dark:text-purple-300 hover:underline font-medium line-clamp-2"
+                            title={c.name}
+                          >
+                            {c.name}
+                          </A>
+                          <PreReraLabel preRera={c.pre_rera} class="mt-1" />
+                        </div>
                       </div>
                     </td>
                     <td class="p-3">

@@ -9,6 +9,9 @@ import { canUseCplSetup, isAdmin, isCoordination } from "../../stores/currentUse
 import Avatar from "../../components/common/Avatar";
 import AskIdealCpl from "../../components/cpl/AskIdealCpl";
 import AboutChip from "../../components/kb/AboutChip";
+import PreReraFilter, { usePreRera } from "../../components/prerera/Filter";
+import PreReraLabel from "../../components/prerera/Label";
+import { TYPE_COLUMN, typeCell } from "../../components/prerera/preReraLogic";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Tier B — CPL Rules & Alerts (admin + coordination + CM-scoped). Campaigns
@@ -446,7 +449,7 @@ const snapHead = "padding:8px 10px;text-align:left;font-size:11px;font-weight:70
 
 function SnapshotSheet(props) {
   return (
-    <div ref={props.ref} style="position:absolute;left:-10000px;top:0;width:1180px;background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#141826;padding:20px 22px;box-sizing:border-box;">
+    <div ref={props.ref} style="position:absolute;left:-10000px;top:0;width:1300px;background:#ffffff;font-family:Arial,Helvetica,sans-serif;color:#141826;padding:20px 22px;box-sizing:border-box;">
       <div style="display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:12px;">
         <div>
           <div style="font-size:17px;font-weight:700;color:#990010;">{props.title}</div>
@@ -459,6 +462,7 @@ function SnapshotSheet(props) {
           <tr>
             <th style={`${snapHead}width:28px;`}>#</th>
             <th style={snapHead}>Campaign</th>
+            <th style={snapHead}>{TYPE_COLUMN}</th>
             <th style={snapHead}>Ad account</th>
             <th style={snapHead}>CM</th>
             <th style={`${snapHead}text-align:right;`}>Spend</th>
@@ -476,6 +480,7 @@ function SnapshotSheet(props) {
                 <tr style={`background:${i() % 2 ? "#F8FAFC" : "#ffffff"};`}>
                   <td style={`${snapCell}color:#8f96ad;`}>{i() + 1}</td>
                   <td style={`${snapCell}width:400px;font-weight:600;`}>{c.name}</td>
+                  <td style={snapCell}>{typeCell(c.pre_rera)}</td>
                   <td style={`${snapCell}width:170px;`}>{c.ad_account_name || c.ad_account || "—"}</td>
                   <td style={`${snapCell}white-space:nowrap;text-transform:capitalize;`}>{(c.campaign_managers || []).join(", ") || "—"}</td>
                   <td style={snapNum}>{money2(c.spend) ?? "—"}</td>
@@ -691,6 +696,7 @@ export default function CplRules() {
   const [attentionOnly, setAttentionOnly] = createSignal(false);
   const [targetCampaign, setTargetCampaign] = createSignal(null);
   const [cms, setCms] = createSignal([]);
+  const preRera = usePreRera();                    // ?pre_rera= in the address; the snapshot follows it
 
   const nameCol = createResizableCol("cplRules.nameColWidth.v2", 220, 520);
   const clientCol = createResizableCol("cplRules.clientColWidth.v2", 200, 440, 200);
@@ -723,14 +729,14 @@ export default function CplRules() {
   const [draftUntil, setDraftUntil] = createSignal("");
 
   const [data, { refetch }] = createResource(
-    () => ({ scope: scopeKey(), tab: tab(), cmId: cmId(), win: win() }),
-    async ({ tab: t, cmId: id, win: w }) => {
+    () => ({ scope: scopeKey(), tab: tab(), cmId: cmId(), win: win(), kind: preRera() }),
+    async ({ tab: t, cmId: id, win: w, kind }) => {
       // With no CM picked on the CM tab we still fetch unfiltered — that's
       // where the dropdown options (meta.cms) come from.
       // Errors are returned, not thrown: a 422 on a bad custom range is an
       // expected outcome and its message is shown as-is.
       try {
-        const res = await fetchCplCampaigns({ cmId: id || undefined, only: t === "expensive" ? "expensive" : undefined, ...w });
+        const res = await fetchCplCampaigns({ cmId: id || undefined, only: t === "expensive" ? "expensive" : undefined, preRera: kind, ...w });
         // CM counts are per window, so refresh them on every load.
         if (Array.isArray(res?.meta?.cms)) setCms(res.meta.cms);
         return {
@@ -840,6 +846,7 @@ export default function CplRules() {
       `${win().days ? `Last ${win().days} days` : "Custom range"}${windowCaption(data()?.window, false) ? ` (${windowCaption(data()?.window, false)})` : ""}`,
       `${num(rows().length)} campaign${rows().length === 1 ? "" : "s"}`,
       attentionOnly() ? "needs attention only" : null,
+      preRera() ? "pre-RERA filter on" : null,
       search().trim() ? `matching "${search().trim()}"` : null,
     ].filter(Boolean).join(" · ");
   const snapStamp = () => `Generated ${new Date().toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`;
@@ -1047,6 +1054,7 @@ export default function CplRules() {
           highlight={needsCm()}
           placeholder={tab() === "cm" ? "Select a campaign manager" : "All campaign managers"}
         />
+        <PreReraFilter class="px-3 py-2 text-sm rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#990010]/25 focus:border-[#990010] max-w-full" />
         <button onClick={() => setAttentionOnly((v) => !v)}
           class={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[13px] font-semibold border transition-colors ${attentionOnly() ? "bg-[#990010] text-white border-[#990010]" : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-gray-700 hover:border-[#990010]/40"}`}>
           Needs attention
@@ -1164,6 +1172,7 @@ export default function CplRules() {
                     <tr class="group">
                       <td class={td()} style={nameCol.style()}>
                         <span class="font-medium text-gray-800 dark:text-gray-100 line-clamp-2 break-words" title={c.name}>{c.name}</span>
+                        <PreReraLabel preRera={c.pre_rera} class="mt-1" />
                       </td>
                       <td class={td()} style={clientCol.style()}>
                         <div class="flex items-center gap-2.5 min-w-0">
@@ -1274,7 +1283,7 @@ export default function CplRules() {
                 }}
               </For>
               <Show when={rows().length === 0}>
-                <tr><td colspan={colCount()} class="py-16 text-center text-gray-400 dark:text-gray-500">{search().trim() || attentionOnly() ? "No campaigns match the current filters." : "No campaigns to show."}</td></tr>
+                <tr><td colspan={colCount()} class="py-16 text-center text-gray-400 dark:text-gray-500">{search().trim() || attentionOnly() || preRera() ? "No campaigns match the current filters." : "No campaigns to show."}</td></tr>
               </Show>
             </tbody>
           </Show>

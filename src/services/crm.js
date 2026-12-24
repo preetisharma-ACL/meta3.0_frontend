@@ -58,7 +58,10 @@ export const createIntakeSource = (body) => post("/crm/intake-sources/", body);
 export const updateIntakeSource = (id, body) => patch(`/crm/intake-sources/${id}/`, body);
 export const getCrmSettings = (client_id) => api(`/crm/settings/${qs({ client_id })}`);
 export const saveCrmSettings = (body) => api("/crm/settings/", { method: "PUT", body: JSON.stringify(body) });
-export const leadDownloads = (page) => api(`/crm/downloads/${qs({ page })}`);
+// Who downloaded leads. An admin gets every download, with whose leads were in the file, and can ask
+// for one side: by = "staff" (AAJneeti) or "client" (a client's own team). A client login gets only its
+// own team's downloads, and sends no `by`.
+export const leadDownloads = ({ page, by } = {}) => api(`/crm/downloads/${qs({ page, by })}`);
 
 // The server writes every download to its log (who, when, how many rows). api()
 // parses JSON, so the CSV is fetched directly with the same bearer.

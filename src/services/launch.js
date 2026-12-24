@@ -15,7 +15,9 @@ const qs = (params = {}) => {
 
 export const launchOptions = (clientId) => api(`${B}/options/${qs({ client_id: clientId })}`);
 // mine: only the launches I started (B14.4 "My campaigns"). Live rows carry their last 7 days in `results`.
-export const listLaunches = (status, mine = false) => api(`${B}/${qs({ status, mine: mine ? 1 : undefined })}`);
+// preRera: the one pre-RERA filter (services/preRera.js FILTER_PARAM), undefined for all.
+export const listLaunches = (status, mine = false, preRera) =>
+  api(`${B}/${qs({ status, mine: mine ? 1 : undefined, pre_rera: preRera })}`);
 export const getLaunch = (id) => api(`${B}/${id}/`);
 export const startLaunch = (clientId, quick = false) => post(`${B}/`, { client_id: clientId, ...(quick ? { quick: true } : {}) });
 export const saveLaunch = (id, body) => api(`${B}/${id}/`, { method: "PATCH", body: JSON.stringify(body) });
@@ -24,6 +26,20 @@ export const copyFrom = (id, campaignId, source) =>
 export const createInMeta = (id) => post(`${B}/${id}/create/`);
 export const retryLaunch = (id) => post(`${B}/${id}/retry/`);
 export const discardLaunch = (id) => post(`${B}/${id}/discard/`);
+
+// ─── The project a launch is for (24 Dec 2026) ───────────────────────────────
+// A launch needs a linked project before anything else, so that its type and RERA status are known. The
+// server links it by the project's exact name when `project_nomen` is saved. The pre-RERA answers
+// themselves (type, letter, public source, ticks) are in services/preRera.js.
+const projectRows = (r) => (Array.isArray(r?.data) ? r.data : r?.data?.results ?? []);
+export const findProjects = (search, size = 8) => api(`/projects/${qs({ search, page_size: size })}`).then(projectRows);
+// Admin, coordination and Tier 1 and 2 campaign managers (the server checks). `location` is the city until
+// somebody sets a better one on the project's own page.
+export const createProject = ({ name, city, property_type }) =>
+  post("/projects/", { name, city, location: city, property_type });
+
+// Inbox ▸ Approvals ▸ AI actions, with the pre-RERA filter.
+export const launchApprovals = (preRera) => api(`/automation/approvals/${qs({ pre_rera: preRera })}`);
 
 // Fix 5 (Batch 2 item 2): one own creative per (slot, placement). `placement` is "feed" (4:5 or 1:1)
 // or "story" (9:16); it goes in the query string. `dims` = { width, height } as the browser measured
@@ -60,6 +76,8 @@ export const removeChip = (id, chip) => post(`${B}/${id}/chips/`, chip);   // { 
 // ─── Editing a campaign that is already in Meta (backend apps/launch/changes.py) ───
 // Four kinds of change: add_ad, edit_audience, edit_text, add_adset. A new ad set is
 // created paused and goes live after a Tier 1 CM or an admin approves it.
+// On a project with no RERA number every new ad, text, ad set or form follows the pre-RERA rules and is
+// approved by an admin (services/preRera.js changePreRera).
 export const launchStructure = (id) => api(`${B}/${id}/structure/`);
 export const listChanges = (id) => api(`${B}/${id}/changes/`);
 export const startChange = (id, body) => post(`${B}/${id}/changes/`, body);
@@ -134,6 +152,8 @@ const quiet = (p) => p.catch((e) => {
 //   Item = { key, level: "block"|"warn", title, message, needs_admin, why_new?, action: null |
 //           { kind, label, admin_only, payload } }
 //   kinds: ask_ideal_cpl, create_lead_form, add_to_pilot, allow_area, add_nomen, add_rera, request_funds, top_up.
+//   Since 24 Dec 2026 also the RERA rule's own items (keys rera_* and pre_rera_*, launch/preReraRules.js), whose
+//   buttons go to the RERA part of the page and are never posted to prelaunch/action/ (only add_rera is).
 export const prelaunch = (clientId, projectId, launchId) =>
   quiet(api(`${B}/prelaunch/${qs({ client_id: clientId, project_id: projectId, launch_id: launchId })}`));
 // POST prelaunch/action/ { action, client_id, project_id, launch_id?, payload } → the same data as the GET

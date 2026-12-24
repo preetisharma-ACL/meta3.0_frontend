@@ -37,6 +37,8 @@ import WearingOutChip from "../components/growth/WearingOutChip";
 import AskIdealCpl from "../components/cpl/AskIdealCpl";
 import { DateRangeFilter } from "../components/DateRangeFilter";
 import AboutChip from "../components/kb/AboutChip";
+import PreReraLabel, { LaunchedAs } from "../components/prerera/Label";
+import SetType from "../components/prerera/SetType";
 // ROAS is hidden for every role. Meta has no sale value for a real estate lead,
 // so the figure is always empty; it comes back once booking values are imported
 // from the CRM. Flip this to true then.
@@ -266,6 +268,18 @@ export default function CampaignDetails() {
             />
           </Show>
         </div>
+
+        {/* Pre-RERA (staff only; `pre_rera` is never sent to a client login): the label, "Set type"
+            while nobody has picked one ("Change type" after that), and what it was launched as. That last line stays after a
+            RERA number is added and the label is gone. */}
+        <Show when={campaign()?.pre_rera}>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <PreReraLabel preRera={campaign().pre_rera} />
+            <SetType change campaignId={campaignId} name={campaign()?.name} preRera={campaign().pre_rera}
+                     onSet={(pre_rera) => setCampaignCache({ data: { ...campaign(), pre_rera } })} />
+            <LaunchedAs preRera={campaign().pre_rera} />
+          </div>
+        </Show>
       </div>
 
       <nav>

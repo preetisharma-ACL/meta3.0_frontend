@@ -21,6 +21,9 @@ import { tierLabel as cmTierLabel } from "../utils/cmTiers";
 import CMHierarchy from "../components/CMHierarchy";
 import CampaignStatusControl from "../components/CampaignStatusControl";
 import AboutChip from "../components/kb/AboutChip";
+import PreReraFilter, { usePreRera } from "../components/prerera/Filter";
+import PreReraLabel from "../components/prerera/Label";
+import { keepsRow } from "../components/prerera/preReraLogic";
 
 // ─── Formatting helpers (match existing dashboards) ───────────────────────────
 const fmtMoney = (val) => {
@@ -128,6 +131,10 @@ export default function CMDashboard() {
   // totals. Two ledgers, two filters.
   const [projectSearch, setProjectSearch] = createSignal("");
   const [view, setView] = createSignal("list"); // "list" | "hierarchy"
+  // The pre-RERA filter (?pre_rera=), beside the two views it works on. Like the status pick it is a
+  // filter of the campaign ledger, never of the KPI cards or the project ledger; the tree asks the
+  // server, which adds its clients' and projects' figures up again.
+  const preRera = usePreRera();
   // UI-only highlight for the quick-pick pills. Does not drive any fetch; the
   // pills set fromDate/toDate (which the resource already reacts to) and this
   // just remembers which pill is lit.
@@ -318,12 +325,13 @@ export default function CMDashboard() {
     return rows;
   });
 
-  // The campaign ledger's own row set: the scoped rows narrowed to the status
-  // picked above. Only the ledger table, its count and its footer read this —
+  // The campaign ledger's own row set: the scoped rows narrowed to the status and the
+  // pre-RERA choice picked above. Only the ledger table, its count and its footer read this —
   // everything else on the page keeps reading campaigns().
   const ledgerCampaigns = createMemo(() => {
     const status = statusFilter();
-    const rows = campaigns();
+    const kind = preRera();
+    const rows = kind ? campaigns().filter((c) => keepsRow(c.pre_rera, kind)) : campaigns();
     return status === "all" ? rows : rows.filter((c) => c.status === status);
   });
 
@@ -523,7 +531,7 @@ export default function CMDashboard() {
   // including the own-scope hierarchy override summary() applies, which a
   // re-derived sum would silently drop.
   const ledgerTotals = createMemo(() => {
-    if (statusFilter() === "all") {
+    if (statusFilter() === "all" && !preRera()) {
       const s = summary();
       return { spend: s.spend, leads: s.leads, cpl: s.cpl, budget: ledgerStats().budget };
     }
@@ -1036,7 +1044,8 @@ export default function CMDashboard() {
       </div>
 
       {/* ════════ VIEW TABS ════════ */}
-      <div class="inline-flex gap-1 p-1 bg-[#EEF2F7] dark:bg-gray-800 rounded-xl border border-[#e3e5ee] dark:border-gray-700 mb-6">
+      <div class="flex flex-wrap items-center gap-3 mb-6">
+      <div class="inline-flex gap-1 p-1 bg-[#EEF2F7] dark:bg-gray-800 rounded-xl border border-[#e3e5ee] dark:border-gray-700">
         <For
           each={[
             { k: "list", label: "Campaigns" },
@@ -1057,12 +1066,20 @@ export default function CMDashboard() {
           )}
         </For>
       </div>
+      <PreReraFilter class="border border-[#e3e5ee] dark:border-gray-600 px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-800 text-sm text-[#1A2B45] dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-[#990010]/25 focus:border-[#990010] cursor-pointer max-w-full" />
+      <Show when={preRera()}>
+        <p role="status" class="text-[13px] text-[#5d6478] dark:text-gray-400">
+          Only the table below follows this filter. The figures above and the project ledger count every campaign.
+        </p>
+      </Show>
+      </div>
 
       {/* ── Hierarchy drill-down view (raw vs client-facing + coverage) ── */}
       <Show when={view() === "hierarchy"}>
         <CMHierarchy
           startDate={fromDate() || undefined}
           endDate={toDate() || undefined}
+          preRera={preRera()}
         />
       </Show>
 
@@ -1204,11 +1221,14 @@ export default function CMDashboard() {
                           <span class="flex-shrink-0">
                             <Avatar name={c.name} />
                           </span>
-                          <span
-                            class="text-blue-900 dark:text-gray-100 font-semibold line-clamp-2 hover:text-[#990010] dark:hover:text-red-300 transition"
-                            title={c.name}
-                          >
-                            {c.name}
+                          <span class="min-w-0">
+                            <span
+                              class="text-blue-900 dark:text-gray-100 font-semibold line-clamp-2 hover:text-[#990010] dark:hover:text-red-300 transition"
+                              title={c.name}
+                            >
+                              {c.name}
+                            </span>
+                            <PreReraLabel preRera={c.pre_rera} class="mt-1" />
                           </span>
                         </A>
                       </td>

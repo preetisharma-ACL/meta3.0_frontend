@@ -130,6 +130,8 @@ import LeadFeedbackPage from "./pages/crm/LeadFeedbackPage";
 import BrokerListPage from "./pages/crm/BrokerListPage";
 import LaunchPage from "./pages/launch/LaunchPage";
 import IdealCplSetup from "./pages/automation/IdealCplSetup";
+import MarkRera from "./pages/prerera/MarkRera";
+import PreReraSettings from "./pages/prerera/PreReraSettings";
 import ChatPage from "./pages/chat/ChatPage";
 import GuidancePage from "./pages/chat/GuidancePage";
 import AiCostsPage from "./pages/chat/AiCostsPage";
@@ -474,6 +476,24 @@ function App() {
                 // campaign_manager too, and the endpoints 403 anyone it does not allow.
                 <AdminRoute roles={["admin", "coordination", "campaign_manager"]}>
                   <IdealCplSetup />
+                </AdminRoute>
+              )}
+            />
+            {/* Pre-RERA. The three roles the server lets mark a project's RERA status; the
+                settings are admin only. Clients, sales and creative see neither. */}
+            <Route
+              path="/rera-status"
+              component={() => (
+                <AdminRoute roles={["admin", "coordination", "campaign_manager"]}>
+                  <MarkRera />
+                </AdminRoute>
+              )}
+            />
+            <Route
+              path="/pre-rera-settings"
+              component={() => (
+                <AdminRoute roles={["admin"]}>
+                  <PreReraSettings />
                 </AdminRoute>
               )}
             />

@@ -2,6 +2,11 @@
 // from here: add an ad, change who an ad set is shown to, change the words of ads, add an ad set.
 // Backend: apps/launch/changes.py. Every change is read from Meta first, recorded, and goes through
 // the same Meta switch as a launch. A new ad set starts paused and needs approval.
+//
+// 24 Dec 2026: on a project with no RERA number a new ad, new words and a new ad set follow the pre-RERA
+// rules like a launch does, and an admin approves each one. The drawer shows the same panel as the launch
+// (components/prerera/LaunchPanel.jsx) and keeps "send" off while anything stands. A live campaign that
+// shows "type not set" gets its type here: only a label, nothing changes in Meta.
 import { For, Show, createEffect, createResource, createSignal, on, onCleanup } from "solid-js";
 import { createStore, reconcile } from "solid-js/store";
 import {
@@ -11,6 +16,11 @@ import {
 import { Badge, Button, Card, Drawer, Field, Loading, fmtRs, fmtWhen, inputCls } from "../../components/crm/ui";
 import Checklist from "./Checklist";
 import { Audience, LibraryPicker } from "./parts";
+import LaunchPanel from "../../components/prerera/LaunchPanel";
+import Label from "../../components/prerera/Label";
+import SetType from "../../components/prerera/SetType";
+import { UNSET } from "../../components/prerera/preReraLogic";
+import { adminOnly, createStops, stopsText, whoApproves } from "./preReraRules";
 
 // Meta's status words, in plain ones.
 const META_STATUS = {
@@ -99,6 +109,8 @@ export default function CampaignInMeta(props) {
   }, 5000);
   onCleanup(() => clearInterval(timer));
 
+  // The campaign's pre-RERA label, as the launch row carries it (null for every other campaign).
+  const label = () => props.launch.pre_rera || null;
   const tick = (adId, on) => setPicked(on ? [...picked(), adId] : picked().filter((x) => x !== adId));
 
   return (
@@ -111,6 +123,23 @@ export default function CampaignInMeta(props) {
           </div>
           <Button disabled={st.loading} onClick={reload}>{st.loading ? "Reading…" : "Read again"}</Button>
         </div>
+        <Show when={label()?.key}>
+          <div class="mb-3 rounded-lg border border-[#e3e5ee] dark:border-gray-700 px-3 py-2.5 text-[14px] text-[#141826] dark:text-gray-100">
+            <div class="flex flex-wrap items-center gap-2">
+              <Label preRera={label()} />
+              {/* Before it is live its type is chosen on the launch itself, in the RERA part above. */}
+              <Show when={props.launch.status === "live"}>
+                <SetType campaignId={props.launch.campaign_id} name={props.launch.campaign_name || props.launch.display_name} preRera={label()} change
+                  onSet={() => { reload(); props.onChanged?.(); }} />
+              </Show>
+            </div>
+            <p class="mt-1 text-[13px] text-[#5d6478] dark:text-gray-400">
+              {label().key === UNSET
+                ? "This project has no RERA number. Setting the type only labels the campaign: it approves nothing and changes nothing in Meta. A new ad, new words or a new ad set need the type first, follow its rules, and are approved by an admin."
+                : "A new ad, new words, a new ad set or a new form on this campaign follow the rules of this type, and an admin approves each one. A Tier 1 manager is not enough."}
+            </p>
+          </div>
+        </Show>
         <Show when={!st.loading || d()} fallback={<Loading />}>
           <Show when={!st()?.error} fallback={<p class="text-sm text-[#d93025]">Couldn't read the campaign from Meta: {st().error}</p>}>
             {/* The "switched off" sentence is the one banner at the top of the page now (Fix 10). */}
@@ -200,7 +229,8 @@ export default function CampaignInMeta(props) {
       </Show>
 
       <Show when={ch()?.id} keyed>
-        {() => <ChangeDrawer ch={ch} setCh={setCh} opts={props.opts} toast={props.toast} onClose={close} />}
+        {() => <ChangeDrawer ch={ch} setCh={setCh} opts={props.opts} toast={props.toast} onClose={close}
+          campaign={{ id: props.launch.campaign_id, name: props.launch.campaign_name || props.launch.display_name }} onTyped={() => props.onChanged?.()} />}
       </Show>
     </>
   );
@@ -230,6 +260,11 @@ function ChangeDrawer(p) {
     setDirty(true);
   };
   const kind = () => c().kind;
+  // The RERA rule on this change: null when it does not apply. An audience change puts no new words in
+  // front of anybody, so it is asked about only on a campaign that has a pre-RERA type.
+  const [pre, setPre] = createSignal(null);
+  const stops = () => createStops(pre());
+  const byAdmin = () => adminOnly(pre());
   const hasAudience = () => ["edit_audience", "add_adset"].includes(kind());
   const hasText = () => ["add_ad", "edit_text", "add_adset"].includes(kind());
   const hasAds = () => ["add_ad", "add_adset"].includes(kind());
@@ -289,7 +324,7 @@ function ChangeDrawer(p) {
   const goLabel = () => {
     if (kind() === "add_adset") return "Create it paused and ask for approval";
     if (kind() === "add_ad") return c().needs_approval ? "Create it switched off and ask for approval" : "Add the ad";
-    if (c().needs_approval) return "Ask for approval";
+    if (c().needs_approval) return byAdmin() ? "Ask an admin to approve it" : "Ask for approval";
     return kind() === "edit_audience" ? "Change the audience in Meta" : "Change the text in Meta";
   };
   const slots = () => {
@@ -318,7 +353,7 @@ function ChangeDrawer(p) {
         <Show when={c().status === "waiting_approval"}>
           <p class="text-sm mb-3">
             {["add_ad", "add_adset"].includes(kind()) ? "It is in Meta, switched off, and waiting in " : "Nothing has changed in Meta yet. It is waiting in "}
-            <a class="text-[#0866ff] font-semibold hover:underline" href="/inbox/approvals">Inbox ▸ Approvals</a>. A Tier 1 manager or an admin approves it.
+            <a class="text-[#0866ff] font-semibold hover:underline" href="/inbox/approvals">Inbox ▸ Approvals</a>. {whoApproves(byAdmin())}
           </p>
           <Show when={c().safety_problem}>
             <p class="text-sm text-[#d93025] mb-3"><b>It could not be approved yet.</b> {c().safety_problem}</p>
@@ -347,7 +382,7 @@ function ChangeDrawer(p) {
           <p class="text-sm mb-3">Ads: <For each={Object.values(before().ads || {})}>{(a, i) => <><b class="font-mono">{a.name}</b>{i() < Object.keys(before().ads).length - 1 ? ", " : ""}</>}</For></p>
         </Show>
         <Show when={kind() === "add_adset"}>
-          <p class={noteCls}>It shares the campaign's {fmtRs(c().daily_budget)}/day budget. It starts paused and goes live after a Tier 1 manager or an admin approves it.</p>
+          <p class={noteCls}>It shares the campaign's {fmtRs(c().daily_budget)}/day budget. It starts paused and goes live after {byAdmin() ? "an admin" : "a Tier 1 manager or an admin"} approves it.</p>
           <Field label="Name of the ad set">
             <input class={inputCls} disabled={locked("adset_name")} value={f.adset_name} onInput={(e) => set("adset_name", e.currentTarget.value)} placeholder="e.g. Noida 30-45" />
           </Field>
@@ -378,6 +413,12 @@ function ChangeDrawer(p) {
           </Field>
         </Show>
 
+        {/* ── the RERA rule on this change. Nothing for a project with a RERA number. ── */}
+        <Show when={["draft", "failed", "rejected", "waiting_approval"].includes(c().status)}>
+          <LaunchPanel compact id={c().launch_id} changeId={c().id} version={ver()} editable={editable()} approving={c().status === "waiting_approval"}
+            onlyTyped={kind() === "edit_audience"} campaign={p.campaign} onData={setPre} toast={p.toast} onChanged={() => { refresh(); p.onTyped?.(); }} />
+        </Show>
+
         {/* ── the safety checks on this change, as on a first launch ── */}
         <Show when={["draft", "failed", "rejected", "waiting_approval"].includes(c().status)}>
           <Show when={dirty()}>
@@ -385,7 +426,7 @@ function ChangeDrawer(p) {
           </Show>
           <Checklist id={c().launch_id} changeId={c().id} title="Before it goes to Meta" class="!p-4 !mb-3"
             toast={p.toast} canEdit={editable()} canAnswer={c().status === "waiting_approval" && !!c().can_discard}
-            version={ver()} onAnswered={refresh} />
+            version={ver()} onAnswered={refresh} panel={pre()} />
         </Show>
 
         {/* ── what is missing, and the buttons ────────────────────── */}
@@ -398,15 +439,20 @@ function ChangeDrawer(p) {
         <Show when={editable() && c().warnings?.length}>
           <ul class="mb-3 text-xs text-[#B07A14] space-y-0.5"><For each={c().warnings}>{(w) => <li>⚠ {w}</li>}</For></ul>
         </Show>
+        <Show when={stops().length && (c().status === "draft" || c().can_retry)}>
+          <p id="change-off" role="status" class="mb-3 text-[13px] font-semibold text-[#d93025] dark:text-[#f28b82]">
+            {stopsText(stops(), "It can't be sent yet.")}{dirty() ? " Save to check it again." : ""}
+          </p>
+        </Show>
         <div class="flex flex-wrap gap-2">
           <Show when={editable()}>
             <Button disabled={!!busy() || !dirty()} onClick={() => save()}>{busy() === "save" ? "Saving…" : dirty() ? "Save" : "Saved"}</Button>
           </Show>
           <Show when={editable() && c().status === "draft"}>
-            <Button kind="primary" disabled={!!busy()} onClick={() => run("apply")}>{busy() === "apply" ? "Sending…" : goLabel()}</Button>
+            <Button kind="primary" disabled={!!busy() || stops().length > 0} aria-describedby={stops().length ? "change-off" : undefined} onClick={() => run("apply")}>{busy() === "apply" ? "Sending…" : goLabel()}</Button>
           </Show>
           <Show when={c().can_retry}>
-            <Button kind="primary" disabled={!!busy()} onClick={() => run("retry")}>{busy() === "retry" ? "Sending…" : c().status === "rejected" ? "Ask for approval again" : "Try again"}</Button>
+            <Button kind="primary" disabled={!!busy() || stops().length > 0} aria-describedby={stops().length ? "change-off" : undefined} onClick={() => run("retry")}>{busy() === "retry" ? "Sending…" : c().status === "rejected" ? "Ask for approval again" : "Try again"}</Button>
           </Show>
           <Show when={c().can_discard}>
             <Button kind="danger" disabled={!!busy()} onClick={() => run("discard")}>Discard</Button>

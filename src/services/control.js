@@ -210,3 +210,9 @@ export const parseControlError = (err, fallback = "Request failed.") => {
     fields,
   };
 };
+
+// "Export CSV" makes its file in the browser, so the server never sees it. When the rows are leads, the
+// download is written to the lead download log first (who, when, whose leads) and only then saved.
+export const isLeadModel = (app, model) => app === "leads" && model === "lead";
+export const recordLeadFile = async (leadIds) =>
+  unwrap(await api("/crm/downloads/", { method: "POST", body: JSON.stringify({ lead_ids: leadIds }) }));

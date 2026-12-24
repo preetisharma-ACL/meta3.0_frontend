@@ -11,6 +11,7 @@ import { scopeKey, ownScope } from "../stores/cmScope";
 import { lookupManager, managerColor } from "../stores/cmManagerMap";
 import { canWriteCampaigns } from "../stores/currentUser";
 import CampaignStatusControl from "./CampaignStatusControl";
+import PreReraLabel from "./prerera/Label";
 import {
   nodeKey,
   adAccountName,
@@ -165,7 +166,8 @@ function NotAvailablePanel(props) {
 }
 
 // ─── Main: lazy clients → projects → campaigns tree ───────────────────────────
-// Props: startDate, endDate (values; may be undefined → server 14-day default)
+// Props: startDate, endDate (values; may be undefined → server 14-day default), preRera (the
+// pre-RERA filter, or undefined for every campaign)
 export default function CMHierarchy(props) {
   const [clients, setClients] = createSignal({ loading: true, error: false, data: [] });
   const [openClients, setOpenClients] = createSignal({});
@@ -185,7 +187,7 @@ export default function CMHierarchy(props) {
   // hierarchy leaf itself doesn't carry the name (see loadCampaigns).
   const [adAccountsByProject, setAdAccountsByProject] = createSignal({});
 
-  const dateArgs = () => ({ startDate: props.startDate, endDate: props.endDate });
+  const dateArgs = () => ({ startDate: props.startDate, endDate: props.endDate, preRera: props.preRera });
 
   const loadClients = async () => {
     setClients({ loading: true, error: false, data: [] });
@@ -198,10 +200,10 @@ export default function CMHierarchy(props) {
     }
   };
 
-  // Reset and reload whenever the date window or switch scope changes.
+  // Reset and reload whenever the date window, the pre-RERA filter or the switch scope changes.
   createEffect(
     on(
-      [() => props.startDate, () => props.endDate, scopeKey],
+      [() => props.startDate, () => props.endDate, () => props.preRera, scopeKey],
       () => {
         setOpenClients({});
         setOpenProjects({});
@@ -348,7 +350,7 @@ export default function CMHierarchy(props) {
       </Show>
       <Show when={!clients().loading && !clients().error && clients().data.length === 0}>
         <div class="px-4 py-10 text-center text-sm text-gray-400 dark:text-gray-500">
-          No data in this range.
+          {props.preRera ? "No campaign in this range matches the pre-RERA filter." : "No data in this range."}
         </div>
       </Show>
 
@@ -497,6 +499,7 @@ export default function CMHierarchy(props) {
                                               >
                                                 {c.campaign_name}
                                               </A>
+                                              <PreReraLabel preRera={c.pre_rera} class="mt-1 mr-1.5" />
                                               {/* Ad account the spend came out of — a chip rather than
                                                   grey micro-text, because on a 60-row project this is
                                                   the field an operator scans for. */}
