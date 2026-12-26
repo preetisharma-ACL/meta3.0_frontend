@@ -2,6 +2,7 @@
 // scripts/verify-audience-picker.mjs can run them. No Solid, no network. The server has the final say: it
 // says in `audience` of the launch or change whether the settings are one of the library's. The words about
 // numbers, dates and addresses are in shared/words.js.
+import { leftOutOf } from "../../utils/audienceForm.js";
 import { dayText, hasPlace } from "./shared/words.js";
 
 export const NEW_WORDS = "This will be saved as a new audience";
@@ -24,11 +25,15 @@ export const arrivedCode = (v) => {
 const num = (v, d) => (Number.isFinite(Number(v)) && v !== "" && v != null ? Math.round(Number(v)) : d);
 const ids = (g) => ["interests", "behaviors"].map((k) => [...new Set((g?.[k] || []).map((i) => String(i.id)))].sort());
 const groups = (t) => [...new Set([t, ...(t?.also || [])].map(ids).filter((g) => g[0].length || g[1].length).map((g) => JSON.stringify(g)))].sort();
-const key = (t) => JSON.stringify([
-  (t?.cities || []).map((c) => `${c.key}:${num(c.radius, 17)}`).sort(),
+const spots = (t) => [
+  (t?.cities || []).map((c) => `${c.key}:${c.city_only ? 0 : num(c.radius, 17) || 17}`).sort(),
   (t?.pins || []).map((p) => `${Number(p.lat).toFixed(4)},${Number(p.lng).toFixed(4)}:${num(p.radius, 10)}`).sort(),
+  (t?.places || []).map((p) => `${p.key}:${num(p.radius, 5)}`).sort(), (t?.zips || []).map((z) => z.key).sort(),
+];
+const key = (t) => JSON.stringify([
+  spots(t), spots(leftOutOf(t)), leftOutOf(t).regions.map((r) => String(r.key)).sort(), t?.advantage_audience ? [] : [...(t?.wider || [])].sort(),
   num(t?.age_min, 25), num(t?.age_max, 65), t?.genders?.[0] || 0,
-  (t?.places || []).map((p) => `${p.key}:${num(p.radius, 5)}`).sort(), groups(t), !!t?.advantage_audience,
+  groups(t), !!t?.advantage_audience,
 ]);
 // The same audience, whatever the order and the names. It only bridges the time between typing and saving.
 export const sameSettings = (a, b) => key(a) === key(b);

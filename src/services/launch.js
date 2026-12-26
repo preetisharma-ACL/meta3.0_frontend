@@ -112,6 +112,8 @@ export const metaCities = (acct, q) => api(`${B}/meta/cities/${qs({ ad_account_i
 export const metaInterests = (acct, q) => api(`${B}/meta/interests/${qs({ ad_account_id: acct, q })}`);
 export const metaBehaviors = (acct, q) => api(`${B}/meta/behaviors/${qs({ ad_account_id: acct, q })}`);
 export const metaPlaces = (acct, q) => api(`${B}/meta/places/${qs({ ad_account_id: acct, q })}`);
+export const metaZips = (acct, q) => api(`${B}/meta/zips/${qs({ ad_account_id: acct, q })}`);
+export const metaRegions = (acct, q) => api(`${B}/meta/regions/${qs({ ad_account_id: acct, q })}`);
 export const metaLibrary = (acct, kind) => api(`${B}/meta/library/${qs({ ad_account_id: acct, kind })}`);
 
 export const STATUS_TONE = {

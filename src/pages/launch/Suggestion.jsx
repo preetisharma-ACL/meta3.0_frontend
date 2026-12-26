@@ -4,7 +4,7 @@
 // ideal CPL" fill the normal fields, which stay editable. The budget is never filled in.
 import { For, Show, createSignal } from "solid-js";
 import { CPL_SOURCE_LABEL } from "../../services/launch";
-import { alsoGroups, groupNames } from "../../utils/audienceForm";
+import { alsoGroups, blankLeftOut, cityText, groupNames, leftOutNames, leftOutOf } from "../../utils/audienceForm";
 import { Badge, Button, Field, fmtInt, fmtRs, fmtWhen, inputCls } from "../../components/crm/ui";
 
 const SOURCE = {
@@ -32,6 +32,7 @@ export default function SuggestionPanel(p) {
 
   const cities = () => (t()?.cities || []).filter((c) => !gone()["c:" + c.key]);
   const places = () => (t()?.places || []).filter((c) => !gone()["p:" + c.key]);
+  const zips = () => (t()?.zips || []).filter((z) => !gone()["z:" + z.key]);
   const interests = () => (t()?.interests || []).filter((i) => !gone()["i:" + i.id]);
   const behaviors = () => (t()?.behaviors || []).filter((i) => !gone()["b:" + i.id]);
   const also = () => alsoGroups(t()).filter((_, n) => !gone()["a:" + n]);
@@ -46,10 +47,11 @@ export default function SuggestionPanel(p) {
   const useAudience = () => {
     const x = t();
     const next = {
-      cities: cities().map((c) => ({ key: c.key, name: c.name, region: c.region, radius: c.radius })),
+      cities: cities().map((c) => ({ key: c.key, name: c.name, region: c.region, radius: c.radius, ...(c.city_only ? { city_only: true } : {}) })),
       interests: interests().map((i) => ({ id: i.id, name: i.name })),
       behaviors: behaviors().map((i) => ({ id: i.id, name: i.name })),
       places: places(), also: also(), pins: x.pins || [],          // said also when empty: what the form had before must go
+      zips: zips(), left_out: gone().out ? blankLeftOut() : leftOutOf(x), wider: [],      // "Meta may go wider" is never suggested
     };
     ["age_min", "age_max", "genders", "advantage_audience"].forEach((k) => x[k] != null && (next[k] = x[k]));
     p.onUseAudience(next);
@@ -101,7 +103,7 @@ export default function SuggestionPanel(p) {
               <For each={cities()} fallback={<span class="text-sm text-[#8f96ad]">No cities suggested.</span>}>
                 {(c) => (
                   <span class="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F7] dark:bg-[#1A2B45] px-2.5 py-1 text-sm">
-                    {c.name} · {c.radius} km <Badge tone={tag("cities", c.key)[1]}>{tag("cities", c.key)[0]}</Badge>
+                    {cityText(c, " · ")} <Badge tone={tag("cities", c.key)[1]}>{tag("cities", c.key)[0]}</Badge>
                     <button class="text-[#8f96ad] hover:text-[#990010]" title="Leave this out" onClick={() => drop("c:" + c.key)}>×</button>
                   </span>
                 )}
@@ -114,6 +116,20 @@ export default function SuggestionPanel(p) {
                   </span>
                 )}
               </For>
+              <For each={zips()}>
+                {(z) => (
+                  <span class="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F7] dark:bg-[#1A2B45] px-2.5 py-1 text-sm">
+                    PIN {z.name} <Badge tone="navy">from past campaigns</Badge>
+                    <button type="button" aria-label={`Leave out PIN code ${z.name}`} class="text-[#8f96ad] hover:text-[#990010]" title="Leave this out" onClick={() => drop("z:" + z.key)}>×</button>
+                  </span>
+                )}
+              </For>
+              <Show when={leftOutNames(t()).length && !gone().out}>
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F7] dark:bg-[#1A2B45] px-2.5 py-1 text-sm">
+                  Left out: {leftOutNames(t()).join(", ")} <Badge tone="navy">from past campaigns</Badge>
+                  <button type="button" aria-label="Don't leave these places out" class="text-[#8f96ad] hover:text-[#990010]" title="Don't use this" onClick={() => drop("out")}>×</button>
+                </span>
+              </Show>
               <Show when={t().pins?.length}>
                 <span class="inline-flex items-center gap-1.5 rounded-full bg-[#EEF2F7] dark:bg-[#1A2B45] px-2.5 py-1 text-sm">
                   {t().pins.length} map pin{t().pins.length > 1 ? "s" : ""} <Badge tone="navy">from past campaigns</Badge>
@@ -156,7 +172,7 @@ export default function SuggestionPanel(p) {
               </For>
             </div>
             <Show when={p.editable && !p.audienceLocked}>
-              <Button disabled={!!p.busy || !(cities().length || places().length || t().pins?.length)} onClick={useAudience}>Use this audience</Button>
+              <Button disabled={!!p.busy || !(cities().length || zips().length || places().length || t().pins?.length)} onClick={useAudience}>Use this audience</Button>
               <span class="ml-2 text-xs text-[#8f96ad]">Fills the audience {p.audienceAbove ? "above" : "below"}. You can still change it there.</span>
             </Show>
           </Show>

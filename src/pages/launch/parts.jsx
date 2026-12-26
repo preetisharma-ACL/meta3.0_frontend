@@ -1,9 +1,9 @@
 // Pieces shared by the launch form (LaunchEditor) and the editor of a campaign that is already in
 // Meta (LaunchChanges): the audience form with its Meta searches, and the Meta media library picker.
-import { For, Index, Show, createResource, createSignal } from "solid-js";
-import { metaBehaviors, metaCities, metaInterests, metaLibrary, metaPlaces } from "../../services/launch";
+import { For, Index, Show, createResource, createSignal, createUniqueId } from "solid-js";
+import { metaBehaviors, metaCities, metaInterests, metaLibrary, metaPlaces, metaRegions, metaZips } from "../../services/launch";
 import { Button, ErrorNote, Field, Loading, Modal, inputCls } from "../../components/crm/ui";
-import { MOST_ALSO, addAlso, dropAlso, mapLink, pinName, pointFrom, samePoint } from "../../utils/audienceForm.js";
+import { MOST_ALSO, MOST_ZIPS, WIDER, WIDER_WARNING, addAlso, dropAlso, leftOutNames, leftOutOf, mapLink, pinCodesIn, pinName, pointFrom, samePoint, withWider } from "../../utils/audienceForm.js";
 
 export function Search(p) {
   // Type to search Meta (cities, places, interests or behaviours); pick to add. With `browse`, the whole list opens
@@ -104,14 +104,15 @@ function People(p) {
   );
 }
 
-export function Audience(p) {
-  const t = () => p.f.targeting || {};
-  const change = (what, i, radius) => p.setT(what, t()[what].map((x, j) => (j === i ? { ...x, radius } : x)));
-  const drop = (what, i) => p.setT(what, t()[what].filter((_, j) => j !== i));
-  const addCity = (c) => !t().cities?.some((x) => x.key === c.key) && p.setT("cities", [...(t().cities || []), { ...c, radius: 17 }]);
-  const addPlace = (c) => !t().places?.some((x) => x.key === c.key) && p.setT("places", [...(t().places || []), { ...c, radius: 5 }]);
-  const add = (kind, i) => !t()[kind]?.some((x) => x.id === i.id) && p.setT(kind, [...(t()[kind] || []), { id: i.id, name: i.name }]);
-  const gender = () => (t().genders?.[0] === 1 ? "men" : t().genders?.[0] === 2 ? "women" : "all");
+// The places of an audience, or (`out`) the places it leaves out. `t` holds the lists, `set(kind, rows)` changes one.
+function Places(p) {
+  const t = () => p.t || {};
+  const said = (name) => (p.out ? `Leave out: ${name}` : name);
+  const change = (what, i, more) => p.set(what, t()[what].map((x, j) => (j === i ? { ...x, ...more } : x)));
+  const drop = (what, i) => p.set(what, t()[what].filter((_, j) => j !== i));
+  const addCity = (c) => !t().cities?.some((x) => x.key === c.key) && p.set("cities", [...(t().cities || []), p.out ? { ...c, radius: 0, city_only: true } : { ...c, radius: 17 }]);
+  const addPlace = (c) => !t().places?.some((x) => x.key === c.key) && p.set("places", [...(t().places || []), { ...c, radius: 5 }]);
+  const addRegion = (r) => !t().regions?.some((x) => x.key === r.key) && p.set("regions", [...(t().regions || []), { key: r.key, name: r.name }]);
   // A point from Google Maps
   const [point, setPoint] = createSignal("");
   const [pointError, setPointError] = createSignal("");
@@ -119,36 +120,87 @@ export function Audience(p) {
     const got = pointFrom(point());
     if (got.lat == null) return setPointError(got.error || "Paste a point or a Google Maps link first.");
     if (t().pins?.some((x) => samePoint(x, got))) return setPointError("This point is already there.");
-    p.setT("pins", [...(t().pins || []), { ...got, name: "", radius: 5 }]);
+    p.set("pins", [...(t().pins || []), { ...got, name: "", radius: 5 }]);
     setPoint("");
     setPointError("");
   };
-  // The next group is on screen before it holds anything, and in the form once something is picked.
-  const [adding, setAdding] = createSignal(false);
-  const also = () => t().also || [];
-  const groups = () => also().length + (adding() && also().length < MOST_ALSO ? 1 : 0);
+  // PIN codes: one or many at once. Each is asked for in Meta's list, so one that Meta does not have is said, not sent.
+  const [zip, setZip] = createSignal("");
+  const [zipSaid, setZipSaid] = createSignal("");
+  const [zipBusy, setZipBusy] = createSignal(false);
+  const addZips = async () => {
+    const { codes, bad } = pinCodesIn(zip());
+    const have = new Set((t().zips || []).map((z) => z.name));
+    const ask = codes.filter((c) => !have.has(c)).slice(0, MOST_ZIPS - have.size);
+    if (!codes.length) return setZipSaid("A PIN code has 6 digits, such as 201301.");
+    setZipBusy(true);
+    const got = [], gone = [...bad], unread = [];
+    for (let i = 0; i < ask.length; i += 5) {
+      await Promise.all(ask.slice(i, i + 5).map(async (c) => {
+        try {
+          const row = ((await metaZips(p.acct, c)).data || []).find((z) => z.name === c);
+          if (row) got.push(row); else gone.push(c);
+        } catch { unread.push(c); }
+      }));
+    }
+    const now = t().zips || [];
+    if (got.length) p.set("zips", [...now, ...got.filter((z) => !now.some((x) => x.key === z.key)).sort((a, b) => a.name.localeCompare(b.name))]);
+    setZip([...gone, ...unread].join(", "));
+    setZipSaid([
+      gone.length ? `Meta has no PIN code ${gone.join(", ")}. Check ${gone.length === 1 ? "it" : "them"}.` : "",
+      unread.length ? `${unread.join(", ")} could not be looked up just now. Press Add again.` : "",
+      have.size + codes.filter((c) => !have.has(c)).length > MOST_ZIPS ? `Up to ${MOST_ZIPS} PIN codes can be used here.` : "",
+      !ask.length ? "Already there." : "",
+    ].filter(Boolean).join(" "));
+    setZipBusy(false);
+  };
   return (
-    <div>
-      <Part label="Cities (radius in km, 17 to 80)">
-        <Search acct={p.acct} disabled={p.locked} find={metaCities} name="Cities" placeholder="Type a city, e.g. Ghaziabad" onPick={addCity}
+    <>
+      <Show when={p.out}>
+        <Part label={said("states")}>
+          <Search acct={p.acct} disabled={p.locked} find={metaRegions} name={said("states")} placeholder="Type a state, e.g. Bihar" onPick={addRegion} label={(r) => r.name} />
+          <div class="flex flex-wrap gap-2 mt-2">
+            <For each={t().regions || []}>{(r, i) => <Chip locked={p.locked} onRemove={() => drop("regions", i())}>{r.name || r.key}</Chip>}</For>
+          </div>
+        </Part>
+      </Show>
+      <Part label={p.out ? said("cities") : "Cities (radius in km, 16 to 80)"} note={p.out ? "" : "16 km is Meta's 10 miles, the smallest it takes. Tick City only for no radius."}>
+        <Search acct={p.acct} disabled={p.locked} find={metaCities} name={said("Cities")} placeholder="Type a city, e.g. Ghaziabad" onPick={addCity}
           label={(c) => `${c.name}${c.region ? ", " + c.region : ""}`} />
         <div class="flex flex-wrap gap-2 mt-2">
           <Index each={t().cities || []}>
             {(c, i) => (
               <Chip locked={p.locked} onRemove={() => drop("cities", i)}>
                 {c().name || c().key}
-                <Radius min="17" name={c().name || c().key} locked={p.locked} value={c().radius} onChange={(v) => change("cities", i, v)} />
+                <Show when={!c().city_only}><Radius min="16" name={c().name || c().key} locked={p.locked} value={c().radius} onChange={(v) => change("cities", i, { radius: v })} /></Show>
+                <label class="inline-flex items-center gap-1 text-[12.5px]">
+                  <input type="checkbox" disabled={p.locked} checked={!!c().city_only} aria-label={`${c().name || c().key}: the city only, no radius`}
+                    onChange={(e) => change("cities", i, e.currentTarget.checked ? { city_only: true, radius: 0 } : { city_only: false, radius: 17 })} />
+                  City only
+                </label>
               </Chip>
             )}
           </Index>
         </div>
       </Part>
-      <Part label="Places on the map (radius in km, 1 to 80)">
+      <Part label={said("PIN codes")} note={p.out ? "" : "For one part of a city. Don't add the city itself as well: Meta takes the city or its PIN codes, not both."}>
+        <div class="flex gap-2 max-w-[560px]">
+          <input class={inputCls} disabled={p.locked || !p.acct || zipBusy()} aria-label={said("PIN codes")} placeholder={p.acct ? "Type or paste PIN codes, e.g. 201301, 201304" : "Choose the ad account first"} value={zip()}
+            onInput={(e) => { setZip(e.currentTarget.value); setZipSaid(""); }}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (zip().trim() && !zipBusy()) addZips(); } }} />
+          <Button type="button" class="whitespace-nowrap" disabled={p.locked || !p.acct || zipBusy() || !zip().trim()} onClick={addZips}>{zipBusy() ? "Looking…" : "Add"}</Button>
+        </div>
+        <Show when={zipSaid()}><p role="alert" class="mt-1 text-[13px] text-[#990010] dark:text-red-300">{zipSaid()}</p></Show>
+        <div class="flex flex-wrap gap-2 mt-2">
+          <For each={t().zips || []}>{(z, i) => <Chip locked={p.locked} onRemove={() => drop("zips", i())}>{z.name}<Show when={z.city}><span class="text-[12.5px] text-[#5d6478] dark:text-gray-300">{z.city}</span></Show></Chip>}</For>
+        </div>
+      </Part>
+      <Part label={p.out ? said("places on the map") : "Places on the map (radius in km, 1 to 80)"}>
         <div class="flex flex-wrap gap-x-4 gap-y-2">
-          <Search class={HALF} acct={p.acct} disabled={p.locked} find={metaPlaces} name="Places on the map" placeholder="A sector, colony or landmark, e.g. Sector 150 Noida" onPick={addPlace}
+          <Search class={HALF} acct={p.acct} disabled={p.locked} find={metaPlaces} name={said("Places on the map")} placeholder="A sector, colony or landmark, e.g. Sector 150 Noida" onPick={addPlace}
             label={(c) => `${c.name}${[c.city, c.region].filter((x) => x && x !== c.name).map((x) => ", " + x).join("")}`} />
           <div class={`${HALF} flex gap-2`}>
-            <input class={inputCls} disabled={p.locked} aria-label="A point from Google Maps" placeholder="Or paste a point or link from Google Maps" value={point()}
+            <input class={inputCls} disabled={p.locked} aria-label={said("A point from Google Maps")} placeholder="Or paste a point or link from Google Maps" value={point()}
               onInput={(e) => { setPoint(e.currentTarget.value); setPointError(""); }}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addPoint(); } }} />
             <Button type="button" class="whitespace-nowrap" disabled={p.locked || !point().trim()} onClick={addPoint}>Add pin</Button>
@@ -160,7 +212,7 @@ export function Audience(p) {
             {(c, i) => (
               <Chip locked={p.locked} onRemove={() => drop("places", i)}>
                 {[c().name || c().key, c().city].filter(Boolean).join(", ")}
-                <Radius min="1" name={c().name || c().key} locked={p.locked} value={c().radius} onChange={(v) => change("places", i, v)} />
+                <Radius min="1" name={c().name || c().key} locked={p.locked} value={c().radius} onChange={(v) => change("places", i, { radius: v })} />
                 <OnMap at={c()} name={c().name || c().key} />
               </Chip>
             )}
@@ -169,13 +221,44 @@ export function Audience(p) {
             {(c, i) => (
               <Chip locked={p.locked} onRemove={() => drop("pins", i)}>
                 {pinName(c(), i, t().pins.length)}
-                <Radius min="1" name={pinName(c(), i, t().pins.length)} locked={p.locked} value={c().radius} onChange={(v) => change("pins", i, v)} />
+                <Radius min="1" name={pinName(c(), i, t().pins.length)} locked={p.locked} value={c().radius} onChange={(v) => change("pins", i, { radius: v })} />
                 <OnMap at={c()} name={pinName(c(), i, t().pins.length)} />
               </Chip>
             )}
           </Index>
         </div>
       </Part>
+    </>
+  );
+}
+
+export function Audience(p) {
+  const t = () => p.f.targeting || {};
+  const drop = (what, i) => p.setT(what, t()[what].filter((_, j) => j !== i));
+  const add = (kind, i) => !t()[kind]?.some((x) => x.id === i.id) && p.setT(kind, [...(t()[kind] || []), { id: i.id, name: i.name }]);
+  const gender = () => (t().genders?.[0] === 1 ? "men" : t().genders?.[0] === 2 ? "women" : "all");
+  const warnId = createUniqueId();
+  const housing = () => p.f.ad_category === "HOUSING";
+  // The places left out are on screen when there are any, or when somebody asks for them.
+  const [leaving, setLeaving] = createSignal(false);
+  const leftOut = () => leftOutNames(t()).length > 0;
+  // The next group is on screen before it holds anything, and in the form once something is picked.
+  const [adding, setAdding] = createSignal(false);
+  const also = () => t().also || [];
+  const groups = () => also().length + (adding() && also().length < MOST_ALSO ? 1 : 0);
+  return (
+    <div>
+      <Places t={t()} set={p.setT} acct={p.acct} locked={p.locked} />
+      <Show when={leaving() || leftOut()} fallback={<Show when={!p.locked}><div class="mb-3"><Button type="button" onClick={() => setLeaving(true)}>Leave out places</Button></div></Show>}>
+        <div class="mb-3 rounded-lg border border-[#e3e5ee] dark:border-gray-600 p-3" role="group" aria-label="Places left out">
+          <p class="text-[14px] font-semibold">Places left out</p>
+          <p class="text-[12.5px] text-[#5d6478] dark:text-gray-400 mb-2">Nobody in these places sees the ads.</p>
+          <Places out t={leftOutOf(t())} set={(kind, rows) => p.setT("left_out", { ...leftOutOf(t()), [kind]: rows })} acct={p.acct} locked={p.locked} />
+          <Show when={!p.locked && !leftOut()}>
+            <button type="button" class="text-[13px] font-semibold underline text-[#5d6478] dark:text-gray-300" onClick={() => setLeaving(false)}>Close</button>
+          </Show>
+        </div>
+      </Show>
       <div class="grid sm:grid-cols-4 gap-x-4">
         <Field label="Age from">
           <input class={inputCls} type="number" min="18" max="65" disabled={p.locked} value={t().age_min} onInput={(e) => p.setT("age_min", Number(e.currentTarget.value))} />
@@ -196,6 +279,24 @@ export function Audience(p) {
           </label>
         </Field>
       </div>
+      <Show when={!t().advantage_audience}>
+        <Part label="Meta may go wider on (off unless you tick it)">
+          <div class="flex flex-wrap gap-x-5 gap-y-1">
+            <For each={WIDER}>
+              {([k, word]) => (
+                <label class="inline-flex items-center gap-2 py-1 text-sm">
+                  <input type="checkbox" disabled={p.locked || (housing() && k !== "geo")} checked={(t().wider || []).includes(k) && !(housing() && k !== "geo")} aria-describedby={warnId}
+                    onChange={(e) => p.setT("wider", withWider(t().wider, k, e.currentTarget.checked))} />
+                  {word}
+                </label>
+              )}
+            </For>
+          </div>
+          <p id={warnId} class={`text-[13px] ${(t().wider || []).length ? "font-semibold text-[#990010] dark:text-red-300" : "text-[#5d6478] dark:text-gray-400"}`}>
+            {WIDER_WARNING}{housing() ? " In the Housing category every age and gender is reached already." : ""}
+          </p>
+        </Part>
+      </Show>
       <Part label="Interests and behaviours (optional)" note="A person needs at least one of these.">
         <People g={t()} name="First group" acct={p.acct} locked={p.locked} onAdd={add} onDrop={drop} />
       </Part>

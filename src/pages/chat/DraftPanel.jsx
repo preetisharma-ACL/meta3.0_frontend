@@ -14,7 +14,7 @@ import { For, Show, createEffect, createMemo, createSignal, onMount } from "soli
 import { Badge, Card, currentRole, fmtRs } from "../../components/crm/ui";
 import { STATUS_TONE, saveLaunch } from "../../services/launch";
 import { mediaUrl } from "../../services/chat";
-import { alsoGroups, groupNames, hasPlace } from "../../utils/audienceForm";
+import { alsoGroups, cityText, groupNames, hasPlace, leftOutNames, widerText } from "../../utils/audienceForm";
 import Checklist from "../launch/Checklist";
 import PrelaunchList, { PreviewBanner } from "../launch/Prelaunch";
 import LeadFormPreview from "../launch/LeadFormPreview";
@@ -150,15 +150,20 @@ export default function DraftPanel(props) {
           <Show when={hasPlace(t())} fallback={<p class="text-sm text-[#8f96ad]">No city chosen yet.</p>}>
             <div class="flex flex-wrap gap-1.5">
               <For each={[...(t().cities || []), ...(t().places || [])]}>
-                {(c) => <span class="rounded-full bg-[#e7f0ff] dark:bg-[#0866ff]/20 px-2.5 py-0.5 text-xs">{c.name || c.key} · {c.radius} km</span>}
+                {(c) => <span class="rounded-full bg-[#e7f0ff] dark:bg-[#0866ff]/20 px-2.5 py-0.5 text-xs">{cityText(c, " · ")}</span>}
+              </For>
+              <For each={t().zips || []}>
+                {(z) => <span class="rounded-full bg-[#e7f0ff] dark:bg-[#0866ff]/20 px-2.5 py-0.5 text-xs">PIN {z.name}</span>}
               </For>
               <Show when={(t().pins || []).length}>
                 <span class="rounded-full bg-[#e7f0ff] dark:bg-[#0866ff]/20 px-2.5 py-0.5 text-xs">{t().pins.length} map pin{t().pins.length > 1 ? "s" : ""}</span>
               </Show>
             </div>
+            <Show when={leftOutNames(t()).length}><p class="mt-1.5 text-sm">Left out: {leftOutNames(t()).join(", ")}</p></Show>
             <p class="mt-1.5 text-sm">
               Ages {t().age_min ?? 25} to {t().age_max ?? 65} · {GENDER(t().genders)}
               <Show when={t().advantage_audience}> · Advantage+ audience on</Show>
+              <Show when={widerText(t())}> · Meta may go wider on {widerText(t())}</Show>
             </p>
             <Show when={groupNames(t()).length}>
               <div class="mt-1.5 flex flex-wrap gap-1.5">

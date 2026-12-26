@@ -22,7 +22,7 @@ import MetaAdPreview from "./meta/MetaAdPreview";
 import useActiveSection from "./meta/useActiveSection";
 import { CARD_PAD, SECTION_H, MUTE, INK, BTN_GHOST, BTN_SECONDARY } from "./meta/metaStyle";
 import { MonitorCard, SplitCard } from "./SafetyCards";
-import { blankAudience, hasPlace, peopleText, placesText } from "../../utils/audienceForm";
+import { blankAudience, hasPlace, leftOutNames, leftOutOf, peopleText, placesText, widerText } from "../../utils/audienceForm";
 import GrowthOptions from "./GrowthOptions";
 import SuggestionPanel from "./Suggestion";
 import AskIdealCpl from "../../components/cpl/AskIdealCpl";
@@ -193,6 +193,8 @@ export default function LaunchEditor(props) {
       setT("cities", fields.geo.value.cities || []);
       setT("pins", fields.geo.value.pins || []);
       setT("places", fields.geo.value.places || []);
+      setT("zips", fields.geo.value.zips || []);
+      setT("left_out", leftOutOf(fields.geo.value));
       next.geo = fields.geo;
     }
     // Ages: the form shows 25–60 by default, so "empty" is read from the saved draft, not the form.
@@ -420,7 +422,7 @@ export default function LaunchEditor(props) {
     const t = f.targeting || {};
     if (!hasPlace(t)) return "No cities yet";
     const who = t.genders?.[0] === 1 ? "men" : t.genders?.[0] === 2 ? "women" : "all genders";
-    return `${placesText(t, false)} · ages ${t.age_min} to ${t.age_max} · ${who} · ${peopleText(t) || "0 interests"}`;
+    return `${placesText(t, false)} · ages ${t.age_min} to ${t.age_max} · ${who} · ${peopleText(t) || "0 interests"}${leftOutNames(t).length ? ` · left out: ${leftOutNames(t).join(", ")}` : ""}${widerText(t) ? ` · Meta may go wider on ${widerText(t)}` : ""}`;
   };
   const suggestion = () => (
     <SuggestionPanel l={l()} f={f} set={set} opts={o()} project={project()} acct={acct()} busy={busy()}

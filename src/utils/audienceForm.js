@@ -4,15 +4,20 @@
 //
 //   interests, behaviors   the first group: a person needs at least one of them
 //   also                   up to 3 more groups they must match as well: [{ interests: [], behaviors: [] }]
-//   cities                 by Meta's key, 17 to 80 km
+//   cities                 by Meta's key, 16 to 80 km (16 km goes to Meta as 10 miles), or { city_only: true, radius: 0 }
+//   zips                   PIN codes, by Meta's key: [{ key: "IN:411001", name: "411001", city, region, ... }]
+//   left_out               { regions, cities, zips, places, pins }: nobody there sees the ads
+//   wider                  some of "age", "gender", "geo": Meta may go beyond these. Never with Advantage+
 //   places                 a sector, colony or landmark, by Meta's key, 1 to 80 km
 //   pins                   a point (latitude, longitude), 1 to 80 km
 export const MOST_ALSO = 3;
+export const blankLeftOut = () => ({ regions: [], cities: [], zips: [], places: [], pins: [] });
 export const blankAudience = () => ({
-  cities: [], places: [], pins: [], interests: [], behaviors: [], also: [], genders: [], age_min: 25, age_max: 60, advantage_audience: false,
+  cities: [], zips: [], places: [], pins: [], left_out: blankLeftOut(), interests: [], behaviors: [], also: [], genders: [], age_min: 25, age_max: 60,
+  advantage_audience: false, wider: [],
 });
-export const hasPlace = (t) => !!(t?.cities?.length || t?.places?.length || t?.pins?.length);
-export const NO_PLACE = "Add at least one city, place or map pin.";
+export const hasPlace = (t) => !!(t?.cities?.length || t?.zips?.length || t?.places?.length || t?.pins?.length);
+export const NO_PLACE = "Add at least one city, PIN code, place or map pin.";
 
 const count = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const names = (rows) => (rows || []).map((i) => i.name || i.id).filter(Boolean);
@@ -27,9 +32,39 @@ export const peopleText = (t) => [t, ...alsoGroups(t)].map((g, i) => {
 }).filter(Boolean).join(", ");
 // "Gurugram +25 km, Sector 62 +3 km, 1 map pin"
 export const placesText = (t, km = true) => [
-  ...[...(t?.cities || []), ...(t?.places || [])].map((c) => `${c.name || c.key}${km && c.radius ? ` +${c.radius} km` : ""}`),
+  ...(t?.cities || []).map((c) => (km ? cityText(c) : c.name || c.key)),
+  ...(t?.places || []).map((c) => `${c.name || c.key}${km && c.radius ? ` +${c.radius} km` : ""}`),
+  ...zipsText(t),
   ...(t?.pins?.length ? [count(t.pins.length, "map pin")] : []),
 ].join(", ");
+
+// "Pune +25 km", "Pune, the city only"
+export const cityText = (c, plus = " +") => `${c?.name || c?.key || "A city"}${c?.city_only ? ", the city only" : c?.radius ? `${plus}${c.radius} km` : ""}`;
+// ["PIN 411001"], ["12 PIN codes"] or []
+const zipsText = (t) => { const z = t?.zips || []; return !z.length ? [] : z.length === 1 ? [`PIN ${z[0].name}`] : [count(z.length, "PIN code")]; };
+
+// ── Places left out ──────────────────────────────────────────────────────────
+export const leftOutOf = (t) => ({ ...blankLeftOut(), ...(t?.left_out || {}) });
+export const leftOutNames = (t) => {
+  const o = leftOutOf(t);
+  return [...o.regions.map((r) => r.name || "A state"), ...o.cities.map((c) => cityText(c)), ...o.zips.map((z) => `PIN ${z.name}`),
+    ...o.places.map((p) => `${p.name || "A place"} +${p.radius} km`), ...o.pins.map((p) => `Map pin +${p.radius} km`)];
+};
+
+// ── Meta may go wider, without Advantage+ ────────────────────────────────────
+export const WIDER = [["age", "Age"], ["gender", "Gender"], ["geo", "Place"]];
+export const WIDER_WARNING = "Leads may come from outside the audience you chose.";
+export const widerText = (t) => (t?.advantage_audience ? "" : WIDER.filter(([k]) => (t?.wider || []).includes(k)).map(([, w]) => w.toLowerCase()).join(", ").replace(/, ([^,]*)$/, " and $1"));
+export const withWider = (wider, k, on) => WIDER.map(([x]) => x).filter((x) => (x === k ? on : (wider || []).includes(x)));
+
+// ── PIN codes, typed or pasted ───────────────────────────────────────────────
+export const MOST_ZIPS = 200;
+// { codes: every whole PIN code in the text, once; bad: what looks like one and isn't }
+export const pinCodesIn = (text) => {
+  const bits = String(text ?? "").replace(/(?<!\d)(\d{3})[ \t](\d{3})(?!\d)/g, "$1$2").split(/[^\w]+/).filter(Boolean);
+  const good = (b) => /^[1-9]\d{5}$/.test(b);
+  return { codes: [...new Set(bits.filter(good))], bad: [...new Set(bits.filter((b) => /\d/.test(b) && !good(b)))] };
+};
 
 // ── The groups people must also match ────────────────────────────────────────
 const holds = (g) => !!(g?.interests?.length || g?.behaviors?.length);

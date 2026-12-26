@@ -7,8 +7,9 @@
 // (apps/launch/services.py clean_targeting, apps/launch/tests.py).
 
 import { readFileSync } from "node:fs";
-import { MOST_ALSO, NO_PLACE, addAlso, alsoGroups, blankAudience, dropAlso, groupNames, hasPlace, mapLink, peopleText, pinName, placesText, pointFrom, samePoint } from "../src/utils/audienceForm.js";
+import { MOST_ALSO, NO_PLACE, WIDER_WARNING, addAlso, alsoGroups, blankAudience, cityText, dropAlso, groupNames, hasPlace, leftOutNames, leftOutOf, mapLink, peopleText, pinCodesIn, pinName, placesText, pointFrom, samePoint, widerText, withWider } from "../src/utils/audienceForm.js";
 import { describeValue, canFill } from "../src/pages/launch/launchFixes.js";
+import { sameSettings } from "../src/components/audiences/pickerLogic.js";
 import { formProblem, settingsOf } from "../src/components/audiences/shared/words.js";
 
 let failures = 0;
@@ -22,7 +23,7 @@ const I = (id, name = `n${id}`) => ({ id, name });
 
 console.log("\nWhat counts as a place");
 is("a city, a place or a pin; not nothing", [{ cities: [1] }, { places: [1] }, { pins: [1] }, {}, null, blankAudience()].map(hasPlace), [true, true, true, false, false, false]);
-is("the words", NO_PLACE, "Add at least one city, place or map pin.");
+is("the words", NO_PLACE, "Add at least one city, PIN code, place or map pin.");
 check("two forms never share a list", blankAudience().also !== blankAudience().also);
 is("a place alone is enough for the library", formProblem({ places: [{ key: "7" }] }), "");
 is("filled by itself only when there is no place at all", [{}, { places: [{ key: "7" }] }].map((t) => canFill("geo", { value: { cities: [1] } }, { targeting: t })), [true, false]);
@@ -70,12 +71,34 @@ const rows = settingsOf(t);
 is("the settings to read", rows.map((r) => r.label), ["Places", "Age", "Gender", "Interests", "or Behaviours", "Must also match", "Advantage+ audience"]);
 is("an audience without any of it reads as before", settingsOf({ cities: t.cities }).map((r) => r.label), ["Places", "Age", "Gender", "Interests", "Advantage+ audience"]);
 
+console.log("\nThe five settings of 26 Dec 2026");
+const PUNE = { key: "5", name: "Pune", radius: 0, city_only: true }, ZIP = { key: "IN:411001", name: "411001", city: "Pune" }, OUT = { regions: [{ key: "1739", name: "Bihar" }] };
+is("off and empty in a new form", [blankAudience().wider, blankAudience().zips, leftOutNames(blankAudience())], [[], [], []]);
+is("a PIN code alone is a place; a place left out is not", [hasPlace({ zips: [ZIP] }), hasPlace({ left_out: OUT })], [true, false]);
+is("a city without a radius", [cityText(PUNE), cityText({ name: "Pune", radius: 25 }), cityText({ name: "Pune", radius: 25 }, " · ")], ["Pune, the city only", "Pune +25 km", "Pune · 25 km"]);
+is("the places in words", [placesText({ cities: [PUNE], zips: [ZIP] }), placesText({ zips: [ZIP, ZIP] })], ["Pune, the city only, PIN 411001", "2 PIN codes"]);
+is("PIN codes out of a pasted text", pinCodesIn("201301, 201304\n2013 05 201301 / 411 001; 12345 near metro"), { codes: ["201301", "201304", "411001"], bad: ["2013", "05", "12345"] });
+is("one written with a space after another one", pinCodesIn("201014, 999999 201 015").codes, ["201014", "999999", "201015"]);
+is("nothing to find", pinCodesIn("Noida"), { codes: [], bad: [] });
+is("all kinds of places left out", leftOutNames({ left_out: { ...OUT, cities: [PUNE], zips: [ZIP], places: [{ name: "Sector 62", radius: 3 }], pins: [{ radius: 4 }] } }), ["Bihar", "Pune, the city only", "PIN 411001", "Sector 62 +3 km", "Map pin +4 km"]);
+is("every list is there to add to", Object.keys(leftOutOf({ left_out: OUT })), ["regions", "cities", "zips", "places", "pins"]);
+is("wider, one by one", [withWider([], "geo", true), withWider(["geo"], "age", true), withWider(["age", "geo"], "age", false)], [["geo"], ["age", "geo"], ["geo"]]);
+is("wider in words, and never with Advantage+", [widerText({ wider: ["geo", "age", "gender"] }), widerText({ wider: ["gender"] }), widerText({ wider: ["age"], advantage_audience: true }), widerText({})], ["age, gender and place", "gender", "", ""]);
+check("the warning is plain", WIDER_WARNING === "Leads may come from outside the audience you chose.");
+const five = settingsOf({ cities: [PUNE], zips: [ZIP], left_out: OUT, wider: ["age"] });
+is("the settings to read", five.map((r) => r.label), ["Places", "Left out", "Age", "Gender", "Interests", "Advantage+ audience", "Meta may go wider"]);
+check("with the warning", five.at(-1).items[0].includes(WIDER_WARNING));
+const same = { cities: [{ key: "5", radius: 17 }], age_min: 25, age_max: 60 };
+is("each of them is another audience", [{ ...same, cities: [PUNE] }, { ...same, zips: [ZIP] }, { ...same, left_out: OUT }, { ...same, wider: ["age"] }].map((x) => sameSettings(same, x)), [false, false, false, false]);
+check("empty ones change nothing", sameSettings(same, { ...same, zips: [], left_out: { regions: [], cities: [] }, wider: [] }));
+
 console.log("\nThe screens");
 const parts = src("../src/pages/launch/parts.jsx");
-for (const what of ["metaBehaviors", "metaPlaces", "pointFrom", "addAlso", "Must also match"]) check(`the form has ${what}`, parts.includes(what));
+for (const what of ["metaZips", "metaRegions", "City only", "Leave out places", "WIDER_WARNING", "withWider", "metaBehaviors", "metaPlaces", "pointFrom", "addAlso", "Must also match"]) check(`the form has ${what}`, parts.includes(what));
 const used = src("../src/pages/launch/Suggestion.jsx");
-check("a suggestion says places, behaviours and groups also when it has none", /places: places\(\), also: also\(\), pins: x\.pins \|\| \[\]/.test(used) && used.includes("behaviors: behaviors()"));
+check("a suggestion says places, behaviours and groups also when it has none", /places: places\(\), also: also\(\), pins: x\.pins \|\| \[\]/.test(used) && /zips: zips\(\), left_out: [^\n]*wider: \[\]/.test(used) && used.includes("behaviors: behaviors()"));
 for (const f of ["CreatePage", "LaunchEditor", "LaunchChanges"]) check(`${f} starts from the shared empty form`, src(`../src/pages/launch/${f}.jsx`).includes("blankAudience()"));
+for (const f of ["CreatePage", "LaunchEditor"]) check(`${f} fills PIN codes and places left out from the last launch`, /"zips", fields/.test(src(`../src/pages/launch/${f}.jsx`)) && /"left_out", leftOutOf\(fields/.test(src(`../src/pages/launch/${f}.jsx`)));
 check("the chat's panel shows them", /alsoGroups\(t\(\)\)/.test(src("../src/pages/chat/DraftPanel.jsx")));
 
 console.log(failures ? `\n${failures} check(s) FAILED.` : "\nAll audience form checks passed.");

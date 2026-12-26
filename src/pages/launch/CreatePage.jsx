@@ -35,7 +35,7 @@ import LaunchPanel from "../../components/prerera/LaunchPanel";
 import { Audience } from "./parts";
 import AudiencePicker, { useArrivingAudience, useAudience } from "../../components/audiences/AudiencePicker";
 import { MUST_PICK_MODE } from "../../components/audiences/pickerLogic";
-import { blankAudience, hasPlace } from "../../utils/audienceForm";
+import { blankAudience, hasPlace, leftOutOf } from "../../utils/audienceForm";
 import AboutChip from "../../components/kb/AboutChip";
 import MetaShell, { AajneetiMark } from "./meta/MetaShell";
 import MetaAdPreview from "./meta/MetaAdPreview";
@@ -381,6 +381,8 @@ export default function CreatePage(props) {
       setF("targeting", "cities", fields.geo.value.cities || []);
       setF("targeting", "pins", fields.geo.value.pins || []);
       setF("targeting", "places", fields.geo.value.places || []);
+      setF("targeting", "zips", fields.geo.value.zips || []);
+      setF("targeting", "left_out", leftOutOf(fields.geo.value));
       next.geo = fields.geo;
       keys.push("targeting");
     }
