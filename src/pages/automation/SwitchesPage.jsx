@@ -4,6 +4,7 @@ import { deleteOverride, getSwitches, setGlobalSwitches, setOverride } from "../
 import { refreshAutomationPending } from "../../stores/automationPending";
 import { Badge, Button, Card, Empty, ErrorNote, Field, Loading, PageHeader, Table, currentRole, inputCls, useToast } from "../../components/crm/ui";
 import PickSwitch from "../audiences/PickSwitch";
+import MetaStopCard from "../../components/meta/MetaStopCard";
 
 const modeLabel = (modes, v) => modes?.find((m) => m.value === v)?.label ?? v;
 
@@ -62,6 +63,7 @@ export default function SwitchesPage() {
   return (
     <div class="px-4 sm:px-6 lg:px-8 py-6">
       <PageHeader title="Switches" sub="Choose what the system may do on its own. A campaign setting wins over its client's, and a client's wins over everyone's. Turn on Highest volume for a client who wants as many leads as possible: good campaigns then go up 10% at a time without asking, and the account manager gets the funds needed for the next 12 hours." />
+      <MetaStopCard />
       <ErrorNote error={data.error} />
       <Show when={!data.loading || data()} fallback={<Loading />}>
         <Card class="p-5 mb-4">
@@ -86,7 +88,7 @@ export default function SwitchesPage() {
             </div>
             <Show when={isAdmin}>
               <Button kind={g().kill_switch ? "green" : "danger"} onClick={() => saveGlobal({ kill_switch: !g().kill_switch })}>
-                {g().kill_switch ? "Turn automatic changes back on" : "Stop everything"}
+                {g().kill_switch ? "Turn automatic changes back on" : "Stop automatic changes"}
               </Button>
             </Show>
           </div>

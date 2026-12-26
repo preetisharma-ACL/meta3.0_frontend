@@ -208,7 +208,7 @@
         "campaign_manager"
       ],
       "short": "Live campaigns that are risky on money or cost per lead, sorted into three columns: Decide now, Act today and Keep an eye. Only admins decide on a stopped campaign. Coordination sees every client; a campaign manager sees only their own.",
-      "body": "## What it's for\nBudget Guard is the overspend alarm. Most days it does not trip, so this board also watches every running campaign for early trouble.\n\n## The three columns\n- **Decide now**: campaigns the guard has stopped. An admin must let it run or keep it stopped.\n- **Act today**: losing money now, for example high CPL over the last 3 days or spend with no leads.\n- **Keep an eye**: not urgent yet, such as close to the spend limit.\n\n## What you can do\n- Open a card, choose a quick reason or type one, and confirm the action.\n- **History →** shows old decisions on campaigns the guard stopped. Only admins can open it.\n\n## Good to know\n- Cards leave the board by themselves once fixed or paused.\n- Starting thresholds: ₹1,000 spent today with no lead, CPL over the last 3 days, and 80% of the limit. They are server settings, so ask the developer to change them.\n- **Pause**, **Let it run** and **Restore** still need Meta writes to be switched on. **Raise limit** sends nothing to Meta.",
+      "body": "## What it's for\nBudget Guard is the overspend alarm. Most days it does not trip, so this board also watches every running campaign for early trouble.\n\n## The three columns\n- **Decide now**: campaigns the guard has stopped. An admin must let it run or keep it stopped.\n- **Act today**: losing money now, for example high CPL over the last 3 days or spend with no leads. A Budget Guard warning on an ad account set to **Only warns** is here too: nothing was changed, so a person must act.\n- **Keep an eye**: not urgent yet, such as close to the spend limit.\n\n## What you can do\n- Open a card, choose a quick reason or type one, and confirm the action.\n- **History →** shows old decisions on campaigns the guard stopped. Only admins can open it.\n\n## Good to know\n- Cards leave the board by themselves once fixed or paused.\n- Starting thresholds: ₹1,000 spent today with no lead, CPL over the last 3 days, and 80% of the limit. They are server settings, so ask the developer to change them.\n- **Pause**, **Let it run** and **Restore** still need Meta writes to be switched on. **Raise limit** sends nothing to Meta.",
       "related": [
         "approvals",
         "budget-guard-admin",
@@ -1084,7 +1084,7 @@
         "accounts"
       ],
       "short": "Every Meta ad account, its status, balance and campaigns, and which client uses it. Two tabs: Ad accounts, and Account ↔ client.",
-      "body": "## The two tabs\n- **Ad accounts**: each account's status (active or disabled), balance, live daily budget and campaigns. Admins set **Auto-adjust** and the **Top-up time** here.\n- **Account ↔ client**: which client each ad account belongs to.\n\n## Good to know\nSwitching Auto-adjust off needs a one-line reason. The budget job then suggests changes instead of making them.",
+      "body": "## The two tabs\n- **Ad accounts**: each account's status (active or disabled), balance, live daily budget and campaigns. Admins set **Auto-adjust** and the **Top-up time** here.\n- **Account ↔ client**: which client each ad account belongs to.\n\n## Budget Guard on one account (admins)\n- **Acts**: Budget Guard may cut a budget and pause a campaign by itself.\n- **Only warns**: Budget Guard changes nothing. It warns the admin who switched it on and the campaign manager. Nothing automatic can change this account, so a person approves every change.\n- **Changes made** lists every change on that account: who approved it, the old value and the new value.\n\n## Good to know\n- Switching Auto-adjust off needs a one-line reason. The budget job then suggests changes instead of making them.\n- **Real changes on** next to a name means changes made in META 3.0 really go to Meta for that account.",
       "related": [
         "budget-control-log",
         "account-funding"
@@ -1162,7 +1162,7 @@
         "campaign_manager"
       ],
       "short": "Choose whether automation pauses campaigns and raises budgets on its own (Automatic) or waits for a person (Ask me first). Set it for everyone, then per client and per campaign. The kill switch stops every automatic change at once.",
-      "body": "## Good to know\n- Pausing is Automatic by default; budget increases are Ask me first. Only an admin can change the setting for everyone and the kill switch.\n- Ask-me-first actions wait in Inbox ▸ Approvals.",
+      "body": "## Good to know\n- Pausing is Automatic by default; budget increases are Ask me first. Only an admin can change the setting for everyone and the kill switch.\n- Ask-me-first actions wait in Inbox ▸ Approvals.\n- An ad account set to **Only warns** never gets an automatic change, whatever is chosen here.\n\n## Stop all changes to Meta (admins)\nThe first card shows which ad accounts can be changed on Meta. Press **Stop all changes to Meta**, then **Stop now**, and nothing more is sent for any account. Running campaigns keep running. **Start again** asks for a reason.",
       "related": [
         "rules",
         "approvals-ai"
@@ -1297,7 +1297,7 @@
         "admin"
       ],
       "short": "The overspend alarm. A campaign is stopped when a daily budget is set above the cap, when its spend for the day passes the daily limit, or when its objective is not lead generation. It stays stopped until an admin approves or rejects it. The day-to-day board is on Inbox ▸ Approvals ▸ Budget Guard.",
-      "body": "## Good to know\nEvery decision needs a reason, which is kept as the audit trail.",
+      "body": "## Good to know\n- Every decision needs a reason, which is kept as the audit trail.\n- On an ad account set to **Only warns** (Campaigns ▸ Ad accounts), Budget Guard stops nothing. It sends a warning, and the campaign shows under **Act today** on the board.",
       "related": [
         "budget-guard-board"
       ],

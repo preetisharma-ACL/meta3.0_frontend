@@ -10,6 +10,7 @@ import { showNotice } from "../../../components/common/NoticeToast";
 import { errorMessage } from "../../../utils/apiErrors";
 import { Modal } from "../../../components/crm/ui";
 import AboutChip from "../../../components/kb/AboutChip";
+import ApprovedChanges from "../../../components/meta/ApprovedChanges";
 
 // Meta's account_status codes: 1 = Active, anything else = Disabled/Suspended
 // (2 disabled, 3 unsettled, 7/8/9/100/101/… all unusable). Treat it as a binary.
@@ -133,6 +134,10 @@ export default function AdAccounts() {
         is_prepay_account:   a.is_prepay_account,
         balance_synced_at:   a.balance_synced_at ?? null,
         live_daily_budget:   a.live_daily_budget ?? null,
+        // Budget Guard "only warn, never act" and "can this account be changed on Meta" (26 Dec 2026)
+        guard_warn_only:     a.guard_warn_only,
+        guard_warn_to_name:  a.guard_warn_to_name || "",
+        meta_changes_on:     a.meta_changes_on === true,
       }));
 
       setAllAccounts(trimmed);
@@ -201,6 +206,9 @@ export default function AdAccounts() {
               is_prepay_account: row.is_prepay_account ?? a.is_prepay_account,
               balance_synced_at: row.balance_synced_at ?? a.balance_synced_at,
               live_daily_budget: row.live_daily_budget ?? a.live_daily_budget,
+              guard_warn_only: row.guard_warn_only ?? a.guard_warn_only,
+              guard_warn_to_name: row.guard_warn_to_name ?? a.guard_warn_to_name,
+              meta_changes_on: row.meta_changes_on ?? a.meta_changes_on,
             }
           : a,
       ),
@@ -237,7 +245,30 @@ export default function AdAccounts() {
     }
   };
 
-  const colCount = () => 6 + (hasWallet() ? 1 : 0) + (hasBudgetFields() ? 1 : 0) + (admin() && hasBudgetFields() ? 2 : 0);
+  // Budget Guard on one account: acts (the default) or only warns. Letting it act again asks why.
+  const hasGuardField = createMemo(() => allAccounts().some((a) => a.guard_warn_only !== undefined));
+  const [guardFor, setGuardFor] = createSignal(null); // { account, warnOnly } being changed
+  const [guardReason, setGuardReason] = createSignal("");
+  const [changesFor, setChangesFor] = createSignal(null);
+  const saveGuard = async () => {
+    const { account, warnOnly } = guardFor();
+    setPatching(account.id);
+    try {
+      const body = { guard_warn_only: warnOnly };
+      if (guardReason().trim()) body.reason = guardReason().trim();
+      mergeRow(await patchAdAccountBudgetControl(account.id, body));
+      setGuardFor(null);
+      showNotice(warnOnly
+        ? `Budget Guard now only warns on ${account.name}. A person approves every change.`
+        : `Budget Guard may act on ${account.name} again.`);
+    } catch (err) {
+      showNotice(errorMessage(err, "Couldn't change the setting."), "warn");
+    } finally {
+      setPatching(null);
+    }
+  };
+
+  const colCount = () => (admin() && hasGuardField() ? 1 : 0) + 6 + (hasWallet() ? 1 : 0) + (hasBudgetFields() ? 1 : 0) + (admin() && hasBudgetFields() ? 2 : 0);
 
   // The "Viewing" switcher rides on every GET (api.js); re-read on a switch.
   createEffect(on(scopeKey, () => {
@@ -484,6 +515,9 @@ export default function AdAccounts() {
               </Show>
               <Show when={admin() && hasBudgetFields()}>
                 <th class="p-3 text-left whitespace-nowrap" title="When on, Budget control may cut or stretch this account's budgets. When off, it only suggests, with an Apply button.">Auto-adjust</th>
+                <Show when={hasGuardField()}>
+                  <th class="p-3 text-left whitespace-nowrap" title="Acts: it may cut a budget and pause a campaign by itself. Only warns: it changes nothing, and a person approves every change on this account.">Budget Guard</th>
+                </Show>
                 <th class="p-3 text-left whitespace-nowrap" title="When the next top-up usually lands. Blank = the default (10:00).">Top-up time</th>
               </Show>
               <th class="p-3 text-right whitespace-nowrap" />
@@ -547,6 +581,11 @@ export default function AdAccounts() {
                         <span class="text-purple-700 dark:text-gray-300 font-medium">
                           {account.name}
                         </span>
+                        <Show when={account.meta_changes_on}>
+                          <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-[#990010]/10 text-[#990010] dark:bg-red-500/20 dark:text-red-200 whitespace-nowrap" title="Changes made here really go to Meta for this account">
+                            Real changes on
+                          </span>
+                        </Show>
                       </div>
                     </td>
 
@@ -621,6 +660,27 @@ export default function AdAccounts() {
                           </span>
                         </button>
                       </td>
+                      <Show when={hasGuardField()}>
+                        <td class="p-3 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            disabled={patching() === account.id}
+                            onClick={() => { setGuardReason(""); setGuardFor({ account, warnOnly: !account.guard_warn_only }); }}
+                            aria-label={`Budget Guard on ${account.name}: ${account.guard_warn_only ? "only warns" : "acts"}. Change`}
+                            title={account.guard_warn_only && account.guard_warn_to_name ? `Warnings go to ${account.guard_warn_to_name} and the campaign manager` : undefined}
+                            class={`px-2.5 py-1 rounded-full text-xs font-semibold border disabled:opacity-50 ${account.guard_warn_only
+                              ? "bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-500/40"
+                              : "bg-white text-gray-600 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700"}`}
+                          >
+                            {account.guard_warn_only ? "Only warns" : "Acts"}
+                          </button>
+                          <Show when={account.guard_warn_only}>
+                            <button type="button" onClick={() => setChangesFor(account)} class="ml-2 text-xs font-semibold text-[#990010] dark:text-red-300 underline">
+                              Changes made
+                            </button>
+                          </Show>
+                        </td>
+                      </Show>
                       <td class="p-3 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                         <TopupTimeCell account={account} onSaved={mergeRow} />
                       </td>
@@ -679,6 +739,46 @@ export default function AdAccounts() {
           ? "No ad accounts found"
           : `Showing all ${filtered().length} of ${allAccounts().length} ad accounts`}
       </div>
+
+      <ApprovedChanges account={changesFor()} onClose={() => setChangesFor(null)} />
+
+      <Modal
+        open={!!guardFor()}
+        title={guardFor()?.warnOnly ? "Budget Guard: only warn on this account?" : "Let Budget Guard act on this account again?"}
+        onClose={() => patching() == null && setGuardFor(null)}
+      >
+        <p class="text-sm text-gray-700 dark:text-gray-200">
+          <Show
+            when={guardFor()?.warnOnly}
+            fallback={<>Budget Guard may again cut a budget to ₹100 and pause a campaign on <b>{guardFor()?.account?.name}</b> without asking, and changes there are no longer recorded one by one.</>}
+          >
+            On <b>{guardFor()?.account?.name}</b> Budget Guard will only warn you and the campaign manager. Nothing automatic can change
+            this account: a person approves every change, and each one is recorded with the old and the new value.
+          </Show>
+        </p>
+        <Show when={guardFor() && !guardFor().warnOnly}>
+          <label class="block mt-4 text-xs font-semibold text-gray-500 dark:text-gray-400 mb-1">Why? (one line, required)</label>
+          <input
+            type="text"
+            value={guardReason()}
+            onInput={(e) => setGuardReason(e.currentTarget.value)}
+            class="w-full px-3 py-2 text-sm rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[#990010]/30"
+          />
+        </Show>
+        <div class="mt-4 flex justify-end gap-2">
+          <button type="button" disabled={patching() != null} onClick={() => setGuardFor(null)} class="px-4 py-2 text-sm rounded-lg border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50">
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={patching() != null || (guardFor() && !guardFor().warnOnly && guardReason().trim().length < REASON_MIN)}
+            onClick={saveGuard}
+            class="px-4 py-2 text-sm rounded-lg bg-[#141826] text-white font-bold hover:bg-[#1f2740] dark:bg-gray-50 dark:text-[#141826] disabled:opacity-50"
+          >
+            {patching() != null ? "Saving…" : guardFor()?.warnOnly ? "Only warn" : "Let it act"}
+          </button>
+        </div>
+      </Modal>
 
       {/* Switching auto-adjust OFF asks why (the server writes it to the activity
           log and the learning record). */}
